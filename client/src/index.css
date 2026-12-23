@@ -1,0 +1,1367 @@
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==========================================================================
+/* SERVER-ORDER SHEET BORDER RADIUS OVERRIDE */
+/* Force 2px corners for all server-order print components */
+.server-order-sheet * {
+  border-radius: 2px !important;
+}
+
+/* ==========================================================================
+   GLOBAL INPUT NUMBER SPINNER HIDING
+   Removes up/down stepper arrows from all type="number" inputs across all browsers
+   ========================================================================== */
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type=number] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* ==========================================================================
+/* SERVER-ORDER SHEET BORDER RADIUS OVERRIDE */
+/* Force 2px corners for all server-order print components */
+.server-order-sheet * {
+  border-radius: 2px !important;
+}
+
+/* ==========================================================================
+   APPLE DESIGN SYSTEM TOKENS
+   - Damping: 1.0 (critically damped, zero gratuitous bounce)
+   - Spring response: 0.3 - 0.4s
+   - Typography: -apple-system / SF Pro stack with optical tracking
+   - Translucent materials: backdrop-filter: blur(20px) saturate(180%)
+   - Color: Apple System Blue (#0071e3 / #0a84ff) & Human Interface Gray Scales
+   ========================================================================== */
+
+:root {
+  /* Default: Apple Dark Pro */
+  --spatial-bg-app: #000000;
+  --spatial-bg-gradient: radial-gradient(ellipse 90% 50% at 50% -10%, rgba(10, 132, 255, 0.08) 0%, #000000 70%);
+  --spatial-bg-card: #1c1c1e;
+  --spatial-bg-card-hover: #242426;
+  --spatial-bg-card-subtle: #161618;
+  --spatial-border: rgba(255, 255, 255, 0.08);
+  --spatial-border-hover: rgba(255, 255, 255, 0.16);
+  --spatial-border-glow: rgba(10, 132, 255, 0.25);
+  --spatial-text-title: #f5f5f7;
+  --spatial-text-body: #a1a1a6;
+  --spatial-text-muted: #86868b;
+  --spatial-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --spatial-shadow-hover: 0 12px 32px -4px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  --spatial-primary: #0a84ff;
+  --spatial-accent-gradient: linear-gradient(180deg, #0a84ff 0%, #0071e3 100%);
+  --spatial-sidebar-bg: rgba(20, 20, 22, 0.85);
+  --spatial-topbar-bg: rgba(20, 20, 22, 0.8);
+  --spatial-glass-blur: blur(20px) saturate(180%);
+  --spatial-input-bg: #1c1c1e;
+  --spatial-table-header-bg: #161618;
+  --spatial-table-row-hover: rgba(255, 255, 255, 0.03);
+  --spatial-bg-dropdown: #1c1c1e;
+}
+
+/* --------------------------------------------------------------------------
+   STYLE 1: APPLE DARK PRO (dark-spatial)
+   -------------------------------------------------------------------------- */
+[data-spatial-style="dark-spatial"] {
+  --spatial-bg-app: #000000;
+  --spatial-bg-gradient: radial-gradient(ellipse 90% 50% at 50% -10%, rgba(10, 132, 255, 0.08) 0%, #000000 70%);
+  --spatial-bg-card: #1c1c1e;
+  --spatial-bg-card-hover: #242426;
+  --spatial-bg-card-subtle: #161618;
+  --spatial-border: rgba(255, 255, 255, 0.08);
+  --spatial-border-hover: rgba(255, 255, 255, 0.16);
+  --spatial-border-glow: rgba(10, 132, 255, 0.25);
+  --spatial-text-title: #f5f5f7;
+  --spatial-text-body: #a1a1a6;
+  --spatial-text-muted: #86868b;
+  --spatial-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --spatial-shadow-hover: 0 12px 32px -4px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  --spatial-primary: #0a84ff;
+  --spatial-accent-gradient: linear-gradient(180deg, #0a84ff 0%, #0071e3 100%);
+  --spatial-sidebar-bg: rgba(20, 20, 22, 0.85);
+  --spatial-topbar-bg: rgba(20, 20, 22, 0.8);
+  --spatial-glass-blur: blur(20px) saturate(180%);
+  --spatial-input-bg: #1c1c1e;
+  --spatial-table-header-bg: #161618;
+  --spatial-table-row-hover: rgba(255, 255, 255, 0.03);
+  --spatial-bg-dropdown: #1c1c1e;
+}
+
+[data-spatial-style="dark-spatial"][data-theme="light"] {
+  --spatial-bg-app: #f5f5f7;
+  --spatial-bg-gradient: linear-gradient(180deg, #ffffff 0%, #f5f5f7 100%);
+  --spatial-bg-card: #ffffff;
+  --spatial-bg-card-hover: #ffffff;
+  --spatial-bg-card-subtle: #f2f2f7;
+  --spatial-border: rgba(0, 0, 0, 0.08);
+  --spatial-border-hover: rgba(0, 0, 0, 0.15);
+  --spatial-border-glow: rgba(0, 113, 227, 0.2);
+  --spatial-text-title: #1d1d1f;
+  --spatial-text-body: #515154;
+  --spatial-text-muted: #86868b;
+  --spatial-shadow: 0 2px 8px -1px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.03);
+  --spatial-shadow-hover: 0 8px 24px -4px rgba(0, 0, 0, 0.08), 0 2px 6px -1px rgba(0, 0, 0, 0.04);
+  --spatial-primary: #0071e3;
+  --spatial-accent-gradient: linear-gradient(180deg, #0077ed 0%, #0066cc 100%);
+  --spatial-sidebar-bg: rgba(245, 245, 247, 0.85);
+  --spatial-topbar-bg: rgba(255, 255, 255, 0.85);
+  --spatial-glass-blur: blur(20px) saturate(180%);
+  --spatial-input-bg: #ffffff;
+  --spatial-table-header-bg: #f9f9fb;
+  --spatial-table-row-hover: rgba(0, 113, 227, 0.03);
+  --spatial-bg-dropdown: #ffffff;
+}
+
+/* --------------------------------------------------------------------------
+   STYLE 2: APPLE CLEAN LIGHT (clean-light)
+   -------------------------------------------------------------------------- */
+[data-spatial-style="clean-light"] {
+  --spatial-bg-app: #f5f5f7;
+  --spatial-bg-gradient: linear-gradient(180deg, #ffffff 0%, #f5f5f7 100%);
+  --spatial-bg-card: #ffffff;
+  --spatial-bg-card-hover: #ffffff;
+  --spatial-bg-card-subtle: #f2f2f7;
+  --spatial-border: rgba(0, 0, 0, 0.08);
+  --spatial-border-hover: rgba(0, 0, 0, 0.16);
+  --spatial-border-glow: rgba(0, 113, 227, 0.2);
+  --spatial-text-title: #1d1d1f;
+  --spatial-text-body: #515154;
+  --spatial-text-muted: #86868b;
+  --spatial-shadow: 0 2px 8px -1px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.03);
+  --spatial-shadow-hover: 0 8px 24px -4px rgba(0, 0, 0, 0.08), 0 2px 6px -1px rgba(0, 0, 0, 0.04);
+  --spatial-primary: #0071e3;
+  --spatial-accent-gradient: linear-gradient(180deg, #0077ed 0%, #0066cc 100%);
+  --spatial-sidebar-bg: rgba(245, 245, 247, 0.85);
+  --spatial-topbar-bg: rgba(255, 255, 255, 0.85);
+  --spatial-glass-blur: blur(20px) saturate(180%);
+  --spatial-input-bg: #ffffff;
+  --spatial-table-header-bg: #f9f9fb;
+  --spatial-table-row-hover: rgba(0, 113, 227, 0.03);
+  --spatial-bg-dropdown: #ffffff;
+}
+
+[data-spatial-style="clean-light"][data-theme="dark"] {
+  --spatial-bg-app: #000000;
+  --spatial-bg-gradient: radial-gradient(ellipse 90% 50% at 50% -10%, rgba(10, 132, 255, 0.08) 0%, #000000 70%);
+  --spatial-bg-card: #1c1c1e;
+  --spatial-bg-card-hover: #242426;
+  --spatial-bg-card-subtle: #161618;
+  --spatial-border: rgba(255, 255, 255, 0.08);
+  --spatial-border-hover: rgba(255, 255, 255, 0.16);
+  --spatial-border-glow: rgba(10, 132, 255, 0.25);
+  --spatial-text-title: #f5f5f7;
+  --spatial-text-body: #a1a1a6;
+  --spatial-text-muted: #86868b;
+  --spatial-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --spatial-shadow-hover: 0 12px 32px -4px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  --spatial-primary: #0a84ff;
+  --spatial-accent-gradient: linear-gradient(180deg, #0a84ff 0%, #0071e3 100%);
+  --spatial-sidebar-bg: rgba(20, 20, 22, 0.85);
+  --spatial-topbar-bg: rgba(20, 20, 22, 0.8);
+  --spatial-glass-blur: blur(20px) saturate(180%);
+  --spatial-input-bg: #1c1c1e;
+  --spatial-table-header-bg: #161618;
+  --spatial-table-row-hover: rgba(255, 255, 255, 0.03);
+  --spatial-bg-dropdown: #1c1c1e;
+}
+
+/* --------------------------------------------------------------------------
+   STYLE 3: APPLE TRANSLUCENT GLASS (futuristic-glass)
+   -------------------------------------------------------------------------- */
+[data-spatial-style="futuristic-glass"] {
+  --spatial-bg-app: #000000;
+  --spatial-bg-gradient: radial-gradient(ellipse 90% 60% at 50% -10%, rgba(10, 132, 255, 0.12) 0%, rgba(94, 92, 230, 0.05) 50%, #000000 85%);
+  --spatial-bg-card: rgba(28, 28, 30, 0.78);
+  --spatial-bg-card-hover: rgba(36, 36, 38, 0.88);
+  --spatial-bg-card-subtle: rgba(22, 22, 24, 0.6);
+  --spatial-border: rgba(255, 255, 255, 0.12);
+  --spatial-border-hover: rgba(255, 255, 255, 0.22);
+  --spatial-border-glow: rgba(10, 132, 255, 0.35);
+  --spatial-text-title: #ffffff;
+  --spatial-text-body: #d1d1d6;
+  --spatial-text-muted: #8e8e93;
+  --spatial-shadow: 0 12px 35px -5px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  --spatial-shadow-hover: 0 20px 45px -8px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  --spatial-primary: #0a84ff;
+  --spatial-accent-gradient: linear-gradient(180deg, #0a84ff 0%, #0071e3 100%);
+  --spatial-sidebar-bg: rgba(20, 20, 24, 0.78);
+  --spatial-topbar-bg: rgba(20, 20, 24, 0.72);
+  --spatial-glass-blur: blur(24px) saturate(190%);
+  --spatial-input-bg: rgba(28, 28, 30, 0.75);
+  --spatial-table-header-bg: rgba(22, 22, 24, 0.65);
+  --spatial-table-row-hover: rgba(255, 255, 255, 0.04);
+  --spatial-bg-dropdown: #1c1c1e;
+}
+
+[data-spatial-style="futuristic-glass"][data-theme="light"] {
+  --spatial-bg-app: #f4f5f8;
+  --spatial-bg-gradient: radial-gradient(ellipse 90% 60% at 50% -10%, rgba(0, 113, 227, 0.1) 0%, #f4f5f8 80%);
+  --spatial-bg-card: rgba(255, 255, 255, 0.82);
+  --spatial-bg-card-hover: rgba(255, 255, 255, 0.94);
+  --spatial-bg-card-subtle: rgba(245, 245, 247, 0.65);
+  --spatial-border: rgba(0, 0, 0, 0.08);
+  --spatial-border-hover: rgba(0, 0, 0, 0.16);
+  --spatial-border-glow: rgba(0, 113, 227, 0.25);
+  --spatial-text-title: #1d1d1f;
+  --spatial-text-body: #48484a;
+  --spatial-text-muted: #86868b;
+  --spatial-shadow: 0 8px 25px -4px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --spatial-shadow-hover: 0 16px 35px -5px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --spatial-primary: #0071e3;
+  --spatial-accent-gradient: linear-gradient(180deg, #0077ed 0%, #0066cc 100%);
+  --spatial-sidebar-bg: rgba(245, 245, 247, 0.82);
+  --spatial-topbar-bg: rgba(255, 255, 255, 0.82);
+  --spatial-glass-blur: blur(24px) saturate(190%);
+  --spatial-input-bg: rgba(255, 255, 255, 0.85);
+  --spatial-table-header-bg: rgba(240, 240, 244, 0.8);
+  --spatial-table-row-hover: rgba(0, 113, 227, 0.04);
+  --spatial-bg-dropdown: #ffffff;
+}
+
+/* ==========================================================================
+/* SERVER-ORDER SHEET BORDER RADIUS OVERRIDE */
+/* Force 2px corners for all server-order print components */
+.server-order-sheet * {
+  border-radius: 2px !important;
+}
+
+/* ==========================================================================
+   BASE & SMOOTH TRANSITIONS
+   ========================================================================== */
+
+@layer base {
+  html,
+  body {
+    overflow-x: hidden;
+    max-width: 100vw;
+  }
+
+  body {
+    background-color: var(--spatial-bg-app);
+    background-image: var(--spatial-bg-gradient);
+    background-attachment: fixed;
+    color: var(--spatial-text-body);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "SF Pro", 'Inter Variable', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    min-height: 100vh;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    font-variant-numeric: tabular-nums;
+    transition: background-color 200ms ease, color 200ms ease;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    color: var(--spatial-text-title);
+    letter-spacing: -0.022em;
+    font-weight: 600;
+  }
+
+  h1 {
+    letter-spacing: -0.028em;
+  }
+}
+
+/* ==========================================================================
+/* SERVER-ORDER SHEET BORDER RADIUS OVERRIDE */
+/* Force 2px corners for all server-order print components */
+.server-order-sheet * {
+  border-radius: 2px !important;
+}
+
+/* ==========================================================================
+   REUSABLE APPLE DESIGN UTILITY CLASSES
+   ========================================================================== */
+
+.spatial-card {
+  background-color: var(--spatial-bg-card);
+  backdrop-filter: var(--spatial-glass-blur);
+  -webkit-backdrop-filter: var(--spatial-glass-blur);
+  border: 1px solid var(--spatial-border);
+  box-shadow: var(--spatial-shadow);
+  border-radius: 1.125rem;
+  /* 18px Apple curvature */
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.spatial-card-hover:hover {
+  transform: translateY(-1.5px);
+  box-shadow: var(--spatial-shadow-hover);
+  border-color: var(--spatial-border-hover);
+  background-color: var(--spatial-bg-card-hover);
+}
+
+.spatial-card-interactive {
+  cursor: pointer;
+  user-select: none;
+}
+
+.spatial-card-interactive:active {
+  transform: scale(0.985);
+}
+
+/* Apple Dropdown Panel (Solid Opaque Surface with Apple Elevation Shadow) */
+.spatial-dropdown-panel {
+  background-color: var(--spatial-bg-dropdown, #1c1c1e) !important;
+  opacity: 1 !important;
+  border: 1px solid var(--spatial-border);
+  box-shadow: 0 16px 40px -8px rgba(0, 0, 0, 0.4), 0 0 0 1px var(--spatial-border);
+  border-radius: 0.875rem;
+  backdrop-filter: var(--spatial-glass-blur);
+  -webkit-backdrop-filter: var(--spatial-glass-blur);
+}
+
+[data-theme="light"] .spatial-dropdown-panel,
+[data-spatial-style="clean-light"] .spatial-dropdown-panel {
+  background-color: #ffffff !important;
+  border-color: rgba(0, 0, 0, 0.08) !important;
+  box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.04) !important;
+}
+
+/* Global Select & Option styling */
+select {
+  background-color: var(--spatial-input-bg);
+  color: var(--spatial-text-title);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+select option {
+  background-color: var(--spatial-bg-dropdown, #ffffff);
+  color: var(--spatial-text-title);
+  padding: 8px 12px;
+}
+
+/* Apple Inner Well / Box */
+.spatial-inner-box {
+  background-color: var(--spatial-bg-card-subtle);
+  border: 1px solid var(--spatial-border);
+  border-radius: 0.875rem;
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.spatial-inner-box:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.25);
+  border-color: var(--spatial-border-hover);
+  background-color: var(--spatial-bg-card-hover);
+}
+
+.spatial-inner-box:active {
+  transform: scale(0.985);
+}
+
+[data-theme="light"] .spatial-inner-box:hover {
+  box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.06);
+  border-color: rgba(0, 0, 0, 0.15);
+}
+
+/* Apple Frosted Chrome Topbar */
+.spatial-topbar {
+  background-color: var(--spatial-topbar-bg);
+  backdrop-filter: var(--spatial-glass-blur);
+  -webkit-backdrop-filter: var(--spatial-glass-blur);
+  border-bottom: 1px solid var(--spatial-border);
+  transition: background-color 200ms ease, border-color 200ms ease;
+}
+
+/* Apple macOS Style Sidebar */
+.spatial-sidebar {
+  background-color: var(--spatial-sidebar-bg);
+  backdrop-filter: var(--spatial-glass-blur);
+  -webkit-backdrop-filter: var(--spatial-glass-blur);
+  border-right: 1px solid var(--spatial-border);
+  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1),
+    width 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 200ms ease,
+    border-color 200ms ease,
+    opacity 200ms ease,
+    visibility 200ms ease;
+}
+
+body.modal-open .spatial-sidebar {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+  transform: translateX(-100%) !important;
+}
+
+/* Apple Refined Form Inputs */
+.spatial-input {
+  background-color: var(--spatial-input-bg) !important;
+  color: var(--spatial-text-title) !important;
+  border: 1px solid var(--spatial-border) !important;
+  border-radius: 0.75rem !important;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.spatial-input:focus {
+  outline: none;
+  border-color: var(--spatial-primary) !important;
+  box-shadow: 0 0 0 3.5px rgba(10, 132, 255, 0.28) !important;
+}
+
+[data-theme="light"] .spatial-input:focus {
+  box-shadow: 0 0 0 3.5px rgba(0, 113, 227, 0.22) !important;
+}
+
+/* Universal Dropdowns / Native Select */
+html[data-theme="dark"],
+[data-theme="dark"],
+.dark,
+.dark select,
+.dark option {
+  color-scheme: dark !important;
+}
+
+html[data-theme="light"],
+[data-theme="light"],
+.light,
+.light select,
+.light option {
+  color-scheme: light !important;
+}
+
+select {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  background-color: var(--spatial-input-bg) !important;
+  color: var(--spatial-text-title) !important;
+  border: 1px solid var(--spatial-border) !important;
+  border-radius: 0.75rem !important;
+  padding: 0.5rem 2.25rem 0.5rem 0.75rem !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230a84ff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.75rem center !important;
+  background-size: 1rem 1rem !important;
+  cursor: pointer !important;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease !important;
+}
+
+[data-theme="light"] select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230071e3' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+}
+
+select:hover {
+  border-color: var(--spatial-border-hover) !important;
+}
+
+select:focus {
+  outline: none !important;
+  border-color: var(--spatial-primary) !important;
+  box-shadow: 0 0 0 3.5px rgba(10, 132, 255, 0.28) !important;
+}
+
+[data-theme="light"] select:focus {
+  box-shadow: 0 0 0 3.5px rgba(0, 113, 227, 0.22) !important;
+}
+
+select option {
+  background-color: var(--spatial-bg-card) !important;
+  color: var(--spatial-text-title) !important;
+  padding: 8px 12px !important;
+}
+
+select option:checked {
+  background-color: var(--spatial-primary) !important;
+  color: #ffffff !important;
+}
+
+/* Apple Primary Button */
+.spatial-btn-primary {
+  background: var(--spatial-accent-gradient);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  border-radius: 0.75rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 140ms ease,
+    filter 140ms ease;
+}
+
+.spatial-btn-primary:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 3px 10px -1px rgba(0, 113, 227, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  transform: translateY(-0.5px);
+}
+
+.spatial-btn-primary:active {
+  transform: scale(0.98);
+  filter: brightness(0.96);
+}
+
+/* Apple Secondary Button */
+.spatial-btn-secondary {
+  background-color: var(--spatial-bg-card-subtle);
+  color: var(--spatial-text-title);
+  border: 1px solid var(--spatial-border);
+  border-radius: 0.75rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.spatial-btn-secondary:hover {
+  background-color: var(--spatial-bg-card-hover);
+  border-color: var(--spatial-border-hover);
+}
+
+.spatial-btn-secondary:active {
+  transform: scale(0.98);
+}
+
+/* Apple Window / Sheet Modal Panel */
+.spatial-modal-panel {
+  background-color: var(--spatial-bg-card);
+  backdrop-filter: var(--spatial-glass-blur);
+  -webkit-backdrop-filter: var(--spatial-glass-blur);
+  border: 1px solid var(--spatial-border);
+  box-shadow: 0 25px 60px -12px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  border-radius: 1.25rem;
+  animation: spatialModalIn 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes spatialModalIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* Reduced animations preference */
+[data-animations="reduced"] *,
+[data-animations="reduced"] *::before,
+[data-animations="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+  transform: none !important;
+}
+
+/* Apple Slim Pill Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: rgba(142, 142, 147, 0.35);
+  border-radius: 9999px;
+  transition: background-color 150ms ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(142, 142, 147, 0.6);
+}
+
+/* Explicit Horizontal Table Scrollbar */
+.table-scrollbar {
+  overflow-x: auto !important;
+  overflow-y: hidden;
+  width: 100%;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(142, 142, 147, 0.35) transparent;
+}
+
+.table-scrollbar::-webkit-scrollbar {
+  height: 6px !important;
+}
+
+.table-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+  border-radius: 9999px;
+  margin: 0 4px;
+}
+
+.table-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(142, 142, 147, 0.35);
+  border-radius: 9999px;
+  transition: background-color 150ms ease;
+}
+
+.table-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(142, 142, 147, 0.6);
+}
+
+/* Modal Vertical Scrollbar */
+.modal-scrollbar {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(142, 142, 147, 0.35) transparent;
+  scrollbar-gutter: stable;
+}
+
+.modal-scrollbar::-webkit-scrollbar {
+  width: 6px !important;
+  display: block !important;
+}
+
+.modal-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+  border-radius: 9999px;
+  margin: 4px 0;
+}
+
+.modal-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(142, 142, 147, 0.35);
+  border-radius: 9999px;
+  transition: background-color 150ms ease;
+}
+
+/* ==========================================================================
+/* SERVER-ORDER SHEET BORDER RADIUS OVERRIDE */
+/* Force 2px corners for all server-order print components */
+.server-order-sheet * {
+  border-radius: 2px !important;
+}
+
+/* ==========================================================================
+   DROPDOWN & SELECT SYSTEM (APPLE DESIGN SYSTEM)
+   ========================================================================== */
+.spatial-dropdown-panel {
+  background-color: var(--spatial-bg-card, #1c1c1e);
+  border: 1px solid var(--spatial-border, rgba(255, 255, 255, 0.08));
+  border-radius: 1rem;
+  backdrop-filter: blur(25px) saturate(180%);
+  -webkit-backdrop-filter: blur(25px) saturate(180%);
+  box-shadow: 0 20px 45px -10px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+[data-theme="light"] .spatial-dropdown-panel,
+.light .spatial-dropdown-panel {
+  background-color: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 16px 36px -6px rgba(0, 0, 0, 0.12), 0 2px 8px -1px rgba(0, 0, 0, 0.04);
+}
+
+/* Global native HTML select & option styling fallback */
+select {
+  color-scheme: dark;
+}
+
+[data-theme="light"] select,
+.light select {
+  color-scheme: light;
+}
+
+select option {
+  background-color: #1c1c1e;
+  color: #f5f5f7;
+  padding: 8px 12px;
+}
+
+[data-theme="light"] select option,
+.light select option {
+  background-color: #ffffff;
+  color: #1d1d1f;
+}
+
+/* ==========================================================================
+/* SERVER-ORDER SHEET BORDER RADIUS OVERRIDE */
+/* Force 2px corners for all server-order print components */
+.server-order-sheet * {
+  border-radius: 2px !important;
+}
+
+/* ==========================================================================
+   GLOBAL DARK MODE THEME ADAPTATION
+   Automatically maps standard utility classes to spatial tokens in Dark mode
+   while leaving Light mode crisp and clean.
+   ========================================================================== */
+
+.dark .bg-white {
+  background-color: var(--spatial-bg-card);
+}
+
+.dark .bg-slate-50 {
+  background-color: var(--spatial-bg-card-subtle);
+}
+
+.dark .bg-slate-100 {
+  background-color: var(--spatial-bg-card-hover);
+}
+
+.dark .border-slate-100,
+.dark .border-slate-200,
+.dark .border-slate-200\/80,
+.dark .border-slate-300 {
+  border-color: var(--spatial-border);
+}
+
+.dark .divide-slate-100> :not([hidden])~ :not([hidden]),
+.dark .divide-slate-200> :not([hidden])~ :not([hidden]) {
+  border-color: var(--spatial-border);
+}
+
+.dark .text-slate-900,
+.dark .text-slate-800 {
+  color: var(--spatial-text-title);
+}
+
+.dark .text-slate-700,
+.dark .text-slate-600 {
+  color: var(--spatial-text-body);
+}
+
+.dark .text-slate-500,
+.dark .text-slate-400 {
+  color: var(--spatial-text-muted);
+}
+
+.dark input[type="text"],
+.dark input[type="email"],
+.dark input[type="tel"],
+.dark input[type="password"],
+.dark input[type="number"],
+.dark select,
+.dark textarea {
+  background-color: var(--spatial-input-bg) !important;
+  color: var(--spatial-text-title) !important;
+  border-color: var(--spatial-border) !important;
+}
+
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: var(--spatial-text-muted) !important;
+}
+
+.dark table thead {
+  background-color: var(--spatial-table-header-bg);
+  border-color: var(--spatial-border);
+}
+
+.dark table thead th {
+  color: var(--spatial-text-muted);
+}
+
+.dark table tbody tr:hover {
+  background-color: var(--spatial-table-row-hover);
+}
+
+/* ==========================================================================
+/* SERVER-ORDER SHEET BORDER RADIUS OVERRIDE */
+/* Force 2px corners for all server-order print components */
+.server-order-sheet * {
+  border-radius: 2px !important;
+}
+
+/* ==========================================================================
+   OFFICIAL PRINTABLE INVOICES & SERVICE SHEETS: ALWAYS PURE PAPER WHITE
+   Regardless of whether the application theme is Dark, Spatial, or Light,
+   invoice bills, receipts, and service sheets represent real physical printed documents
+   and must ALWAYS render with pure white background (#ffffff) and black/slate typography.
+   ========================================================================== */
+.service-record-page,
+.service-order-document,
+#same-to-same-bill-sheet,
+.invoice-page-container,
+.invoice-bill-sheet,
+#print-invoice-portal .print-modal-card,
+#print-jobsheet-portal .print-modal-card {
+  color-scheme: light !important;
+}
+
+.service-record-page,
+.service-order-document,
+#same-to-same-bill-sheet,
+.invoice-bill-sheet {
+  background-color: #ffffff !important;
+  background: #ffffff !important;
+  color: #000000 !important;
+}
+
+.dark .service-record-page,
+.dark .service-order-document,
+.dark #same-to-same-bill-sheet,
+.dark .invoice-bill-sheet,
+.dark .service-record-page .bg-white,
+.dark .service-order-document .bg-white,
+.dark #same-to-same-bill-sheet .bg-white,
+.dark #print-invoice-portal .service-record-page,
+.dark #print-jobsheet-portal .service-order-document {
+  background-color: #ffffff !important;
+  background: #ffffff !important;
+  color: #000000 !important;
+}
+
+.dark .service-record-page .bg-slate-50,
+.dark .service-order-document .bg-slate-50,
+.dark #same-to-same-bill-sheet .bg-slate-50 {
+  background-color: #f8fafc !important;
+}
+
+.dark .service-record-page .bg-slate-100,
+.dark .service-order-document .bg-slate-100,
+.dark #same-to-same-bill-sheet .bg-slate-100 {
+  background-color: #f1f5f9 !important;
+}
+
+.dark .service-record-page .text-black,
+.dark .service-order-document .text-black,
+.dark #same-to-same-bill-sheet .text-black {
+  color: #000000 !important;
+}
+
+.dark .service-record-page .text-slate-900,
+.dark .service-order-document .text-slate-900,
+.dark #same-to-same-bill-sheet .text-slate-900 {
+  color: #0f172a !important;
+}
+
+.dark .service-record-page .text-slate-800,
+.dark .service-order-document .text-slate-800,
+.dark #same-to-same-bill-sheet .text-slate-800 {
+  color: #1e293b !important;
+}
+
+.dark .service-record-page .text-slate-700,
+.dark .service-order-document .text-slate-700,
+.dark #same-to-same-bill-sheet .text-slate-700 {
+  color: #334155 !important;
+}
+
+.dark .service-record-page .text-slate-600,
+.dark .service-order-document .text-slate-600,
+.dark #same-to-same-bill-sheet .text-slate-600 {
+  color: #475569 !important;
+}
+
+.dark .service-record-page .text-slate-500,
+.dark .service-order-document .text-slate-500,
+.dark #same-to-same-bill-sheet .text-slate-500 {
+  color: #64748b !important;
+}
+
+.dark .service-record-page .border-black,
+.dark .service-order-document .border-black,
+.dark #same-to-same-bill-sheet .border-black {
+  border-color: #000000 !important;
+}
+
+.dark .service-record-page .border-slate-300,
+.dark .service-order-document .border-slate-300,
+.dark #same-to-same-bill-sheet .border-slate-300 {
+  border-color: #cbd5e1 !important;
+}
+
+.dark .service-record-page .border-slate-200,
+.dark .service-order-document .border-slate-200,
+.dark #same-to-same-bill-sheet .border-slate-200 {
+  border-color: #e2e8f0 !important;
+}
+
+/* Ensure all borders in the Sales & Quick Billing Same-to-Same sheet are pure black */
+#same-to-same-bill-sheet table,
+#same-to-same-bill-sheet tr,
+#same-to-same-bill-sheet th,
+#same-to-same-bill-sheet td,
+#same-to-same-bill-sheet div[style*="border"] {
+  border-color: #000000 !important;
+}
+
+/* ==========================================================================
+/* SERVER-ORDER SHEET BORDER RADIUS OVERRIDE */
+/* Force 2px corners for all server-order print components */
+.server-order-sheet * {
+  border-radius: 2px !important;
+}
+
+/* ==========================================================================
+   PUBLIC CUSTOMER REVIEW PAGE: CLEAN WHITE APPLE GLASS THEME
+   Ensures public review cards, inputs, and text never get overridden by dark mode
+   ========================================================================== */
+.public-review-page,
+.dark .public-review-page {
+  color-scheme: light !important;
+}
+
+.public-review-page .bg-white,
+.dark .public-review-page .bg-white {
+  background-color: #ffffff !important;
+  color: #1e293b !important;
+}
+
+.public-review-page .public-review-card,
+.dark .public-review-page .public-review-card {
+  position: relative;
+  background: rgba(255, 255, 255, 0.78) !important;
+  backdrop-filter: blur(28px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.95) !important;
+  box-shadow:
+    0 20px 45px -10px rgba(0, 102, 255, 0.07),
+    0 4px 16px -2px rgba(0, 0, 0, 0.03),
+    inset 0 1.5px 1px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 1px 0 rgba(255, 255, 255, 0.4) !important;
+  color: #0f172a !important;
+  overflow: hidden;
+}
+
+/* Diagonal specular curve sheen on glass cards */
+.public-review-card::before {
+  content: "";
+  position: absolute;
+  top: -20%;
+  right: -10%;
+  width: 70%;
+  height: 140%;
+  background: radial-gradient(
+    ellipse at top right,
+    rgba(255, 255, 255, 0.55) 0%,
+    rgba(255, 255, 255, 0.15) 45%,
+    transparent 70%
+  );
+  pointer-events: none;
+  transform: rotate(-15deg);
+}
+
+.dark .public-review-page textarea,
+.public-review-page textarea,
+.dark .public-review-textarea,
+.public-review-textarea {
+  background-color: #ffffff !important;
+  background: #ffffff !important;
+  color: #1e293b !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.dark .public-review-page textarea:focus,
+.public-review-page textarea:focus,
+.dark .public-review-textarea:focus,
+.public-review-textarea:focus {
+  background-color: #ffffff !important;
+  background: #ffffff !important;
+  color: #1e293b !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.dark .public-review-page textarea::placeholder,
+.public-review-page textarea::placeholder,
+.dark .public-review-textarea::placeholder,
+.public-review-textarea::placeholder {
+  color: #94a3b8 !important;
+}
+
+/* ==========================================================================
+/* SERVER-ORDER SHEET BORDER RADIUS OVERRIDE */
+/* Force 2px corners for all server-order print components */
+.server-order-sheet * {
+  border-radius: 2px !important;
+}
+
+/* ==========================================================================
+   UNIVERSAL FORM CONTROLS: CRISP OUTLINES & NEVER-CLIPPED FOCUS RINGS
+   ========================================================================== */
+input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="color"]):not([type="range"]),
+select,
+textarea {
+  box-sizing: border-box;
+}
+
+/* Ensure focus outline / ring is crisp and never cut off by overflow */
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+}
+
+/* Upgrade faint slate-200 borders on form inputs to crisp, visible borders */
+input.border-slate-200,
+select.border-slate-200,
+textarea.border-slate-200 {
+  border-color: #cbd5e1 !important;
+}
+
+[data-theme="dark"] input.border-slate-200,
+[data-theme="dark"] select.border-slate-200,
+[data-theme="dark"] textarea.border-slate-200 {
+  border-color: #334155 !important;
+}
+
+/* Crisp Apple focus ring that never clips or renders subpixel invisible */
+input.focus\:ring-1:focus,
+input.focus\:ring-primary-500:focus,
+select.focus\:ring-1:focus,
+select.focus\:ring-primary-500:focus,
+textarea.focus\:ring-1:focus,
+textarea.focus\:ring-primary-500:focus {
+  outline: none !important;
+  border-color: #0071e3 !important;
+  box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.22) !important;
+}
+
+[data-theme="dark"] input.focus\:ring-1:focus,
+[data-theme="dark"] input.focus\:ring-primary-500:focus,
+[data-theme="dark"] select.focus\:ring-1:focus,
+[data-theme="dark"] select.focus\:ring-primary-500:focus,
+[data-theme="dark"] textarea.focus\:ring-1:focus,
+[data-theme="dark"] textarea.focus\:ring-primary-500:focus {
+  outline: none !important;
+  border-color: #0a84ff !important;
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.3) !important;
+}
+
+/* ==========================================================================
+/* SERVER-ORDER SHEET BORDER RADIUS OVERRIDE */
+/* Force 2px corners for all server-order print components */
+.server-order-sheet * {
+  border-radius: 2px !important;
+}
+
+/* ========================================================================== */
+/* PRINT MEDIA STYLES FOR ALL INVOICES, BILLS & JOB SHEETS                   */
+/* ==========================================================================
+/* SERVER-ORDER SHEET BORDER RADIUS OVERRIDE */
+/* Force 2px corners for all server-order print components */
+.server-order-sheet * {
+  border-radius: 2px !important;
+}
+
+/* ========================================================================== */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Completely hide the background application UI when any print modal portal exists */
+  body.print-modal-active #root,
+  body:has(#print-sale-invoice-portal) #root,
+  body:has(#print-invoice-portal) #root,
+  body:has(#print-jobsheet-portal) #root,
+  .print-modal-active #root,
+  #root.print-hidden-root {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    max-height: 0 !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .no-print,
+  .print\:hidden,
+  header,
+  aside,
+  nav,
+  button {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-shadow-none {
+    box-shadow: none !important;
+    border-color: #cbd5e1 !important;
+  }
+
+  /* Modal portals should flow as static, full-width blocks on print */
+  #print-sale-invoice-portal,
+  #print-invoice-portal,
+  #print-jobsheet-portal,
+  .print-modal-portal {
+    display: block !important;
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+  }
+
+  .print-modal-card {
+    border: none !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+  }
+
+  #same-to-same-bill-sheet {
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 48px !important;
+    box-sizing: border-box !important;
+    background-color: #ffffff !important;
+    color: #111827 !important;
+    page-break-after: avoid !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    break-after: avoid !important;
+  }
+}
+
+/* ==========================================================================
+/* SERVER-ORDER SHEET BORDER RADIUS OVERRIDE */
+/* Force 2px corners for all server-order print components */
+.server-order-sheet * {
+  border-radius: 2px !important;
+}
+
+/* ==========================================================================
+   SWEETALERT2 SPATIAL THEME ADAPTATION
+   Ensures alerts & confirmation dialogs match all spatial styles & light/dark modes
+   ========================================================================== */
+.swal2-container {
+  backdrop-filter: blur(8px) !important;
+  background-color: rgba(0, 0, 0, 0.55) !important;
+  z-index: 99999 !important;
+}
+
+.swal2-popup {
+  background: var(--spatial-bg-card) !important;
+  color: var(--spatial-text-title) !important;
+  border: 1px solid var(--spatial-border) !important;
+  border-radius: 1.25rem !important;
+  box-shadow: var(--spatial-shadow-hover) !important;
+  backdrop-filter: var(--spatial-glass-blur) !important;
+  padding: 2rem 1.75rem !important;
+}
+
+.swal2-title {
+  color: var(--spatial-text-title) !important;
+  font-size: 1.25rem !important;
+  font-weight: 700 !important;
+  font-family: 'Inter Variable', system-ui, sans-serif !important;
+  margin-bottom: 0.5rem !important;
+}
+
+.swal2-html-container {
+  color: var(--spatial-text-body) !important;
+  font-size: 0.875rem !important;
+  line-height: 1.6 !important;
+  font-family: 'Inter Variable', system-ui, sans-serif !important;
+  margin: 0.5rem 0 1.25rem 0 !important;
+}
+
+.swal2-icon.swal2-question,
+.swal2-icon.swal2-info {
+  border-color: var(--spatial-primary) !important;
+  color: var(--spatial-primary) !important;
+}
+
+.swal2-icon.swal2-warning {
+  border-color: #f59e0b !important;
+  color: #f59e0b !important;
+}
+
+.swal2-icon.swal2-error {
+  border-color: #ef4444 !important;
+  color: #ef4444 !important;
+}
+
+.swal2-icon.swal2-success {
+  border-color: #10b981 !important;
+  color: #10b981 !important;
+}
+
+.swal2-actions {
+  gap: 0.75rem !important;
+  margin-top: 1rem !important;
+}
+
+.swal2-confirm {
+  background: var(--spatial-accent-gradient) !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 0.75rem !important;
+  font-weight: 600 !important;
+  font-size: 0.875rem !important;
+  padding: 0.625rem 1.25rem !important;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3) !important;
+  transition: all 0.2s ease !important;
+}
+
+.swal2-confirm:hover {
+  opacity: 0.95 !important;
+  transform: translateY(-1px) !important;
+}
+
+.swal2-cancel {
+  background: var(--spatial-bg-card-subtle) !important;
+  color: var(--spatial-text-title) !important;
+  border: 1px solid var(--spatial-border) !important;
+  border-radius: 0.75rem !important;
+  font-weight: 600 !important;
+  font-size: 0.875rem !important;
+  padding: 0.625rem 1.25rem !important;
+  transition: all 0.2s ease !important;
+}
+
+.swal2-cancel:hover {
+  background: var(--spatial-bg-card-hover) !important;
+}
+
+/* ==========================================================================
+/* SERVER-ORDER SHEET BORDER RADIUS OVERRIDE */
+/* Force 2px corners for all server-order print components */
+.server-order-sheet * {
+  border-radius: 2px !important;
+}
+
+/* ========================================================================== */
+/* APPLE SPATIAL SKELETON LOADER & SHIMMER ANIMATION                          */
+/* ==========================================================================
+/* SERVER-ORDER SHEET BORDER RADIUS OVERRIDE */
+/* Force 2px corners for all server-order print components */
+.server-order-sheet * {
+  border-radius: 2px !important;
+}
+
+/* ========================================================================== */
+@keyframes spatial-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.spatial-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: rgba(255, 255, 255, 0.06);
+  background-image: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.08) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  background-size: 200% 100%;
+  animation: spatial-shimmer 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+[data-theme="light"] .spatial-skeleton,
+:not(.dark) .spatial-skeleton {
+  background-color: rgba(0, 0, 0, 0.06);
+  background-image: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.06) 50%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+/* ==========================================================================
+/* SERVER-ORDER SHEET BORDER RADIUS OVERRIDE */
+/* Force 2px corners for all server-order print components */
+.server-order-sheet * {
+  border-radius: 2px !important;
+}
+
+/* ========================================================================== */
+/* FLUID PAGE & TAB TRANSITIONS (NO BLINK, ZERO JERK / JATKA)                 */
+/* ==========================================================================
+/* SERVER-ORDER SHEET BORDER RADIUS OVERRIDE */
+/* Force 2px corners for all server-order print components */
+.server-order-sheet * {
+  border-radius: 2px !important;
+}
+
+/* ========================================================================== */
+@keyframes spatial-page-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.spatial-page-transition {
+  animation: spatial-page-enter 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes spatial-tab-enter {
+  0% {
+    opacity: 0;
+    transform: scale(0.995) translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.spatial-tab-pane {
+  animation: spatial-tab-enter 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Smooth container transitions */
+.spatial-smooth-section {
+  transition: opacity 180ms cubic-bezier(0.16, 1, 0.3, 1), transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+

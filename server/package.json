@@ -1,0 +1,38 @@
+{
+  "name": "repair-system-server",
+  "version": "1.0.0",
+  "description": "Production Mobile Repair Management System Backend",
+  "main": "src/index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test:gbp": "node src/scripts/testGoogleBusinessAutoReply.js",
+    "test:offline": "node --experimental-test-module-mocks --test tests/*.test.js",
+    "benchmark:lists": "node --experimental-test-module-mocks tests/benchmark-lists.js",
+    "postinstall": "npx @puppeteer/browsers install chrome-headless-shell@stable --path ./chrome || npx @puppeteer/browsers install chrome@stable --path ./chrome || true"
+  },
+  "dependencies": {
+    "@puppeteer/browsers": "^2.6.0",
+    "@supabase/supabase-js": "^2.49.1",
+    "@whiskeysockets/baileys": "^7.0.0-rc14",
+    "axios": "^1.8.1",
+    "bcryptjs": "^3.0.2",
+    "compression": "^1.8.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "googleapis": "^187.0.0",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "morgan": "^1.10.0",
+    "multer": "^1.4.5-lts.1",
+    "nodemailer": "^6.10.0",
+    "pg": "^8.23.1",
+    "pino": "^10.4.0",
+    "qrcode": "^1.5.4",
+    "uuid": "^11.1.0",
+    "zod": "^3.24.2"
+  }
+}

@@ -1,0 +1,822 @@
+[
+  {
+    "file": "server/src/db/migrations/001_create_google_review_tables.sql",
+    "table": "public.review_settings",
+    "line": 5
+  },
+  {
+    "file": "server/src/db/migrations/001_create_google_review_tables.sql",
+    "table": "public.review_requests",
+    "line": 19
+  },
+  {
+    "file": "server/src/db/migrations/006_google_business_profile_auto_reply.sql",
+    "table": "public.google_business_connections",
+    "line": 10
+  },
+  {
+    "file": "server/src/db/migrations/006_google_business_profile_auto_reply.sql",
+    "table": "public.google_business_reviews",
+    "line": 56
+  },
+  {
+    "file": "server/src/db/migrations/007_simple_expense_tracker.sql",
+    "table": "public.expense_entries",
+    "line": 8
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "IF",
+    "line": 17
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.shops",
+    "line": 35
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.roles",
+    "line": 76
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.settings",
+    "line": 87
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.recycle_bin",
+    "line": 98
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public._app_backup_assets",
+    "line": 119
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.users",
+    "line": 136
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.customers",
+    "line": 161
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.parts",
+    "line": 204
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.vendors",
+    "line": 245
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.review_settings",
+    "line": 284
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.devices",
+    "line": 305
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.backup_logs",
+    "line": 340
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.sales",
+    "line": 373
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.vendor_transactions",
+    "line": 450
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.vendor_payments",
+    "line": 489
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.repair_jobs",
+    "line": 514
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.job_status_history",
+    "line": 631
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.diagnoses",
+    "line": 650
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.part_stock_movements",
+    "line": 675
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.repair_estimates",
+    "line": 700
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.repair_job_parts",
+    "line": 735
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.repair_job_labor",
+    "line": 756
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.repair_tests",
+    "line": 775
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.payments",
+    "line": 798
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.invoices",
+    "line": 825
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.attachments",
+    "line": 874
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.notifications",
+    "line": 897
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.vendor_mobiles",
+    "line": 914
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.repair_estimate_items",
+    "line": 983
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.invoice_items",
+    "line": 1006
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.notification_logs",
+    "line": 1027
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.review_requests",
+    "line": 1058
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.vendor_status_history",
+    "line": 1100
+  },
+  {
+    "file": "supabase/complete_database_clone.sql",
+    "table": "public.vendor_ledger",
+    "line": 1117
+  },
+  {
+    "file": "supabase/migrations/20261023_sales_and_vendors.sql",
+    "table": "sales",
+    "line": 9
+  },
+  {
+    "file": "supabase/migrations/20261023_sales_and_vendors.sql",
+    "table": "vendors",
+    "line": 57
+  },
+  {
+    "file": "supabase/migrations/20261023_sales_and_vendors.sql",
+    "table": "vendor_transactions",
+    "line": 78
+  },
+  {
+    "file": "supabase/migrations/20261023_sales_and_vendors.sql",
+    "table": "vendor_mobiles",
+    "line": 100
+  },
+  {
+    "file": "supabase/migrations/20261023_sales_and_vendors.sql",
+    "table": "vendor_status_history",
+    "line": 133
+  },
+  {
+    "file": "supabase/migrations/20261023_sales_and_vendors.sql",
+    "table": "vendor_ledger",
+    "line": 145
+  },
+  {
+    "file": "supabase/migrations/20261023_sales_and_vendors.sql",
+    "table": "vendor_payments",
+    "line": 166
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "IF",
+    "line": 12
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "public.shops",
+    "line": 25
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "public.roles",
+    "line": 50
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "public.users",
+    "line": 66
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "public.customers",
+    "line": 84
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "public.devices",
+    "line": 127
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "public.repair_jobs",
+    "line": 151
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "public.job_status_history",
+    "line": 244
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "public.diagnoses",
+    "line": 259
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "public.parts",
+    "line": 278
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "public.part_stock_movements",
+    "line": 302
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "public.repair_estimates",
+    "line": 320
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "public.repair_estimate_items",
+    "line": 339
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "public.repair_job_parts",
+    "line": 356
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "public.repair_job_labor",
+    "line": 368
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "public.repair_tests",
+    "line": 382
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "public.payments",
+    "line": 399
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "public.invoices",
+    "line": 418
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "public.invoice_items",
+    "line": 446
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "public.attachments",
+    "line": 462
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "public.notifications",
+    "line": 476
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "public.notification_logs",
+    "line": 486
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "public.settings",
+    "line": 507
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "public.backup_logs",
+    "line": 514
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "public.sales",
+    "line": 534
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "public.vendors",
+    "line": 590
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "public.vendor_transactions",
+    "line": 613
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "public.vendor_mobiles",
+    "line": 644
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "public.vendor_status_history",
+    "line": 679
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "public.vendor_ledger",
+    "line": 690
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "public.vendor_payments",
+    "line": 710
+  },
+  {
+    "file": "supabase/migrations/20261101_all_in_one_master_migration.sql",
+    "table": "public.recycle_bin",
+    "line": 729
+  },
+  {
+    "file": "supabase/migrations/20261102_latest_features_and_vendor_management.sql",
+    "table": "public.vendors",
+    "line": 22
+  },
+  {
+    "file": "supabase/migrations/20261102_latest_features_and_vendor_management.sql",
+    "table": "public.vendor_transactions",
+    "line": 61
+  },
+  {
+    "file": "supabase/migrations/20261102_latest_features_and_vendor_management.sql",
+    "table": "public.vendor_mobiles",
+    "line": 96
+  },
+  {
+    "file": "supabase/migrations/20261102_latest_features_and_vendor_management.sql",
+    "table": "public.vendor_status_history",
+    "line": 150
+  },
+  {
+    "file": "supabase/migrations/20261102_latest_features_and_vendor_management.sql",
+    "table": "public.vendor_ledger",
+    "line": 164
+  },
+  {
+    "file": "supabase/migrations/20261102_latest_features_and_vendor_management.sql",
+    "table": "public.vendor_payments",
+    "line": 187
+  },
+  {
+    "file": "supabase/migrations/20261102_latest_features_and_vendor_management.sql",
+    "table": "public.recycle_bin",
+    "line": 206
+  },
+  {
+    "file": "supabase/migrations/20261102_latest_features_and_vendor_management.sql",
+    "table": "public.settings",
+    "line": 224
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.shops",
+    "line": 27
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.roles",
+    "line": 56
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.users",
+    "line": 73
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.customers",
+    "line": 97
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.devices",
+    "line": 131
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.repair_jobs",
+    "line": 156
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.job_status_history",
+    "line": 238
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.diagnoses",
+    "line": 253
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.parts",
+    "line": 268
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.part_stock_movements",
+    "line": 298
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.repair_estimates",
+    "line": 315
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.repair_estimate_items",
+    "line": 330
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.repair_job_parts",
+    "line": 346
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.repair_job_labor",
+    "line": 359
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.repair_tests",
+    "line": 374
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.payments",
+    "line": 389
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.invoices",
+    "line": 408
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.invoice_items",
+    "line": 431
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.attachments",
+    "line": 449
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.notifications",
+    "line": 461
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.notification_logs",
+    "line": 475
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.settings",
+    "line": 501
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.backup_logs",
+    "line": 508
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.sales",
+    "line": 529
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.vendors",
+    "line": 566
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.vendor_transactions",
+    "line": 596
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.vendor_mobiles",
+    "line": 615
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.vendor_status_history",
+    "line": 644
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.vendor_ledger",
+    "line": 658
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.vendor_payments",
+    "line": 678
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.recycle_bin",
+    "line": 697
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.review_settings",
+    "line": 715
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public.review_requests",
+    "line": 729
+  },
+  {
+    "file": "supabase/migrations/20261120_master_migration.sql",
+    "table": "public._app_backup_assets",
+    "line": 765
+  },
+  {
+    "file": "supabase/migrations/20261121_backup_system_only.sql",
+    "table": "public.backup_logs",
+    "line": 8
+  },
+  {
+    "file": "supabase/migrations/20261121_backup_system_only.sql",
+    "table": "public._app_backup_assets",
+    "line": 48
+  },
+  {
+    "file": "supabase/migrations/20261121_backup_system_only.sql",
+    "table": "public.settings",
+    "line": 60
+  },
+  {
+    "file": "supabase/migrations/20261128_google_business_profile_auto_reply.sql",
+    "table": "public.google_business_connections",
+    "line": 13
+  },
+  {
+    "file": "supabase/migrations/20261128_google_business_profile_auto_reply.sql",
+    "table": "public.google_business_reviews",
+    "line": 60
+  },
+  {
+    "file": "supabase/migrations/20261203_simple_expense_tracker.sql",
+    "table": "public.expense_entries",
+    "line": 8
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.shops",
+    "line": 27
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.roles",
+    "line": 56
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.users",
+    "line": 73
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.customers",
+    "line": 97
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.devices",
+    "line": 131
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.repair_jobs",
+    "line": 156
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.job_status_history",
+    "line": 238
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.diagnoses",
+    "line": 253
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.parts",
+    "line": 268
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.part_stock_movements",
+    "line": 298
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.repair_estimates",
+    "line": 315
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.repair_estimate_items",
+    "line": 330
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.repair_job_parts",
+    "line": 346
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.repair_job_labor",
+    "line": 359
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.repair_tests",
+    "line": 374
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.payments",
+    "line": 389
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.invoices",
+    "line": 408
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.invoice_items",
+    "line": 431
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.attachments",
+    "line": 449
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.notifications",
+    "line": 461
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.notification_logs",
+    "line": 475
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.settings",
+    "line": 501
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.backup_logs",
+    "line": 508
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.sales",
+    "line": 529
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.vendors",
+    "line": 566
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.vendor_transactions",
+    "line": 596
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.vendor_mobiles",
+    "line": 615
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.vendor_status_history",
+    "line": 644
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.vendor_ledger",
+    "line": 658
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.vendor_payments",
+    "line": 678
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.recycle_bin",
+    "line": 697
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.review_settings",
+    "line": 715
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.review_requests",
+    "line": 729
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public._app_backup_assets",
+    "line": 765
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.google_business_connections",
+    "line": 929
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.google_business_reviews",
+    "line": 975
+  },
+  {
+    "file": "supabase/schema.sql",
+    "table": "public.expense_entries",
+    "line": 1025
+  }
+]

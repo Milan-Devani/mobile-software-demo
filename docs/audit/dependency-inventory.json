@@ -1,0 +1,3103 @@
+{
+  ".github/workflows/keep-alive.yml": {
+    "imports": [],
+    "exports": []
+  },
+  "client/.oxlintrc.json": {
+    "imports": [],
+    "exports": []
+  },
+  "client/index.html": {
+    "imports": [],
+    "exports": []
+  },
+  "client/package.json": {
+    "imports": [],
+    "exports": []
+  },
+  "client/playwright.config.js": {
+    "imports": [
+      "@playwright/test"
+    ],
+    "exports": []
+  },
+  "client/postcss.config.js": {
+    "imports": [],
+    "exports": []
+  },
+  "client/src/App.css": {
+    "imports": [],
+    "exports": []
+  },
+  "client/src/App.jsx": {
+    "imports": [
+      "react",
+      "react-router-dom",
+      "react-redux",
+      "react-hot-toast",
+      "./store",
+      "./routes/AppRouter",
+      "./components/common/ErrorBoundary",
+      "./context/ThemeContext"
+    ],
+    "exports": []
+  },
+  "client/src/components/common/Badge.jsx": {
+    "imports": [
+      "react"
+    ],
+    "exports": [
+      "Badge"
+    ]
+  },
+  "client/src/components/common/BulkActionBar.jsx": {
+    "imports": [
+      "react",
+      "lucide-react"
+    ],
+    "exports": [
+      "BulkActionBar"
+    ]
+  },
+  "client/src/components/common/Button.jsx": {
+    "imports": [
+      "react",
+      "lucide-react"
+    ],
+    "exports": [
+      "Button"
+    ]
+  },
+  "client/src/components/common/Card.jsx": {
+    "imports": [
+      "react",
+      "lucide-react",
+      "./Skeleton"
+    ],
+    "exports": [
+      "Card",
+      "LoadingSpinner",
+      "EmptyState"
+    ]
+  },
+  "client/src/components/common/ErrorBoundary.jsx": {
+    "imports": [
+      "react",
+      "lucide-react"
+    ],
+    "exports": [
+      "ErrorBoundary"
+    ]
+  },
+  "client/src/components/common/Modal.jsx": {
+    "imports": [
+      "react",
+      "../../utils/bodyScrollLock",
+      "react-dom",
+      "lucide-react"
+    ],
+    "exports": [
+      "Modal"
+    ]
+  },
+  "client/src/components/common/Skeleton.jsx": {
+    "imports": [
+      "react"
+    ],
+    "exports": [
+      "Skeleton",
+      "TableSkeleton",
+      "StatsSkeleton",
+      "CardSkeleton",
+      "DetailSkeleton",
+      "FormSkeleton"
+    ]
+  },
+  "client/src/components/common/SpatialDateFilter.jsx": {
+    "imports": [
+      "react",
+      "lucide-react",
+      "./SpatialSelect"
+    ],
+    "exports": [
+      "formatLocalDate",
+      "formatDisplayDate",
+      "formatShortDate",
+      "DATE_PRESETS",
+      "getPresetDates",
+      "SpatialDateFilter"
+    ]
+  },
+  "client/src/components/common/SpatialDatePicker.jsx": {
+    "imports": [
+      "react",
+      "react-dom",
+      "lucide-react"
+    ],
+    "exports": [
+      "SpatialDatePicker"
+    ]
+  },
+  "client/src/components/common/SpatialDrawer.jsx": {
+    "imports": [
+      "react",
+      "../../utils/bodyScrollLock",
+      "react-dom",
+      "lucide-react"
+    ],
+    "exports": [
+      "SpatialDrawer"
+    ]
+  },
+  "client/src/components/common/SpatialPagination.jsx": {
+    "imports": [
+      "react",
+      "lucide-react",
+      "./SpatialSelect"
+    ],
+    "exports": [
+      "SpatialPagination"
+    ]
+  },
+  "client/src/components/common/SpatialPartsPicker.jsx": {
+    "imports": [
+      "react",
+      "lucide-react",
+      "../../utils/billFormatters"
+    ],
+    "exports": [
+      "SpatialPartsPicker"
+    ]
+  },
+  "client/src/components/common/SpatialSelect.jsx": {
+    "imports": [
+      "react",
+      "lucide-react",
+      "../../hooks/useDebounce"
+    ],
+    "exports": [
+      "SpatialSelect"
+    ]
+  },
+  "client/src/components/common/SpatialTableSelect.jsx": {
+    "imports": [
+      "react",
+      "react-dom",
+      "lucide-react"
+    ],
+    "exports": [
+      "SpatialTableSelect"
+    ]
+  },
+  "client/src/components/common/SpatialWarrantyInput.jsx": {
+    "imports": [
+      "react",
+      "lucide-react"
+    ],
+    "exports": [
+      "SpatialWarrantyInput"
+    ]
+  },
+  "client/src/components/common/TopLoadingBar.jsx": {
+    "imports": [
+      "react",
+      "react-router-dom"
+    ],
+    "exports": [
+      "TopLoadingBar"
+    ]
+  },
+  "client/src/components/common/WhatsAppQrModal.jsx": {
+    "imports": [
+      "react",
+      "react-dom",
+      "lucide-react",
+      "react-hot-toast",
+      "../../utils/dialogs",
+      "../../services/api"
+    ],
+    "exports": [
+      "WhatsAppQrModal"
+    ]
+  },
+  "client/src/components/customers/CustomerEditModal.jsx": {
+    "imports": [
+      "react",
+      "lucide-react",
+      "react-hot-toast",
+      "../../services/customerService",
+      "../common/Modal",
+      "../common/Button",
+      "../../utils/phoneValidation",
+      "./DateOfBirthField"
+    ],
+    "exports": [
+      "CustomerEditModal"
+    ]
+  },
+  "client/src/components/customers/DateOfBirthField.jsx": {
+    "imports": [
+      "react",
+      "lucide-react",
+      "../common/SpatialDatePicker",
+      "YYYY-MM-DD",
+      "YYYY-MM-DD"
+    ],
+    "exports": [
+      "todayIsoDate",
+      "isValidDateOfBirth",
+      "DATE_OF_BIRTH_ERROR",
+      "formatBirthdayDayMonth",
+      "formatDateOfBirth",
+      "DateOfBirthField"
+    ]
+  },
+  "client/src/components/expenses/ExpenseEntryModal.jsx": {
+    "imports": [
+      "react",
+      "lucide-react",
+      "react-hot-toast",
+      "../common/Modal",
+      "../common/Button",
+      "../common/SpatialSelect",
+      "../common/SpatialDatePicker",
+      "../../services/expenseService",
+      "../../utils/numberInput"
+    ],
+    "exports": [
+      "ExpenseEntryModal"
+    ]
+  },
+  "client/src/components/expenses/ExpenseStatementPrintable.jsx": {
+    "imports": [
+      "react",
+      "../../utils/billFormatters"
+    ],
+    "exports": [
+      "ExpenseStatementPrintable"
+    ]
+  },
+  "client/src/components/jobs/DiagnosisForm.jsx": {
+    "imports": [
+      "react",
+      "../common/Button"
+    ],
+    "exports": [
+      "DiagnosisForm"
+    ]
+  },
+  "client/src/components/jobs/JobEditModal.jsx": {
+    "imports": [
+      "react",
+      "lucide-react",
+      "react-hot-toast",
+      "../../services/jobService",
+      "../../services/authService",
+      "../common/Modal",
+      "../common/Button",
+      "../common/SpatialSelect",
+      "../../utils/checklistConstants"
+    ],
+    "exports": [
+      "JobEditModal"
+    ]
+  },
+  "client/src/components/jobs/JobTimeline.jsx": {
+    "imports": [
+      "react",
+      "lucide-react",
+      "../common/Badge"
+    ],
+    "exports": [
+      "JobTimeline"
+    ]
+  },
+  "client/src/components/jobs/NextActionBanner.jsx": {
+    "imports": [
+      "react",
+      "lucide-react",
+      "../common/Badge"
+    ],
+    "exports": [
+      "NextActionBanner"
+    ]
+  },
+  "client/src/components/jobs/QualityChecklist.jsx": {
+    "imports": [
+      "react",
+      "lucide-react",
+      "../common/Button"
+    ],
+    "exports": [
+      "QualityChecklist"
+    ]
+  },
+  "client/src/components/jobs/ReceiveFromVendorModal.jsx": {
+    "imports": [
+      "react",
+      "lucide-react",
+      "react-hot-toast",
+      "../../services/jobService",
+      "../common/Modal"
+    ],
+    "exports": [
+      "ReceiveFromVendorModal"
+    ]
+  },
+  "client/src/components/jobs/SendToVendorModal.jsx": {
+    "imports": [
+      "react",
+      "lucide-react",
+      "react-hot-toast",
+      "../../services/vendorService",
+      "../../services/jobService",
+      "../common/Modal",
+      "../../hooks/useDebounce"
+    ],
+    "exports": [
+      "SendToVendorModal"
+    ]
+  },
+  "client/src/components/jobs/WarrantyClaimHistoryCard.jsx": {
+    "imports": [
+      "react",
+      "lucide-react",
+      "../../utils/warrantyUtils"
+    ],
+    "exports": [
+      "WarrantyClaimHistoryCard"
+    ]
+  },
+  "client/src/components/layout/AppLayout.jsx": {
+    "imports": [
+      "react",
+      "react-router-dom",
+      "./Sidebar",
+      "./Topbar",
+      "../common/TopLoadingBar",
+      "../../context/ThemeContext"
+    ],
+    "exports": [
+      "AppLayout"
+    ]
+  },
+  "client/src/components/layout/ProtectedRoute.jsx": {
+    "imports": [
+      "react",
+      "react-router-dom",
+      "react-redux",
+      "react-hot-toast"
+    ],
+    "exports": [
+      "ProtectedRoute"
+    ]
+  },
+  "client/src/components/layout/Sidebar.jsx": {
+    "imports": [
+      "react",
+      "react-router-dom",
+      "react-redux",
+      "lucide-react",
+      "../../routes/sidebarPageLoaders",
+      "../../store/authSlice",
+      "../../store/settingsSlice",
+      "../../services/settingsService",
+      "../../context/ThemeContext",
+      "sweetalert2"
+    ],
+    "exports": [
+      "Sidebar"
+    ]
+  },
+  "client/src/components/layout/Topbar.jsx": {
+    "imports": [
+      "react",
+      "react-router-dom",
+      "react-redux",
+      "lucide-react",
+      "../../store/jobSlice",
+      "../../hooks/useDebounce",
+      "../../context/ThemeContext",
+      "../common/Modal",
+      "../common/Badge",
+      "../../utils/dateFormatters"
+    ],
+    "exports": [
+      "Topbar"
+    ]
+  },
+  "client/src/components/print/InvoicePrintable.jsx": {
+    "imports": [
+      "../../utils/warrantyUtils",
+      "react",
+      "lucide-react",
+      "../common/Button",
+      "../../services/api",
+      "react-hot-toast",
+      "../common/WhatsAppQrModal",
+      "../../utils/clipboard",
+      "../../utils/checklistConstants",
+      "../../utils/greeting"
+    ],
+    "exports": [
+      "InvoicePrintable"
+    ]
+  },
+  "client/src/components/print/JobSheetPrintable.jsx": {
+    "imports": [
+      "react",
+      "lucide-react",
+      "../common/Button",
+      "react-hot-toast",
+      "../../services/notificationService",
+      "../../utils/clipboard",
+      "../common/WhatsAppQrModal",
+      "../../services/api",
+      "../../utils/checklistConstants",
+      "../../utils/greeting"
+    ],
+    "exports": [
+      "JobSheetPrintable"
+    ]
+  },
+  "client/src/components/sales/SameToSameBillPrintable.jsx": {
+    "imports": [
+      "react",
+      "qrcode",
+      "lucide-react",
+      "react-hot-toast",
+      "../../utils/clipboard",
+      "../../utils/billFormatters"
+    ],
+    "exports": [
+      "SameToSameBillPrintable"
+    ]
+  },
+  "client/src/components/settings/BackupManagementTab.jsx": {
+    "imports": [
+      "react",
+      "lucide-react",
+      "react-hot-toast",
+      "sweetalert2",
+      "../../services/backupService",
+      "../../utils/clipboard",
+      "../common/Card",
+      "../common/Button",
+      "../common/SpatialPagination",
+      "react-redux"
+    ],
+    "exports": [
+      "BackupManagementTab"
+    ]
+  },
+  "client/src/components/settings/GoogleBusinessProfileTab.jsx": {
+    "imports": [
+      "react",
+      "react-redux",
+      "lucide-react",
+      "react-hot-toast",
+      "sweetalert2",
+      "../../services/googleBusinessService",
+      "../../hooks/useDebounce",
+      "../common/Card",
+      "../common/Button",
+      "../common/Modal",
+      "../common/SpatialSelect",
+      "../common/SpatialPagination",
+      "../../utils/billFormatters"
+    ],
+    "exports": [
+      "GoogleBusinessProfileTab"
+    ]
+  },
+  "client/src/components/vendors/ReceiveMobileModal.jsx": {
+    "imports": [
+      "react",
+      "lucide-react",
+      "react-hot-toast",
+      "../common/Modal",
+      "../common/Button",
+      "../common/SpatialSelect",
+      "../../services/vendorService"
+    ],
+    "exports": [
+      "ReceiveMobileModal"
+    ]
+  },
+  "client/src/components/vendors/SendMobileModal.jsx": {
+    "imports": [
+      "react",
+      "lucide-react",
+      "react-hot-toast",
+      "../common/Modal",
+      "../common/Button",
+      "../common/SpatialSelect",
+      "../../services/vendorService"
+    ],
+    "exports": [
+      "SendMobileModal"
+    ]
+  },
+  "client/src/components/vendors/VendorModal.jsx": {
+    "imports": [
+      "react",
+      "lucide-react",
+      "react-hot-toast",
+      "../common/Modal",
+      "../common/Button",
+      "../common/SpatialSelect",
+      "../../services/vendorService",
+      "../../utils/numberInput"
+    ],
+    "exports": [
+      "VendorModal"
+    ]
+  },
+  "client/src/components/vendors/VendorNavTabs.jsx": {
+    "imports": [
+      "react",
+      "react-router-dom",
+      "lucide-react"
+    ],
+    "exports": [
+      "VendorNavTabs"
+    ]
+  },
+  "client/src/components/vendors/VendorPaymentModal.jsx": {
+    "imports": [
+      "react",
+      "react-hot-toast",
+      "../common/Modal",
+      "../common/Button",
+      "../common/SpatialSelect",
+      "../../services/vendorService",
+      "../../utils/billFormatters",
+      "../../utils/numberInput"
+    ],
+    "exports": [
+      "VendorPaymentModal"
+    ]
+  },
+  "client/src/components/vendors/VendorReceiptPrintable.jsx": {
+    "imports": [
+      "react",
+      "lucide-react",
+      "react-hot-toast",
+      "../../utils/clipboard",
+      "../../utils/billFormatters",
+      "../../utils/greeting"
+    ],
+    "exports": [
+      "VendorReceiptPrintable"
+    ]
+  },
+  "client/src/context/ThemeContext.jsx": {
+    "imports": [
+      "react"
+    ],
+    "exports": [
+      "SPATIAL_STYLES",
+      "THEME_MODES",
+      "ANIMATION_PREFERENCES",
+      "ThemeProvider",
+      "useTheme"
+    ]
+  },
+  "client/src/hooks/useDebounce.js": {
+    "imports": [
+      "react"
+    ],
+    "exports": [
+      "useDebounce"
+    ]
+  },
+  "client/src/hooks/useLatestRequest.js": {
+    "imports": [
+      "react"
+    ],
+    "exports": [
+      "useLatestRequest"
+    ]
+  },
+  "client/src/hooks/usePagedQuery.js": {
+    "imports": [
+      "react"
+    ],
+    "exports": [
+      "usePagedQuery"
+    ]
+  },
+  "client/src/index.css": {
+    "imports": [],
+    "exports": []
+  },
+  "client/src/main.jsx": {
+    "imports": [
+      "react",
+      "react-dom/client",
+      "./App.jsx"
+    ],
+    "exports": []
+  },
+  "client/src/pages/auth/Login.jsx": {
+    "imports": [
+      "react",
+      "react-router-dom",
+      "react-redux",
+      "react-hook-form",
+      "@hookform/resolvers/zod",
+      "zod",
+      "lucide-react",
+      "react-hot-toast",
+      "../../store/authSlice",
+      "../../components/common/Button"
+    ],
+    "exports": [
+      "Login"
+    ]
+  },
+  "client/src/pages/customers/CustomerDetail.jsx": {
+    "imports": [
+      "react",
+      "react-router-dom",
+      "lucide-react",
+      "../../components/customers/DateOfBirthField",
+      "react-hot-toast",
+      "sweetalert2",
+      "../../services/customerService",
+      "../../services/jobService",
+      "../../components/common/Card",
+      "../../components/common/Badge",
+      "../../components/common/Button",
+      "../../components/customers/CustomerEditModal",
+      "../../components/common/SpatialPagination"
+    ],
+    "exports": [
+      "CustomerDetail"
+    ]
+  },
+  "client/src/pages/customers/CustomerList.jsx": {
+    "imports": [
+      "react",
+      "react-router-dom",
+      "react-hook-form",
+      "@hookform/resolvers/zod",
+      "zod",
+      "lucide-react",
+      "react-hot-toast",
+      "sweetalert2",
+      "../../hooks/useDebounce",
+      "../../services/customerService",
+      "../../components/common/Card",
+      "../../components/common/Button",
+      "../../components/common/Modal",
+      "../../components/customers/CustomerEditModal",
+      "../../components/customers/DateOfBirthField",
+      "../../components/common/SpatialPagination",
+      "../../components/common/SpatialDateFilter",
+      "../../components/common/BulkActionBar",
+      "../../utils/phoneValidation",
+      "../../hooks/useLatestRequest"
+    ],
+    "exports": [
+      "CustomerList"
+    ]
+  },
+  "client/src/pages/dashboard/Dashboard.jsx": {
+    "imports": [
+      "react",
+      "react-router-dom",
+      "lucide-react",
+      "react-hot-toast",
+      "sweetalert2",
+      "../../services/dashboardService",
+      "../../hooks/useDebounce",
+      "../../services/jobService",
+      "../../components/common/Card",
+      "../../components/common/Badge",
+      "../../components/common/Button",
+      "../../components/common/SpatialPagination",
+      "../../components/common/SpatialDateFilter",
+      "../../components/common/BulkActionBar"
+    ],
+    "exports": [
+      "Dashboard"
+    ]
+  },
+  "client/src/pages/expenses/ExpenseTracker.jsx": {
+    "imports": [
+      "react",
+      "react-router-dom",
+      "react-redux",
+      "lucide-react",
+      "react-hot-toast",
+      "sweetalert2",
+      "../../services/expenseService",
+      "../../hooks/useDebounce",
+      "../../hooks/useLatestRequest",
+      "../../components/common/Card",
+      "../../components/common/Button",
+      "../../components/common/SpatialSelect",
+      "../../components/common/SpatialDateFilter",
+      "../../components/common/SpatialPagination",
+      "../../components/common/BulkActionBar",
+      "../../components/expenses/ExpenseEntryModal",
+      "../../components/expenses/ExpenseStatementPrintable",
+      "../../utils/billFormatters"
+    ],
+    "exports": [
+      "ExpenseTracker"
+    ]
+  },
+  "client/src/pages/jobs/JobCreate.jsx": {
+    "imports": [
+      "react",
+      "react-router-dom",
+      "react-hook-form",
+      "@hookform/resolvers/zod",
+      "zod",
+      "lucide-react",
+      "react-hot-toast",
+      "../../services/customerService",
+      "../../components/customers/DateOfBirthField",
+      "../../services/jobService",
+      "../../services/authService",
+      "../../components/common/Card",
+      "../../components/common/Button",
+      "../../components/common/Modal",
+      "../../components/common/SpatialSelect",
+      "../../utils/checklistConstants",
+      "../../utils/numberInput"
+    ],
+    "exports": [
+      "JobCreate"
+    ]
+  },
+  "client/src/pages/jobs/JobDetail.jsx": {
+    "imports": [
+      "react",
+      "../../hooks/useLatestRequest",
+      "react-dom",
+      "react-router-dom",
+      "react-redux",
+      "lucide-react",
+      "react-hot-toast",
+      "sweetalert2",
+      "../../services/jobService",
+      "../../services/partsService",
+      "../../services/paymentService",
+      "../../services/invoiceService",
+      "../../services/notificationService",
+      "../../services/settingsService",
+      "../../utils/clipboard",
+      "../../utils/dateFormatters",
+      "../../utils/checklistConstants",
+      "../../utils/numberInput",
+      "../../components/common/Card",
+      "../../components/common/Badge",
+      "../../components/common/Button",
+      "../../components/common/Modal",
+      "../../components/common/SpatialSelect",
+      "../../components/common/SpatialPartsPicker",
+      "../../components/common/SpatialWarrantyInput",
+      "../../components/jobs/NextActionBanner",
+      "../../components/jobs/WarrantyClaimHistoryCard",
+      "../../utils/warrantyUtils",
+      "../../components/jobs/DiagnosisForm",
+      "../../components/jobs/JobTimeline",
+      "../../components/jobs/QualityChecklist",
+      "../../components/print/JobSheetPrintable",
+      "../../components/print/InvoicePrintable",
+      "../../components/jobs/JobEditModal",
+      "../../components/jobs/SendToVendorModal",
+      "../../components/jobs/ReceiveFromVendorModal",
+      "../../components/customers/CustomerEditModal"
+    ],
+    "exports": [
+      "getDefaultTabForStatus",
+      "JobDetail"
+    ]
+  },
+  "client/src/pages/jobs/JobList.jsx": {
+    "imports": [
+      "react",
+      "react-dom",
+      "react-router-dom",
+      "lucide-react",
+      "react-hot-toast",
+      "sweetalert2",
+      "../../hooks/useDebounce",
+      "../../services/jobService",
+      "../../services/invoiceService",
+      "../../utils/dateFormatters",
+      "../../components/common/Card",
+      "../../components/common/Badge",
+      "../../components/common/Button",
+      "../../components/common/SpatialPagination",
+      "../../components/common/BulkActionBar",
+      "../../components/jobs/SendToVendorModal",
+      "../../components/jobs/ReceiveFromVendorModal",
+      "../../components/common/SpatialSelect",
+      "../../components/common/SpatialDateFilter",
+      "../../hooks/useLatestRequest"
+    ],
+    "exports": [
+      "JobList"
+    ]
+  },
+  "client/src/pages/notifications/NotificationLogs.jsx": {
+    "imports": [
+      "react",
+      "lucide-react",
+      "react-hot-toast",
+      "sweetalert2",
+      "../../hooks/useDebounce",
+      "../../services/notificationService",
+      "../../components/common/Card",
+      "../../components/common/Button",
+      "../../components/common/SpatialPagination",
+      "../../components/common/SpatialSelect",
+      "../../components/common/SpatialDateFilter",
+      "../../components/common/BulkActionBar",
+      "../../hooks/useLatestRequest"
+    ],
+    "exports": [
+      "NotificationLogs"
+    ]
+  },
+  "client/src/pages/parts/PartsList.jsx": {
+    "imports": [
+      "react",
+      "react-hook-form",
+      "@hookform/resolvers/zod",
+      "zod",
+      "lucide-react",
+      "react-hot-toast",
+      "sweetalert2",
+      "../../hooks/useDebounce",
+      "../../services/partsService",
+      "../../components/common/Card",
+      "../../components/common/Badge",
+      "../../components/common/Button",
+      "../../components/common/Modal",
+      "../../components/common/SpatialPagination",
+      "../../components/common/SpatialSelect",
+      "../../components/common/SpatialWarrantyInput",
+      "../../components/common/SpatialDateFilter",
+      "../../components/common/BulkActionBar",
+      "../../utils/numberInput",
+      "../../hooks/useLatestRequest"
+    ],
+    "exports": [
+      "PartsList"
+    ]
+  },
+  "client/src/pages/payments/PaymentsList.jsx": {
+    "imports": [
+      "react",
+      "react-router-dom",
+      "lucide-react",
+      "react-hot-toast",
+      "sweetalert2",
+      "../../hooks/useDebounce",
+      "../../services/paymentService",
+      "../../components/common/Card",
+      "../../components/common/Button",
+      "../../components/common/SpatialPagination",
+      "../../components/common/SpatialSelect",
+      "../../components/common/SpatialDateFilter",
+      "../../components/common/BulkActionBar",
+      "../../hooks/useLatestRequest"
+    ],
+    "exports": [
+      "PaymentsList"
+    ]
+  },
+  "client/src/pages/public/CustomerApprovalPage.jsx": {
+    "imports": [
+      "react",
+      "react-router-dom",
+      "lucide-react",
+      "react-hot-toast",
+      "../../services/jobService",
+      "../../components/common/Card",
+      "../../components/common/Button"
+    ],
+    "exports": [
+      "CustomerApprovalPage"
+    ]
+  },
+  "client/src/pages/public/CustomerReviewPage.jsx": {
+    "imports": [
+      "react",
+      "react-router-dom",
+      "lucide-react",
+      "react-hot-toast",
+      "../../services/reviewService",
+      "../../components/common/Card",
+      "../../utils/clipboard"
+    ],
+    "exports": [
+      "CustomerReviewPage"
+    ]
+  },
+  "client/src/pages/recycle/RecycleBin.jsx": {
+    "imports": [
+      "react",
+      "lucide-react",
+      "react-hot-toast",
+      "../../components/common/Card",
+      "../../components/common/Button",
+      "../../components/common/SpatialPagination",
+      "../../hooks/useDebounce",
+      "../../services/recycleBinService",
+      "../../utils/dialogs",
+      "../../utils/billFormatters"
+    ],
+    "exports": [
+      "RecycleBin"
+    ]
+  },
+  "client/src/pages/reviews/GoogleReviewsManagement.jsx": {
+    "imports": [
+      "react",
+      "lucide-react",
+      "react-hot-toast",
+      "sweetalert2",
+      "../../hooks/useDebounce",
+      "../../services/reviewService",
+      "../../utils/clipboard",
+      "../../components/common/Card",
+      "../../components/common/Button",
+      "../../components/common/Modal",
+      "../../components/common/SpatialPagination",
+      "../../components/common/SpatialSelect",
+      "../../utils/billFormatters",
+      "../../hooks/useLatestRequest",
+      "../../components/settings/GoogleBusinessProfileTab"
+    ],
+    "exports": [
+      "GoogleReviewsManagement"
+    ]
+  },
+  "client/src/pages/sales/SalesInvoiceCreate.jsx": {
+    "imports": [
+      "react",
+      "react-dom",
+      "react-router-dom",
+      "lucide-react",
+      "react-hot-toast",
+      "../../components/common/Card",
+      "../../components/common/Button",
+      "../../components/common/SpatialSelect",
+      "../../components/common/SpatialWarrantyInput",
+      "../../components/common/SpatialPartsPicker",
+      "../../services/customerService",
+      "../../components/customers/DateOfBirthField",
+      "../../services/partsService",
+      "../../services/settingsService",
+      "../../services/salesService",
+      "../../components/sales/SameToSameBillPrintable",
+      "../../utils/billFormatters",
+      "../../utils/numberInput"
+    ],
+    "exports": [
+      "SalesInvoiceCreate"
+    ]
+  },
+  "client/src/pages/sales/SalesList.jsx": {
+    "imports": [
+      "react",
+      "react-dom",
+      "react-router-dom",
+      "lucide-react",
+      "react-hot-toast",
+      "sweetalert2",
+      "../../hooks/useDebounce",
+      "../../components/common/Card",
+      "../../components/common/Button",
+      "../../components/common/SpatialPagination",
+      "../../components/common/BulkActionBar",
+      "../../components/common/SpatialSelect",
+      "../../components/common/SpatialDateFilter",
+      "../../services/salesService",
+      "../../services/settingsService",
+      "../../components/sales/SameToSameBillPrintable",
+      "../../utils/billFormatters",
+      "../../hooks/useLatestRequest"
+    ],
+    "exports": [
+      "SalesList"
+    ]
+  },
+  "client/src/pages/settings/Settings.jsx": {
+    "imports": [
+      "react",
+      "react-redux",
+      "react-router-dom",
+      "lucide-react",
+      "qrcode",
+      "react-hot-toast",
+      "sweetalert2",
+      "../../hooks/useDebounce",
+      "../../services/settingsService",
+      "../../store/settingsSlice",
+      "../../services/authService",
+      "../../services/api",
+      "../../components/common/Card",
+      "../../components/common/Button",
+      "../../components/common/Modal",
+      "../../components/common/Badge",
+      "../../components/common/WhatsAppQrModal",
+      "../../components/common/SpatialPagination",
+      "../../components/common/SpatialSelect",
+      "../../components/common/BulkActionBar",
+      "../../context/ThemeContext",
+      "../../components/settings/GoogleBusinessProfileTab",
+      "../../components/settings/BackupManagementTab"
+    ],
+    "exports": [
+      "Settings"
+    ]
+  },
+  "client/src/pages/vendors/NearByReceiveMobiles.jsx": {
+    "imports": [
+      "react",
+      "lucide-react",
+      "../../components/vendors/VendorNavTabs",
+      "../../components/common/Card"
+    ],
+    "exports": [
+      "NearByReceiveMobiles"
+    ]
+  },
+  "client/src/pages/vendors/NearBySendMobiles.jsx": {
+    "imports": [
+      "react",
+      "lucide-react",
+      "../../components/vendors/VendorNavTabs",
+      "../../components/common/Card"
+    ],
+    "exports": [
+      "NearBySendMobiles"
+    ]
+  },
+  "client/src/pages/vendors/NearByVendors.jsx": {
+    "imports": [
+      "react",
+      "lucide-react",
+      "../../components/vendors/VendorNavTabs",
+      "../../components/common/Card"
+    ],
+    "exports": [
+      "NearByVendors"
+    ]
+  },
+  "client/src/pages/vendors/VendorDashboard.jsx": {
+    "imports": [
+      "react",
+      "../../hooks/useDebounce",
+      "../../hooks/usePagedQuery",
+      "../../components/common/SpatialPagination",
+      "lucide-react",
+      "react-hot-toast",
+      "sweetalert2",
+      "../../components/common/Card",
+      "../../components/common/Button",
+      "../../components/common/SpatialSelect",
+      "../../components/common/SpatialTableSelect",
+      "../../components/common/Modal",
+      "../../components/common/BulkActionBar",
+      "../../components/vendors/SendMobileModal",
+      "../../components/vendors/ReceiveMobileModal",
+      "../../components/vendors/VendorModal",
+      "../../components/vendors/VendorReceiptPrintable",
+      "../../components/vendors/VendorNavTabs",
+      "../../services/vendorService",
+      "../../services/settingsService",
+      "../../utils/billFormatters"
+    ],
+    "exports": [
+      "VendorDashboard"
+    ]
+  },
+  "client/src/pages/vendors/VendorDetail.jsx": {
+    "imports": [
+      "react",
+      "react-dom",
+      "react-router-dom",
+      "lucide-react",
+      "react-hot-toast",
+      "../../components/vendors/VendorNavTabs",
+      "../../components/vendors/VendorPaymentModal",
+      "../../components/vendors/VendorReceiptPrintable",
+      "../../components/vendors/VendorModal",
+      "../../components/common/Card",
+      "../../components/common/Button",
+      "../../components/common/SpatialPagination",
+      "../../hooks/usePagedQuery",
+      "../../services/vendorService",
+      "../../services/settingsService",
+      "../../utils/billFormatters"
+    ],
+    "exports": [
+      "VendorDetail"
+    ]
+  },
+  "client/src/pages/vendors/VendorLedger.jsx": {
+    "imports": [
+      "react",
+      "react-router-dom",
+      "lucide-react",
+      "../../components/vendors/VendorNavTabs",
+      "../../components/common/Button",
+      "../../services/vendorService",
+      "../../components/common/SpatialSelect",
+      "../../components/common/SpatialDateFilter",
+      "../../components/vendors/VendorPaymentModal",
+      "../../hooks/useDebounce",
+      "../../components/common/SpatialPagination"
+    ],
+    "exports": []
+  },
+  "client/src/pages/vendors/VendorList.jsx": {
+    "imports": [
+      "react",
+      "react-router-dom",
+      "lucide-react",
+      "react-hot-toast",
+      "sweetalert2",
+      "../../components/vendors/VendorNavTabs",
+      "../../components/common/Card",
+      "../../components/common/Button",
+      "../../components/vendors/VendorModal",
+      "../../components/common/SpatialPagination",
+      "../../components/common/SpatialDateFilter",
+      "../../services/vendorService",
+      "../../utils/billFormatters",
+      "../../hooks/useDebounce"
+    ],
+    "exports": [
+      "VendorList"
+    ]
+  },
+  "client/src/pages/vendors/VendorPendingRepairs.jsx": {
+    "imports": [
+      "react",
+      "react-router-dom",
+      "lucide-react",
+      "../../components/vendors/VendorNavTabs",
+      "../../components/common/Button",
+      "../../components/common/Modal",
+      "../../services/vendorService",
+      "../../utils/dialogs",
+      "../../hooks/useDebounce",
+      "../../components/common/SpatialSelect",
+      "../../components/common/SpatialDateFilter",
+      "../../components/common/SpatialPagination"
+    ],
+    "exports": []
+  },
+  "client/src/pages/vendors/VendorReceiveMobiles.jsx": {
+    "imports": [
+      "react",
+      "react-dom",
+      "react-router-dom",
+      "lucide-react",
+      "react-hot-toast",
+      "../../components/vendors/VendorNavTabs",
+      "../../components/common/Card",
+      "../../components/common/Button",
+      "../../components/common/SpatialSelect",
+      "../../components/common/SpatialDateFilter",
+      "../../components/common/SpatialPagination",
+      "../../components/vendors/VendorReceiptPrintable",
+      "../../components/vendors/VendorModal",
+      "../../services/vendorService",
+      "../../utils/dialogs",
+      "../../services/settingsService",
+      "../../utils/billFormatters",
+      "../../hooks/useDebounce",
+      "../../components/common/SpatialDrawer"
+    ],
+    "exports": [
+      "VendorReceiveMobiles"
+    ]
+  },
+  "client/src/pages/vendors/VendorReports.jsx": {
+    "imports": [
+      "react",
+      "react-router-dom",
+      "lucide-react",
+      "../../components/vendors/VendorNavTabs",
+      "../../services/vendorService",
+      "../../components/common/SpatialSelect",
+      "../../components/common/SpatialDateFilter",
+      "../../hooks/useDebounce",
+      "../../hooks/usePagedQuery",
+      "../../components/common/SpatialPagination"
+    ],
+    "exports": []
+  },
+  "client/src/pages/vendors/VendorSendMobiles.jsx": {
+    "imports": [
+      "react",
+      "react-dom",
+      "react-router-dom",
+      "lucide-react",
+      "react-hot-toast",
+      "../../components/vendors/VendorNavTabs",
+      "../../components/common/Card",
+      "../../components/common/Button",
+      "../../components/common/SpatialSelect",
+      "../../components/common/SpatialDrawer",
+      "../../components/common/SpatialPagination",
+      "../../components/common/SpatialDateFilter",
+      "../../components/vendors/VendorReceiptPrintable",
+      "../../components/vendors/VendorModal",
+      "../../services/vendorService",
+      "../../services/settingsService",
+      "../../utils/dialogs",
+      "../../utils/billFormatters",
+      "../../hooks/useDebounce",
+      "../../utils/numberInput"
+    ],
+    "exports": [
+      "VendorSendMobiles"
+    ]
+  },
+  "client/src/pages/vendors/VendorTransactionsList.jsx": {
+    "imports": [
+      "react",
+      "react-dom",
+      "react-router-dom",
+      "lucide-react",
+      "react-hot-toast",
+      "../../components/vendors/VendorNavTabs",
+      "../../components/common/Card",
+      "../../components/common/Button",
+      "../../components/common/SpatialPagination",
+      "../../components/common/SpatialSelect",
+      "../../components/common/SpatialDateFilter",
+      "../../components/vendors/VendorReceiptPrintable",
+      "../../services/vendorService",
+      "../../services/settingsService",
+      "../../utils/billFormatters",
+      "../../hooks/useDebounce",
+      "../../utils/greeting"
+    ],
+    "exports": [
+      "VendorTransactionsList"
+    ]
+  },
+  "client/src/routes/AppRouter.jsx": {
+    "imports": [
+      "react",
+      "react-router-dom",
+      "./sidebarPageLoaders",
+      "../components/layout/AppLayout",
+      "../components/layout/ProtectedRoute",
+      "../pages/auth/Login",
+      "../pages/customers/CustomerDetail",
+      "../pages/jobs/JobCreate",
+      "../pages/jobs/JobDetail",
+      "../pages/public/CustomerApprovalPage",
+      "../pages/public/CustomerReviewPage",
+      "../pages/sales/SalesInvoiceCreate",
+      "../pages/vendors/VendorDashboard"
+    ],
+    "exports": [
+      "AppRouter"
+    ]
+  },
+  "client/src/routes/sidebarPageLoaders.js": {
+    "imports": [
+      "../pages/dashboard/Dashboard",
+      "../pages/jobs/JobList",
+      "../pages/parts/PartsList",
+      "../pages/settings/Settings",
+      "../pages/expenses/ExpenseTracker",
+      "../pages/customers/CustomerList",
+      "../pages/notifications/NotificationLogs",
+      "../pages/recycle/RecycleBin",
+      "../pages/sales/SalesList",
+      "../pages/reviews/GoogleReviewsManagement"
+    ],
+    "exports": [
+      "sidebarPageLoaders",
+      "preloadSidebarPage"
+    ]
+  },
+  "client/src/services/api.js": {
+    "imports": [
+      "axios"
+    ],
+    "exports": [
+      "API_BASE_URL",
+      "authHeaders"
+    ]
+  },
+  "client/src/services/authService.js": {
+    "imports": [
+      "./api"
+    ],
+    "exports": [
+      "authService"
+    ]
+  },
+  "client/src/services/backupService.js": {
+    "imports": [
+      "./api"
+    ],
+    "exports": [
+      "backupService"
+    ]
+  },
+  "client/src/services/customerService.js": {
+    "imports": [
+      "./api"
+    ],
+    "exports": [
+      "customerService"
+    ]
+  },
+  "client/src/services/dashboardService.js": {
+    "imports": [
+      "./api"
+    ],
+    "exports": [
+      "dashboardService",
+      "settingsService",
+      "notificationService"
+    ]
+  },
+  "client/src/services/expenseService.js": {
+    "imports": [
+      "./api"
+    ],
+    "exports": [
+      "expenseService"
+    ]
+  },
+  "client/src/services/googleBusinessService.js": {
+    "imports": [
+      "./api"
+    ],
+    "exports": [
+      "googleBusinessService"
+    ]
+  },
+  "client/src/services/invoiceService.js": {
+    "imports": [
+      "./api"
+    ],
+    "exports": [
+      "invoiceService"
+    ]
+  },
+  "client/src/services/jobService.js": {
+    "imports": [
+      "./api"
+    ],
+    "exports": [
+      "jobService"
+    ]
+  },
+  "client/src/services/notificationService.js": {
+    "imports": [
+      "./api"
+    ],
+    "exports": [
+      "notificationService"
+    ]
+  },
+  "client/src/services/partsService.js": {
+    "imports": [
+      "./api"
+    ],
+    "exports": [
+      "partsService"
+    ]
+  },
+  "client/src/services/paymentService.js": {
+    "imports": [
+      "./api"
+    ],
+    "exports": [
+      "paymentService"
+    ]
+  },
+  "client/src/services/recycleBinService.js": {
+    "imports": [
+      "./api"
+    ],
+    "exports": [
+      "recycleBinService"
+    ]
+  },
+  "client/src/services/reviewService.js": {
+    "imports": [
+      "./api"
+    ],
+    "exports": [
+      "reviewService"
+    ]
+  },
+  "client/src/services/salesService.js": {
+    "imports": [
+      "./api"
+    ],
+    "exports": [
+      "salesService"
+    ]
+  },
+  "client/src/services/settingsService.js": {
+    "imports": [
+      "./api"
+    ],
+    "exports": [
+      "settingsService"
+    ]
+  },
+  "client/src/services/vendorService.js": {
+    "imports": [
+      "./api"
+    ],
+    "exports": [
+      "vendorService"
+    ]
+  },
+  "client/src/store/authSlice.js": {
+    "imports": [
+      "@reduxjs/toolkit",
+      "../services/authService"
+    ],
+    "exports": [
+      "loginUser",
+      "fetchCurrentUser"
+    ]
+  },
+  "client/src/store/index.js": {
+    "imports": [
+      "@reduxjs/toolkit",
+      "./authSlice",
+      "./jobSlice",
+      "./settingsSlice"
+    ],
+    "exports": [
+      "store"
+    ]
+  },
+  "client/src/store/jobSlice.js": {
+    "imports": [
+      "@reduxjs/toolkit"
+    ],
+    "exports": []
+  },
+  "client/src/store/settingsSlice.js": {
+    "imports": [
+      "@reduxjs/toolkit"
+    ],
+    "exports": []
+  },
+  "client/src/styles/swal-theme.css": {
+    "imports": [],
+    "exports": []
+  },
+  "client/src/utils/billFormatters.js": {
+    "imports": [],
+    "exports": [
+      "formatIndianCurrency",
+      "numberToIndianWords",
+      "formatInvoiceDate",
+      "cleanWarrantyText",
+      "calculatePendingWarranty"
+    ]
+  },
+  "client/src/utils/bodyScrollLock.js": {
+    "imports": [],
+    "exports": [
+      "lockBodyScroll",
+      "unlockBodyScroll"
+    ]
+  },
+  "client/src/utils/checklistConstants.js": {
+    "imports": [],
+    "exports": [
+      "INWARD_CHECKLIST_CONFIG",
+      "getDefaultChecklist",
+      "resolveChecklistValue"
+    ]
+  },
+  "client/src/utils/clipboard.js": {
+    "imports": [],
+    "exports": [
+      "copyTextToClipboard"
+    ]
+  },
+  "client/src/utils/dateFormatters.js": {
+    "imports": [],
+    "exports": [
+      "formatDate",
+      "formatTime",
+      "formatDateTime",
+      "formatFullDateTime",
+      "formatTimeOnly",
+      "formatShortDate",
+      "formatDateWithMonthName"
+    ]
+  },
+  "client/src/utils/dialogs.js": {
+    "imports": [
+      "sweetalert2"
+    ],
+    "exports": [
+      "confirmDialog",
+      "alertDialog",
+      "successDialog",
+      "errorDialog"
+    ]
+  },
+  "client/src/utils/greeting.js": {
+    "imports": [],
+    "exports": [
+      "getGreeting"
+    ]
+  },
+  "client/src/utils/numberInput.js": {
+    "imports": [],
+    "exports": [
+      "MAX_CURRENCY_AMOUNT",
+      "MAX_QUANTITY",
+      "PHONE_NUMBER_LENGTH",
+      "sanitizePhoneNumber",
+      "numberInputProps",
+      "limitNumberValue"
+    ]
+  },
+  "client/src/utils/phoneValidation.js": {
+    "imports": [],
+    "exports": [
+      "MAX_PHONE_INPUT_LENGTH",
+      "PHONE_NUMBER_VALIDATION_MESSAGE",
+      "isValidPhoneNumber"
+    ]
+  },
+  "client/src/utils/warrantyUtils.js": {
+    "imports": [],
+    "exports": [
+      "getAllWarrantyClaims",
+      "formatDateTime"
+    ]
+  },
+  "client/tailwind.config.js": {
+    "imports": [
+      "tailwindcss"
+    ],
+    "exports": []
+  },
+  "client/tests/frontend-performance.spec.js": {
+    "imports": [
+      "@playwright/test",
+      "/src/services/settingsService.js",
+      "/src/services/settingsService.js",
+      "/src/services/settingsService.js",
+      "/src/services/api.js"
+    ],
+    "exports": []
+  },
+  "client/tests/job-detail.spec.js": {
+    "imports": [
+      "@playwright/test"
+    ],
+    "exports": []
+  },
+  "client/vercel.json": {
+    "imports": [],
+    "exports": []
+  },
+  "client/vite.config.js": {
+    "imports": [
+      "vite",
+      "@vitejs/plugin-react"
+    ],
+    "exports": []
+  },
+  "package.json": {
+    "imports": [],
+    "exports": []
+  },
+  "render.yaml": {
+    "imports": [],
+    "exports": []
+  },
+  "server/Dockerfile.backup": {
+    "imports": [],
+    "exports": []
+  },
+  "server/package.json": {
+    "imports": [],
+    "exports": []
+  },
+  "server/src/config/env.js": {
+    "imports": [
+      "dotenv",
+      "path",
+      "url"
+    ],
+    "exports": [
+      "env"
+    ]
+  },
+  "server/src/config/supabase.js": {
+    "imports": [
+      "@supabase/supabase-js",
+      "./env.js"
+    ],
+    "exports": [
+      "isSupabaseConfigured",
+      "getSupabase",
+      "uploadToSupabaseStorage"
+    ]
+  },
+  "server/src/controllers/authController.js": {
+    "imports": [
+      "bcryptjs",
+      "jsonwebtoken",
+      "../db/db.js",
+      "../config/env.js",
+      "../middleware/errorHandler.js",
+      "../utils/pagination.js"
+    ],
+    "exports": [
+      "login",
+      "getProfile",
+      "listUsers",
+      "createUser",
+      "deleteUser",
+      "bulkDeleteUsers"
+    ]
+  },
+  "server/src/controllers/backupController.js": {
+    "imports": [
+      "fs",
+      "path",
+      "url",
+      "../services/backupService.js",
+      "../services/backupSchedulerService.js",
+      "../services/restoreService.js",
+      "../services/googleDriveService.js",
+      "../services/driveTokenStore.js",
+      "../db/db.js",
+      "../config/env.js"
+    ],
+    "exports": [
+      "triggerManualBackup",
+      "getBackupHistory",
+      "getBackupStatus",
+      "downloadBackupArchive",
+      "getGoogleAuthUrlEndpoint",
+      "exchangeGoogleAuthCodeEndpoint",
+      "restoreBackupEndpoint",
+      "restoreUploadedBackupEndpoint",
+      "wipeAllDataEndpoint",
+      "deleteBackupEndpoint",
+      "bulkDeleteBackupsEndpoint",
+      "cancelRunningBackupJob",
+      "saveBackupKeysEndpoint"
+    ]
+  },
+  "server/src/controllers/customerController.js": {
+    "imports": [
+      "../db/db.js",
+      "../middleware/errorHandler.js"
+    ],
+    "exports": [
+      "getCustomers",
+      "getCustomerById",
+      "createCustomer",
+      "updateCustomer",
+      "deleteCustomer",
+      "bulkDeleteCustomers"
+    ]
+  },
+  "server/src/controllers/dashboardController.js": {
+    "imports": [
+      "../db/db.js"
+    ],
+    "exports": [
+      "getDashboardStats"
+    ]
+  },
+  "server/src/controllers/deviceBridgeController.js": {
+    "imports": [
+      "../services/deviceBridgeService.js"
+    ],
+    "exports": [
+      "detectDevice"
+    ]
+  },
+  "server/src/controllers/expenseController.js": {
+    "imports": [
+      "zod",
+      "../db/db.js",
+      "../middleware/errorHandler.js",
+      "./googleBusinessController.js"
+    ],
+    "exports": [
+      "GIVE_SUGGESTIONS",
+      "GOT_SUGGESTIONS",
+      "listExpenseEntries",
+      "createExpenseEntry",
+      "updateExpenseEntry",
+      "deleteExpenseEntry",
+      "bulkDeleteExpenseEntries"
+    ]
+  },
+  "server/src/controllers/googleBusinessController.js": {
+    "imports": [
+      "zod",
+      "../db/db.js",
+      "../config/env.js",
+      "../middleware/errorHandler.js",
+      "../services/googleTokenCrypto.js",
+      "../services/googleBusinessApiService.js",
+      "../services/googleReviewSyncService.js",
+      "../services/googleReviewSyncScheduler.js"
+    ],
+    "exports": [
+      "resolveAuthorizedShop",
+      "initiateGoogleOAuth",
+      "handleGoogleOAuthCallback",
+      "getGoogleBusinessStatus",
+      "getGoogleBusinessLocations",
+      "selectGoogleBusinessLocation",
+      "updateGoogleBusinessSettings",
+      "disconnectGoogleBusiness",
+      "getGoogleBusinessReviews",
+      "triggerManualGoogleReviewSync",
+      "retryGoogleBusinessReviewReply",
+      "regenerateGoogleBusinessReviewDraft",
+      "approveGoogleBusinessReviewReply",
+      "handleGooglePubSubWebhook"
+    ]
+  },
+  "server/src/controllers/invoiceController.js": {
+    "imports": [
+      "../utils/warrantyUtils.js",
+      "../db/db.js",
+      "../config/env.js",
+      "../middleware/errorHandler.js",
+      "../services/notificationService.js",
+      "../services/pdfService.js"
+    ],
+    "exports": [
+      "getJobInvoice",
+      "generateInvoice",
+      "resendInvoice",
+      "downloadInvoicePdf"
+    ]
+  },
+  "server/src/controllers/jobController.js": {
+    "imports": [
+      "uuid",
+      "../utils/warrantyUtils.js",
+      "../db/db.js",
+      "../config/env.js",
+      "../middleware/errorHandler.js",
+      "../services/notificationService.js",
+      "../services/reviewInvitationService.js",
+      "../services/pdfService.js"
+    ],
+    "exports": [
+      "getJobs",
+      "getJobById",
+      "createJob",
+      "updateJob",
+      "deleteJob",
+      "bulkDeleteJobs",
+      "bulkUpdateJobStatus",
+      "startDiagnosis",
+      "saveDiagnosis",
+      "saveEstimate",
+      "publicGetApprovalDetails",
+      "publicSubmitApproval",
+      "startRepair",
+      "completeRepair",
+      "saveTests",
+      "markReadyForPickup",
+      "recordPickup",
+      "cancelJob",
+      "reopenJob",
+      "authorizeWarrantyRework",
+      "updateWarrantyDetails",
+      "saveWarrantyParts",
+      "addWarrantyPart",
+      "deleteWarrantyPart",
+      "updateJobStatus",
+      "applyDiscount",
+      "updateFinalCost",
+      "downloadJobSheetPdf",
+      "sendJobToVendor",
+      "getVendorStatus",
+      "bulkSendJobsToVendor",
+      "receiveJobFromVendor",
+      "bulkReceiveJobsFromVendor",
+      "getJobsVendorMap"
+    ]
+  },
+  "server/src/controllers/notificationController.js": {
+    "imports": [
+      "../db/db.js",
+      "../services/notificationService.js",
+      "../middleware/errorHandler.js",
+      "../services/birthdayService.js"
+    ],
+    "exports": [
+      "getNotificationLogs",
+      "resendNotification",
+      "getTodaysBirthdays",
+      "runBirthdayWishesNow",
+      "deleteNotification",
+      "bulkDeleteNotifications"
+    ]
+  },
+  "server/src/controllers/partsController.js": {
+    "imports": [
+      "../db/db.js",
+      "../middleware/errorHandler.js"
+    ],
+    "exports": [
+      "getParts",
+      "getPartById",
+      "createPart",
+      "updatePart",
+      "adjustStock",
+      "deletePart",
+      "bulkDeleteParts",
+      "getCategories",
+      "createCategory",
+      "deleteCategory",
+      "bulkDeleteCategories"
+    ]
+  },
+  "server/src/controllers/paymentController.js": {
+    "imports": [
+      "../db/db.js",
+      "../middleware/errorHandler.js",
+      "../services/notificationService.js"
+    ],
+    "exports": [
+      "recordPayment",
+      "getJobPayments",
+      "getPayments",
+      "deletePayment",
+      "bulkDeletePayments"
+    ]
+  },
+  "server/src/controllers/recycleBinController.js": {
+    "imports": [
+      "../db/db.js",
+      "../utils/pagination.js",
+      "../middleware/errorHandler.js"
+    ],
+    "exports": [
+      "getRecycleBinItems",
+      "restoreRecycleBinItem",
+      "bulkRestoreRecycleBinItems",
+      "deletePermanentlyRecycleBinItem",
+      "bulkDeletePermanentlyRecycleBinItems",
+      "emptyRecycleBin"
+    ]
+  },
+  "server/src/controllers/reviewController.js": {
+    "imports": [
+      "../db/db.js",
+      "../config/env.js",
+      "../middleware/errorHandler.js",
+      "../services/aiReview.service.js",
+      "../services/reviewInvitationService.js"
+    ],
+    "exports": [
+      "getReviewSettings",
+      "updateReviewSettings",
+      "getReviewDashboard",
+      "getReviewRequests",
+      "retryReviewRequest",
+      "revokeReviewRequest",
+      "getPublicReviewPage",
+      "generatePublicAiReview",
+      "submitPublicReviewFeedback",
+      "continuePublicGoogleReview"
+    ]
+  },
+  "server/src/controllers/salesController.js": {
+    "imports": [
+      "../db/db.js",
+      "../middleware/errorHandler.js",
+      "../services/notificationService.js",
+      "../services/pdfService.js"
+    ],
+    "exports": [
+      "getSales",
+      "getNextInvoiceNumber",
+      "getSaleById",
+      "createSale",
+      "deleteSale",
+      "bulkDeleteSales",
+      "downloadSalePdf",
+      "sendSaleInvoice"
+    ]
+  },
+  "server/src/controllers/settingsController.js": {
+    "imports": [
+      "../db/db.js",
+      "../config/env.js",
+      "../middleware/errorHandler.js",
+      "../services/fast2smsService.js",
+      "../services/notificationService.js",
+      "../services/brevoEmailService.js",
+      "../services/notificationService.js"
+    ],
+    "exports": [
+      "getSettings",
+      "updateShopProfile",
+      "updateNotificationSettings",
+      "testWhatsAppDispatch",
+      "testEmailDispatch"
+    ]
+  },
+  "server/src/controllers/uploadController.js": {
+    "imports": [
+      "fs",
+      "path",
+      "url",
+      "uuid",
+      "../config/supabase.js",
+      "../config/env.js",
+      "../db/db.js",
+      "../middleware/errorHandler.js"
+    ],
+    "exports": [
+      "uploadFile"
+    ]
+  },
+  "server/src/controllers/vendorController.js": {
+    "imports": [
+      "../db/db.js",
+      "../utils/pagination.js",
+      "../middleware/errorHandler.js"
+    ],
+    "exports": [
+      "getVendors",
+      "getVendorStats",
+      "getVendorById",
+      "createVendor",
+      "updateVendor",
+      "deleteVendor",
+      "bulkDeleteVendors",
+      "getNextTxnNumber",
+      "getPendingMobilesWithVendor",
+      "sendMobilesToVendor",
+      "receiveMobilesFromVendor",
+      "recordVendorJobInward",
+      "recordVendorJobReturn",
+      "getVendorTransactions",
+      "getTransactionById",
+      "getVendorMobiles",
+      "getMobileById",
+      "updateMobileStatus",
+      "updateMobilePaymentStatus",
+      "deleteVendorMobile",
+      "bulkDeleteVendorMobiles",
+      "getVendorLedger",
+      "recordVendorPayment",
+      "getVendorPayments",
+      "getVendorReports"
+    ]
+  },
+  "server/src/db/db.js": {
+    "imports": [
+      "uuid",
+      "../config/supabase.js",
+      "./seedData.js",
+      "./vendorRepo.js",
+      "./googleBusinessRepo.js",
+      "./expenseRepo.js"
+    ],
+    "exports": [
+      "getRawLocalDb",
+      "sanitizeRecord",
+      "safeSupabaseInsert",
+      "safeSupabaseUpdate",
+      "safeSupabaseDelete",
+      "safeSupabaseUpsert",
+      "extractInvoiceSeq",
+      "syncFromSupabase",
+      "ensureFreshSync",
+      "initDb",
+      "parseWarrantyDays",
+      "generateNextJobNumber",
+      "generateNextInvoiceNumber",
+      "generateNextSaleInvoiceNumber",
+      "db"
+    ]
+  },
+  "server/src/db/expenseRepo.js": {
+    "imports": [
+      "uuid",
+      "../config/supabase.js"
+    ],
+    "exports": [
+      "setupExpenseRepo"
+    ]
+  },
+  "server/src/db/googleBusinessRepo.js": {
+    "imports": [
+      "uuid",
+      "../config/supabase.js"
+    ],
+    "exports": [
+      "sanitizeConnectionForClient",
+      "createDefaultConnectionRecord",
+      "setupGoogleBusinessRepo"
+    ]
+  },
+  "server/src/db/migrations/001_create_google_review_tables.sql": {
+    "imports": [],
+    "exports": []
+  },
+  "server/src/db/migrations/002_add_warranty_to_parts.sql": {
+    "imports": [],
+    "exports": []
+  },
+  "server/src/db/migrations/003_add_serial_and_imei_to_parts.sql": {
+    "imports": [],
+    "exports": []
+  },
+  "server/src/db/migrations/005_link_jobs_to_vendors.sql": {
+    "imports": [],
+    "exports": []
+  },
+  "server/src/db/migrations/006_google_business_profile_auto_reply.sql": {
+    "imports": [],
+    "exports": []
+  },
+  "server/src/db/migrations/007_simple_expense_tracker.sql": {
+    "imports": [],
+    "exports": []
+  },
+  "server/src/db/seedData.js": {
+    "imports": [
+      "bcryptjs"
+    ],
+    "exports": [
+      "createInitialSeedData"
+    ]
+  },
+  "server/src/db/vendorRepo.js": {
+    "imports": [
+      "uuid",
+      "../config/supabase.js"
+    ],
+    "exports": [
+      "setupVendorRepo"
+    ]
+  },
+  "server/src/index.js": {
+    "imports": [
+      "express",
+      "cors",
+      "helmet",
+      "morgan",
+      "path",
+      "url",
+      "./config/env.js",
+      "./db/db.js",
+      "./services/driveTokenStore.js",
+      "./middleware/errorHandler.js",
+      "./middleware/rateLimiter.js",
+      "./middleware/responseCompression.js",
+      "./routes/authRoutes.js",
+      "./routes/customerRoutes.js",
+      "./routes/jobRoutes.js",
+      "./routes/partsRoutes.js",
+      "./routes/paymentRoutes.js",
+      "./routes/invoiceRoutes.js",
+      "./routes/dashboardRoutes.js",
+      "./routes/settingsRoutes.js",
+      "./routes/notificationRoutes.js",
+      "./routes/uploadRoutes.js",
+      "./routes/whatsappRoutes.js",
+      "./routes/backupRoutes.js",
+      "./routes/salesRoutes.js",
+      "./routes/vendorRoutes.js",
+      "./routes/deviceBridgeRoutes.js",
+      "./routes/recycleBinRoutes.js",
+      "./routes/reviewRoutes.js",
+      "./routes/googleBusinessRoutes.js",
+      "./routes/expenseRoutes.js",
+      "./services/birthdayService.js",
+      "./services/backupSchedulerService.js",
+      "./services/googleReviewSyncScheduler.js",
+      "./services/baileysService.js"
+    ],
+    "exports": []
+  },
+  "server/src/middleware/auth.js": {
+    "imports": [
+      "jsonwebtoken",
+      "../config/env.js",
+      "../db/db.js"
+    ],
+    "exports": [
+      "authenticateToken"
+    ]
+  },
+  "server/src/middleware/errorHandler.js": {
+    "imports": [],
+    "exports": [
+      "errorHandler",
+      "AppError"
+    ]
+  },
+  "server/src/middleware/rateLimiter.js": {
+    "imports": [
+      "express-rate-limit"
+    ],
+    "exports": [
+      "authRateLimiter",
+      "apiRateLimiter",
+      "publicReviewRateLimiter"
+    ]
+  },
+  "server/src/middleware/responseCompression.js": {
+    "imports": [
+      "compression",
+      "node:zlib"
+    ],
+    "exports": [
+      "responseCompression"
+    ]
+  },
+  "server/src/middleware/roleGuard.js": {
+    "imports": [],
+    "exports": [
+      "requireRoles",
+      "requireAdmin",
+      "requireTechnicianOrAdmin",
+      "requireStaffOrAdmin",
+      "requireAnyRole"
+    ]
+  },
+  "server/src/routes/authRoutes.js": {
+    "imports": [
+      "express",
+      "../controllers/authController.js",
+      "../middleware/auth.js",
+      "../middleware/roleGuard.js",
+      "../middleware/rateLimiter.js"
+    ],
+    "exports": []
+  },
+  "server/src/routes/backupRoutes.js": {
+    "imports": [
+      "express",
+      "express-rate-limit",
+      "multer",
+      "os",
+      "path",
+      "fs",
+      "../config/env.js",
+      "../controllers/backupController.js",
+      "../middleware/auth.js",
+      "../middleware/roleGuard.js"
+    ],
+    "exports": []
+  },
+  "server/src/routes/customerRoutes.js": {
+    "imports": [
+      "express",
+      "../controllers/customerController.js",
+      "../middleware/auth.js",
+      "../middleware/roleGuard.js"
+    ],
+    "exports": []
+  },
+  "server/src/routes/dashboardRoutes.js": {
+    "imports": [
+      "express",
+      "../controllers/dashboardController.js",
+      "../middleware/auth.js",
+      "../middleware/roleGuard.js"
+    ],
+    "exports": []
+  },
+  "server/src/routes/deviceBridgeRoutes.js": {
+    "imports": [
+      "express",
+      "../controllers/deviceBridgeController.js",
+      "../middleware/auth.js"
+    ],
+    "exports": []
+  },
+  "server/src/routes/expenseRoutes.js": {
+    "imports": [
+      "express",
+      "../middleware/auth.js",
+      "../middleware/roleGuard.js",
+      "../controllers/expenseController.js"
+    ],
+    "exports": []
+  },
+  "server/src/routes/googleBusinessRoutes.js": {
+    "imports": [
+      "express",
+      "express-rate-limit",
+      "../middleware/auth.js",
+      "../middleware/roleGuard.js",
+      "../controllers/googleBusinessController.js"
+    ],
+    "exports": []
+  },
+  "server/src/routes/invoiceRoutes.js": {
+    "imports": [
+      "express",
+      "../controllers/invoiceController.js",
+      "../middleware/auth.js",
+      "../middleware/roleGuard.js"
+    ],
+    "exports": []
+  },
+  "server/src/routes/jobRoutes.js": {
+    "imports": [
+      "express",
+      "../controllers/jobController.js",
+      "../middleware/auth.js",
+      "../middleware/roleGuard.js"
+    ],
+    "exports": []
+  },
+  "server/src/routes/notificationRoutes.js": {
+    "imports": [
+      "express",
+      "../controllers/notificationController.js",
+      "../middleware/auth.js",
+      "../middleware/roleGuard.js"
+    ],
+    "exports": []
+  },
+  "server/src/routes/partsRoutes.js": {
+    "imports": [
+      "express",
+      "../controllers/partsController.js",
+      "../middleware/auth.js",
+      "../middleware/roleGuard.js"
+    ],
+    "exports": []
+  },
+  "server/src/routes/paymentRoutes.js": {
+    "imports": [
+      "express",
+      "../controllers/paymentController.js",
+      "../middleware/auth.js",
+      "../middleware/roleGuard.js"
+    ],
+    "exports": []
+  },
+  "server/src/routes/recycleBinRoutes.js": {
+    "imports": [
+      "express",
+      "../middleware/auth.js",
+      "../middleware/roleGuard.js",
+      "../controllers/recycleBinController.js"
+    ],
+    "exports": []
+  },
+  "server/src/routes/reviewRoutes.js": {
+    "imports": [
+      "express",
+      "../middleware/auth.js",
+      "../middleware/roleGuard.js",
+      "../middleware/rateLimiter.js",
+      "../controllers/reviewController.js"
+    ],
+    "exports": []
+  },
+  "server/src/routes/salesRoutes.js": {
+    "imports": [
+      "express",
+      "../controllers/salesController.js",
+      "../middleware/auth.js",
+      "../middleware/roleGuard.js"
+    ],
+    "exports": []
+  },
+  "server/src/routes/settingsRoutes.js": {
+    "imports": [
+      "express",
+      "../controllers/settingsController.js",
+      "../middleware/auth.js",
+      "../middleware/roleGuard.js"
+    ],
+    "exports": []
+  },
+  "server/src/routes/uploadRoutes.js": {
+    "imports": [
+      "express",
+      "multer",
+      "../controllers/uploadController.js",
+      "../middleware/auth.js",
+      "../middleware/errorHandler.js"
+    ],
+    "exports": []
+  },
+  "server/src/routes/vendorRoutes.js": {
+    "imports": [
+      "express",
+      "../controllers/vendorController.js",
+      "../middleware/auth.js",
+      "../middleware/roleGuard.js"
+    ],
+    "exports": []
+  },
+  "server/src/routes/whatsappRoutes.js": {
+    "imports": [
+      "express",
+      "../services/baileysService.js",
+      "../services/pdfService.js",
+      "../services/notificationService.js",
+      "../db/db.js",
+      "../middleware/auth.js",
+      "../middleware/errorHandler.js"
+    ],
+    "exports": []
+  },
+  "server/src/scripts/checkSupabaseColumns.js": {
+    "imports": [
+      "../config/supabase.js"
+    ],
+    "exports": []
+  },
+  "server/src/scripts/decryptToSql.js": {
+    "imports": [
+      "fs",
+      "path",
+      "url",
+      "../services/encryptionService.js",
+      "../services/assetBackupService.js",
+      "../config/env.js"
+    ],
+    "exports": []
+  },
+  "server/src/scripts/exportFullDatabaseSql.js": {
+    "imports": [
+      "fs",
+      "path",
+      "url",
+      "../config/env.js",
+      "../config/supabase.js"
+    ],
+    "exports": []
+  },
+  "server/src/scripts/migrateDataToSupabase.js": {
+    "imports": [
+      "fs",
+      "path",
+      "url",
+      "../config/supabase.js"
+    ],
+    "exports": [
+      "migrateAllData"
+    ]
+  },
+  "server/src/scripts/qaComprehensiveVerification.js": {
+    "imports": [
+      "../db/db.js",
+      "bcryptjs"
+    ],
+    "exports": []
+  },
+  "server/src/scripts/qaSendVerification.js": {
+    "imports": [
+      "../services/baileysService.js",
+      "../services/brevoEmailService.js"
+    ],
+    "exports": []
+  },
+  "server/src/scripts/qaSendViaServer.js": {
+    "imports": [
+      "axios"
+    ],
+    "exports": []
+  },
+  "server/src/scripts/restoreBackup.js": {
+    "imports": [
+      "readline",
+      "../services/googleDriveService.js",
+      "../services/restoreService.js",
+      "../db/db.js",
+      "../config/env.js"
+    ],
+    "exports": []
+  },
+  "server/src/scripts/runMasterTestSuite.js": {
+    "imports": [
+      "axios"
+    ],
+    "exports": []
+  },
+  "server/src/scripts/runScheduledBackup.js": {
+    "imports": [
+      "../services/backupService.js",
+      "../db/db.js",
+      "../services/driveTokenStore.js"
+    ],
+    "exports": []
+  },
+  "server/src/scripts/setupGoogleDriveAuth.js": {
+    "imports": [
+      "http",
+      "readline",
+      "fs",
+      "path",
+      "url",
+      "googleapis",
+      "../services/encryptionService.js",
+      "../config/env.js"
+    ],
+    "exports": []
+  },
+  "server/src/scripts/testBackupSystem.js": {
+    "imports": [
+      "fs",
+      "os",
+      "path",
+      "../services/encryptionService.js",
+      "../services/backupService.js",
+      "../db/db.js"
+    ],
+    "exports": []
+  },
+  "server/src/scripts/testBulkAndPagination.js": {
+    "imports": [
+      "axios"
+    ],
+    "exports": []
+  },
+  "server/src/scripts/testDbSupabase.js": {
+    "imports": [
+      "../db/db.js"
+    ],
+    "exports": []
+  },
+  "server/src/scripts/testDeliveredJobLocking.js": {
+    "imports": [
+      "axios"
+    ],
+    "exports": []
+  },
+  "server/src/scripts/testDeviceDetection.js": {
+    "imports": [
+      "../services/deviceBridgeService.js"
+    ],
+    "exports": []
+  },
+  "server/src/scripts/testExpenseTracker.js": {
+    "imports": [
+      "node:assert/strict",
+      "../config/env.js",
+      "../index.js",
+      "../db/db.js"
+    ],
+    "exports": []
+  },
+  "server/src/scripts/testFast2Sms.js": {
+    "imports": [
+      "../services/fast2smsService.js",
+      "../config/env.js"
+    ],
+    "exports": []
+  },
+  "server/src/scripts/testGoogleBusinessAutoReply.js": {
+    "imports": [
+      "node:assert/strict",
+      "../config/env.js",
+      "../index.js",
+      "../db/db.js",
+      "../services/googleBusinessApiService.js",
+      "../services/aiReview.service.js",
+      "../services/googleTokenCrypto.js",
+      "../services/googleReviewSyncScheduler.js"
+    ],
+    "exports": []
+  },
+  "server/src/scripts/testLiveSupabaseWrite.js": {
+    "imports": [
+      "@supabase/supabase-js",
+      "dotenv",
+      "path",
+      "url"
+    ],
+    "exports": []
+  },
+  "server/src/scripts/testOwnerChangeStatus.js": {
+    "imports": [
+      "axios"
+    ],
+    "exports": []
+  },
+  "server/src/scripts/testReopenAndDiscount.js": {
+    "imports": [
+      "axios"
+    ],
+    "exports": []
+  },
+  "server/src/scripts/testReviewAssistantE2E.js": {
+    "imports": [
+      "../services/aiReview.service.js",
+      "../db/db.js",
+      "../services/reviewInvitationService.js",
+      "../config/env.js"
+    ],
+    "exports": []
+  },
+  "server/src/scripts/testRpc.js": {
+    "imports": [
+      "../config/supabase.js"
+    ],
+    "exports": []
+  },
+  "server/src/scripts/testStaffDeleteAuth.js": {
+    "imports": [
+      "node:assert/strict",
+      "../config/env.js",
+      "../index.js",
+      "../db/db.js"
+    ],
+    "exports": []
+  },
+  "server/src/scripts/testSupabaseConnection.js": {
+    "imports": [
+      "../config/supabase.js"
+    ],
+    "exports": []
+  },
+  "server/src/services/aiReview.service.js": {
+    "imports": [
+      "axios",
+      "../config/env.js"
+    ],
+    "exports": [
+      "generateReviewText",
+      "detectReviewLanguage",
+      "extractOriginalReviewComment",
+      "assessReviewSafetyAndApproval",
+      "validateGeneratedReviewReply",
+      "__setTestReplyGeneratorOverride",
+      "generateBusinessReviewReply"
+    ]
+  },
+  "server/src/services/assetBackupService.js": {
+    "imports": [
+      "fs",
+      "path",
+      "url",
+      "axios",
+      "../config/env.js",
+      "../db/db.js",
+      "../config/supabase.js"
+    ],
+    "exports": [
+      "collectAllAssets",
+      "appendStorageAssetsToDump",
+      "restoreStorageAssetsFromDump"
+    ]
+  },
+  "server/src/services/backupSchedulerService.js": {
+    "imports": [
+      "os",
+      "../db/db.js",
+      "../config/env.js",
+      "../config/supabase.js",
+      "./backupService.js",
+      "./driveTokenStore.js"
+    ],
+    "exports": [
+      "BACKUP_TIME_ZONE",
+      "getBackupScheduleConfig",
+      "getIstDateTime",
+      "isScheduledTimeReached",
+      "runScheduledBackupTick",
+      "getBackupSchedulerStatus",
+      "startBackupScheduler"
+    ]
+  },
+  "server/src/services/backupService.js": {
+    "imports": [
+      "fs",
+      "os",
+      "path",
+      "url",
+      "child_process",
+      "pg",
+      "../config/env.js",
+      "../db/db.js",
+      "../config/supabase.js",
+      "./googleDriveService.js",
+      "./assetBackupService.js"
+    ],
+    "exports": [
+      "generateBackupFilename",
+      "parseDateFromBackupFilename",
+      "isPgDumpAvailable",
+      "cleanupExpiredBackups",
+      "cleanupLocalBackups",
+      "runBackup"
+    ]
+  },
+  "server/src/services/baileysService.js": {
+    "imports": [
+      "@whiskeysockets/baileys",
+      "pino",
+      "qrcode",
+      "path",
+      "fs",
+      "url"
+    ],
+    "exports": [
+      "formatJid",
+      "initBaileys",
+      "getBaileysStatus",
+      "logoutBaileys",
+      "sendBaileysMessage"
+    ]
+  },
+  "server/src/services/birthdayService.js": {
+    "imports": [
+      "../db/db.js",
+      "../config/env.js",
+      "../config/supabase.js",
+      "./brevoEmailService.js",
+      "./fast2smsService.js",
+      "./openWaService.js",
+      "./baileysService.js"
+    ],
+    "exports": [
+      "BIRTHDAY_MESSAGE_TYPE",
+      "getIstNow",
+      "parseDateOfBirth",
+      "isBirthdayToday",
+      "composeBirthdayMessage",
+      "sendBirthdayWish",
+      "runBirthdayWishes",
+      "startBirthdayScheduler"
+    ]
+  },
+  "server/src/services/brevoEmailService.js": {
+    "imports": [
+      "axios",
+      "nodemailer",
+      "../config/env.js",
+      "../db/db.js"
+    ],
+    "exports": [
+      "sendBrevoEmail"
+    ]
+  },
+  "server/src/services/deviceBridgeService.js": {
+    "imports": [
+      "child_process",
+      "util",
+      "fs",
+      "path",
+      "net"
+    ],
+    "exports": [
+      "deviceBridgeService"
+    ]
+  },
+  "server/src/services/driveTokenStore.js": {
+    "imports": [
+      "../db/db.js",
+      "../config/env.js"
+    ],
+    "exports": [
+      "saveDriveRefreshToken",
+      "saveDriveAccountEmail",
+      "getSavedDriveAccountEmail",
+      "hydrateDriveTokensFromDb"
+    ]
+  },
+  "server/src/services/encryptionService.js": {
+    "imports": [
+      "crypto",
+      "fs",
+      "zlib",
+      "stream/promises"
+    ],
+    "exports": [
+      "RECIPIENT_IDS",
+      "RECIPIENT_LABELS",
+      "deriveKey",
+      "generateRandomEncryptionKey",
+      "encryptStreamToFile",
+      "encryptFileToFile",
+      "encryptFileToFileMultiRecipient",
+      "decryptFileToFile"
+    ]
+  },
+  "server/src/services/fast2smsService.js": {
+    "imports": [
+      "axios",
+      "../config/env.js"
+    ],
+    "exports": [
+      "cleanIndianPhoneNumber",
+      "sendFast2SmsWhatsApp",
+      "sendFast2SmsSms",
+      "testFast2SmsConnection"
+    ]
+  },
+  "server/src/services/googleBusinessApiService.js": {
+    "imports": [
+      "googleapis",
+      "axios",
+      "../config/env.js",
+      "../db/db.js",
+      "./googleTokenCrypto.js"
+    ],
+    "exports": [
+      "GBP_OAUTH_SCOPES",
+      "__setTestGoogleApiMock",
+      "logGbpEvent",
+      "getGoogleBusinessOAuthConfig",
+      "buildGoogleBusinessAuthUrl",
+      "exchangeGoogleBusinessCode",
+      "fetchGoogleUserEmail",
+      "revokeGoogleTokenBestEffort",
+      "getValidAccessTokenForShop",
+      "listAuthorizedBusinessLocations",
+      "normalizeGoogleReviewPayload",
+      "listLocationReviewsFromGoogle",
+      "getSingleReviewFromGoogle",
+      "publishReviewReplyToGoogle"
+    ]
+  },
+  "server/src/services/googleDriveService.js": {
+    "imports": [
+      "googleapis",
+      "fs",
+      "../config/env.js"
+    ],
+    "exports": [
+      "getDriveCredentials",
+      "getDriveClient",
+      "getOrCreateBackupFolder",
+      "uploadBackupToDrive",
+      "listBackupsFromDrive",
+      "downloadBackupFromDrive",
+      "deleteBackupFile",
+      "invalidateDriveProfileCache",
+      "getDriveAccountInfo",
+      "testDriveAuth",
+      "getGoogleDriveAuthUrl",
+      "exchangeAuthCodeForTokens"
+    ]
+  },
+  "server/src/services/googleReviewSyncScheduler.js": {
+    "imports": [
+      "../db/db.js",
+      "../config/env.js",
+      "./googleReviewSyncService.js",
+      "./googleBusinessApiService.js"
+    ],
+    "exports": [
+      "runScheduledGoogleReviewSyncTick",
+      "getGoogleReviewSchedulerInfo",
+      "startGoogleReviewSyncScheduler"
+    ]
+  },
+  "server/src/services/googleReviewSyncService.js": {
+    "imports": [
+      "../db/db.js",
+      "./googleBusinessApiService.js",
+      "./aiReview.service.js"
+    ],
+    "exports": [
+      "MAX_AUTO_REPLY_RETRIES",
+      "computeNextRetryIso",
+      "attemptAutoPublishReview",
+      "syncShopGoogleReviews",
+      "regenerateReviewReplyDraft",
+      "retryFailedReviewReply",
+      "approveAndPublishReview"
+    ]
+  },
+  "server/src/services/googleTokenCrypto.js": {
+    "imports": [
+      "crypto",
+      "../config/env.js"
+    ],
+    "exports": [
+      "resolveTokenEncryptionKey",
+      "encryptOAuthToken",
+      "decryptOAuthToken",
+      "sha256Hex",
+      "createSignedOAuthState",
+      "verifySignedOAuthState",
+      "timingSafeTokenEqual"
+    ]
+  },
+  "server/src/services/msg91SmsService.js": {
+    "imports": [],
+    "exports": [
+      "sendMsg91Sms"
+    ]
+  },
+  "server/src/services/notificationService.js": {
+    "imports": [
+      "../db/db.js",
+      "../config/env.js",
+      "./brevoEmailService.js",
+      "./openWaService.js",
+      "./fast2smsService.js",
+      "./baileysService.js",
+      "./pdfService.js",
+      "../config/supabase.js"
+    ],
+    "exports": [
+      "getDynamicGreeting",
+      "dispatchNotification",
+      "dispatchSaleInvoiceNotification"
+    ]
+  },
+  "server/src/services/openWaService.js": {
+    "imports": [
+      "axios",
+      "../config/env.js"
+    ],
+    "exports": [
+      "sendOpenWaMessage"
+    ]
+  },
+  "server/src/services/pdfService.js": {
+    "imports": [
+      "../utils/warrantyUtils.js",
+      "fs",
+      "path",
+      "os",
+      "child_process",
+      "qrcode",
+      "axios",
+      "../utils/checklistConstants.js"
+    ],
+    "exports": [
+      "imageSourceToDataUrl",
+      "generateFallbackVectorPdfBuffer",
+      "generateInvoicePdfBuffer",
+      "generateSaleInvoicePdfBuffer",
+      "generateJobSheetPdfBuffer"
+    ]
+  },
+  "server/src/services/restoreService.js": {
+    "imports": [
+      "fs",
+      "os",
+      "path",
+      "child_process",
+      "pg",
+      "../config/env.js",
+      "../config/supabase.js",
+      "./encryptionService.js",
+      "../middleware/errorHandler.js",
+      "./googleDriveService.js",
+      "./backupService.js",
+      "./assetBackupService.js"
+    ],
+    "exports": [
+      "inspectSqlDump",
+      "restoreDatabase"
+    ]
+  },
+  "server/src/services/reviewInvitationService.js": {
+    "imports": [
+      "crypto",
+      "../db/db.js",
+      "../config/env.js",
+      "./notificationService.js",
+      "./baileysService.js",
+      "./fast2smsService.js"
+    ],
+    "exports": [
+      "generateSecureReviewToken",
+      "triggerAutoReviewInvitation",
+      "retryReviewInvitation"
+    ]
+  },
+  "server/src/utils/checklistConstants.js": {
+    "imports": [],
+    "exports": [
+      "INWARD_CHECKLIST_CONFIG",
+      "resolveChecklistValue"
+    ]
+  },
+  "server/src/utils/pagination.js": {
+    "imports": [],
+    "exports": [
+      "MAX_PAGE_SIZE",
+      "readPagination",
+      "paginateArray"
+    ]
+  },
+  "server/src/utils/warrantyUtils.js": {
+    "imports": [],
+    "exports": [
+      "getAllWarrantyClaims"
+    ]
+  },
+  "server/tests/benchmark-lists.js": {
+    "imports": [
+      "node:perf_hooks",
+      "node:child_process",
+      "node:test",
+      "./fixtures/offline-db.js",
+      "data:text/javascript;base64,"
+    ],
+    "exports": []
+  },
+  "server/tests/fixtures/list-contracts.json": {
+    "imports": [],
+    "exports": []
+  },
+  "server/tests/fixtures/offline-db.js": {
+    "imports": [
+      "node:test",
+      "../../src/db/db.js"
+    ],
+    "exports": [
+      "resetFixture",
+      "jobQueries",
+      "paymentQueries"
+    ]
+  },
+  "server/tests/read-controllers.test.js": {
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "./fixtures/offline-db.js",
+      "../src/controllers/partsController.js",
+      "../src/controllers/dashboardController.js",
+      "../src/controllers/customerController.js",
+      "../src/controllers/settingsController.js"
+    ],
+    "exports": []
+  },
+  "server/tests/repository-performance.test.js": {
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:crypto",
+      "node:fs",
+      "./fixtures/offline-db.js"
+    ],
+    "exports": []
+  },
+  "server/tests/response-compression.test.js": {
+    "imports": [
+      "node:test",
+      "node:assert/strict",
+      "node:http",
+      "node:zlib",
+      "express",
+      "../src/middleware/responseCompression.js"
+    ],
+    "exports": []
+  },
+  "supabase/RESET-all-data.sql": {
+    "imports": [],
+    "exports": []
+  },
+  "supabase/SEED-sample-data.sql": {
+    "imports": [],
+    "exports": []
+  },
+  "supabase/complete_database_clone.sql": {
+    "imports": [],
+    "exports": []
+  },
+  "supabase/migrations/20261023_sales_and_vendors.sql": {
+    "imports": [],
+    "exports": []
+  },
+  "supabase/migrations/20261025_payment_remaining_authorized.sql": {
+    "imports": [],
+    "exports": []
+  },
+  "supabase/migrations/20261026_customer_and_job_updates.sql": {
+    "imports": [],
+    "exports": []
+  },
+  "supabase/migrations/20261101_all_in_one_master_migration.sql": {
+    "imports": [],
+    "exports": []
+  },
+  "supabase/migrations/20261101_warranty_rework_history.sql": {
+    "imports": [],
+    "exports": []
+  },
+  "supabase/migrations/20261102_latest_features_and_vendor_management.sql": {
+    "imports": [],
+    "exports": []
+  },
+  "supabase/migrations/20261103_add_returned_unrepaired_status.sql": {
+    "imports": [],
+    "exports": []
+  },
+  "supabase/migrations/20261119_add_secondary_google_drive.sql": {
+    "imports": [],
+    "exports": []
+  },
+  "supabase/migrations/20261119_merge_returned_unrepaired_into_cancelled.sql": {
+    "imports": [],
+    "exports": []
+  },
+  "supabase/migrations/20261120_customer_date_of_birth.sql": {
+    "imports": [],
+    "exports": []
+  },
+  "supabase/migrations/20261120_master_migration.sql": {
+    "imports": [],
+    "exports": []
+  },
+  "supabase/migrations/20261121_backup_system_only.sql": {
+    "imports": [],
+    "exports": []
+  },
+  "supabase/migrations/20261121_clean_warranty_terms.sql": {
+    "imports": [],
+    "exports": []
+  },
+  "supabase/migrations/20261128_google_business_profile_auto_reply.sql": {
+    "imports": [],
+    "exports": []
+  },
+  "supabase/migrations/20261203_simple_expense_tracker.sql": {
+    "imports": [],
+    "exports": []
+  },
+  "supabase/schema.sql": {
+    "imports": [],
+    "exports": []
+  },
+  "supabase/seed.sql": {
+    "imports": [],
+    "exports": []
+  },
+  "tests/e2e.js": {
+    "imports": [],
+    "exports": [
+      "runE2ETest"
+    ]
+  }
+}
