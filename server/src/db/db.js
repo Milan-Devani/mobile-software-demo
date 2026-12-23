@@ -174,7 +174,7 @@ const JOB_LIST_TABLES = ['repair_jobs', 'customers', 'devices', 'users', 'repair
 const JOB_DETAIL_TABLES = [...JOB_LIST_TABLES, 'diagnoses', 'repair_job_parts', 'repair_job_labor',
   'repair_tests', 'payments', 'invoices', 'attachments', 'job_status_history'];
 const SALE_NUMBER_TABLES = ['sales', 'invoices', 'recycle_bin'];
-const SEED_FALLBACK_TABLES = new Set(['shops', 'roles', 'users']);
+const SEED_FALLBACK_TABLES = new Set(['shops', 'roles']);
 
 export const extractInvoiceSeq = (rawNumber, explicitSeq = null) => {
   const numSeq = parseInt(explicitSeq, 10);
@@ -282,6 +282,9 @@ export const initDb = async () => {
   tableSyncRequests.clear();
   reservedPartSequence = 0;
   localDb = await createInitialSeedData();
+  // Never use published demo credentials with a configured database, even if
+  // its users table is empty or a database request fails.
+  if (isSupabaseConfigured()) localDb.users = [];
 
   localDb.vendors = localDb.vendors || [];
   localDb.vendor_transactions = localDb.vendor_transactions || [];

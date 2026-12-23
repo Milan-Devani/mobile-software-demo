@@ -2048,19 +2048,24 @@ export async function generateJobSheetPdfBuffer({
 }) {
   const browserBinary = findBrowserBinary();
 
-  const shopObj = shop || {
-    name: "Mobotech mobile care",
-    tagline: "Professional Smartphone & Tablet Repair Services",
-    address:
-      "Central Bazar, G-119, Varachha Main Rd, Mini Bazar, Kodiyar Nagar, Surat, Gujarat 395006",
-    phone: "080000 24439",
-    email: "support@mobotech.com",
+  const shopObj = {
+    ...shop,
+    name: "Demo Mobile Repair",
+    tagline: "Demo service centre",
+    address: "Demo address, Example City",
+    phone: "Demo number",
+    email: "demo@example.com",
+    logo_url: "",
+    logo: "",
   };
   shopObj.terms_conditions = shopObj.terms_conditions || "";
 
   const shopLogoDataUrl = await imageSourceToDataUrl(
     shopObj.logo_url || shopObj.logo,
   );
+  const technicianName = /mobotech/i.test(job.technician?.full_name || "")
+    ? "Demo Technician"
+    : (job.technician?.full_name || "");
 
   const dev = job.device || {};
   const cust = job.customer || {};
@@ -2227,11 +2232,11 @@ export async function generateJobSheetPdfBuffer({
           `
               : `
             <div style="width:32px; height:32px; background:#000; color:#fff; border-radius:3px; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:14px;">
-              M
+              D
             </div>
             <div>
               <div style="font-size:14px; font-weight:900; text-transform:uppercase; line-height:1; color:#000;">
-                ${shopObj.name || "Mobotech mobile care"}
+                ${shopObj.name}
               </div>
               <div style="font-size:8px; color:#475569; font-weight:500; margin-top:2px;">
                 ${shopObj.tagline || "Professional Smartphone & Tablet Repair Services"}
@@ -2241,8 +2246,8 @@ export async function generateJobSheetPdfBuffer({
           }
         </div>
         <div style="font-size:8px; color:#334155; margin-top:4px; line-height:1.2;">
-          <div><b>Address:</b> ${shopObj.address || "Central Bazar, G-119, Varachha Main Rd, Mini Bazar, Kodiyar Nagar, Surat, Gujarat 395006"}</div>
-          <div><b>Phone:</b> ${shopObj.phone || "080000 24439"} ${shopObj.email ? `• <b>Email:</b> ${shopObj.email}` : ""}</div>
+          <div><b>Address:</b> ${shopObj.address}</div>
+          <div><b>Phone:</b> ${shopObj.phone} ${shopObj.email ? `• <b>Email:</b> ${shopObj.email}` : ""}</div>
         </div>
       </div>
 
@@ -2254,7 +2259,7 @@ export async function generateJobSheetPdfBuffer({
         ${barcodeSvg}
         <div style="font-size:7.5px; color:#475569; margin-top:2px;">
           Intake Date: <b style="font-family:monospace; color:#000;">${createDateStr}</b>
-          ${job.technician?.full_name ? ` • Tech: <b style="color:#000;">${job.technician.full_name}</b>` : ""}
+          ${technicianName ? ` • Tech: <b style="color:#000;">${technicianName}</b>` : ""}
         </div>
       </div>
     </div>
@@ -2476,7 +2481,7 @@ export async function generateJobSheetPdfBuffer({
         </p>
         <div style="border-top:1px solid #000; padding-top:1px; display:flex; justify-content:space-between; align-items:center;">
           <strong style="font-size:8px; color:#000;">Authorized Technician / Workshop Seal</strong>
-          <span style="font-size:7.5px; font-family:monospace; color:#64748b;">Staff: ${job.technician?.full_name || "Workbench"}</span>
+          <span style="font-size:7.5px; font-family:monospace; color:#64748b;">Staff: ${technicianName || "Workbench"}</span>
         </div>
       </div>
     </div>

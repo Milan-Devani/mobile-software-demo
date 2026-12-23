@@ -122,7 +122,7 @@ export const JobSheetPrintable = ({ job, shop }) => {
   };
 
   const getWhatsAppMessage = (isAlternate = false) => {
-    const shopName = shop?.name || 'Mobotech Mobile Care';
+    const shopName = 'Demo Mobile Repair';
     const trackingUrl = `${window.location.origin}/repair/${job.job_number}/approval?token=${job.approval_token || ''}`;
 
     const customerName = (cust.full_name || 'Customer').trim();
@@ -138,7 +138,7 @@ export const JobSheetPrintable = ({ job, shop }) => {
     msg += `🆔 *Job ID:* #${job.job_number}\n\n`;
     msg += `Your device has been successfully checked in. Our technician will diagnose it shortly and share the repair estimate with you.\n\n`;
     msg += `📄 *Your official Service Order Sheet is ready.*\n\n`;
-    msg += `📞 *Shop Contact:* ${shop?.phone || '080000 24439'}\n\n`;
+    msg += `📞 *Shop Contact:* Demo number\n\n`;
     msg += `Thank you for trusting us! ❤️\n*${shopName}*`;
     return encodeURIComponent(msg);
   };
@@ -233,7 +233,7 @@ export const JobSheetPrintable = ({ job, shop }) => {
       toast.dismiss(toastId);
     }
 
-    const subject = encodeURIComponent(`Service Order #${job.job_number} - ${shop?.name || 'Repair Shop'}`);
+    const subject = encodeURIComponent(`Service Order #${job.job_number} - Demo Mobile Repair`);
     const body = encodeURIComponent(
       `Dear ${cust.full_name},\n\n` +
       `Your repair order #${job.job_number} has been created.\n\n` +

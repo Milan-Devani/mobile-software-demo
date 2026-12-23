@@ -82,13 +82,13 @@ export const dispatchNotification = async ({
   ).filter((ch) => ch !== "SMS");
 
   const shop = await db.shops.getProfile();
-  const shopName = shop?.name || "Mobotech mobile care";
-  const shopPhone = shop?.phone || "080000 24439";
+  const shopName = type === "JOB_CREATED" ? "Demo Mobile Repair" : (shop?.name || "Mobotech mobile care");
+  const shopPhone = type === "JOB_CREATED" ? "Demo number" : (shop?.phone || "080000 24439");
   const shopAddress =
-    shop?.address ||
-    "Central Bazar, G-119, Varachha Main Rd, Mini Bazar, Kodiyar Nagar, Surat, Gujarat 395006";
+    type === "JOB_CREATED" ? "Demo address, Example City" : (shop?.address ||
+    "Central Bazar, G-119, Varachha Main Rd, Mini Bazar, Kodiyar Nagar, Surat, Gujarat 395006");
   const currSym = shop?.currency_symbol || "₹";
-  const instagramLink = getInstagramProfileLink(shop?.instagram_qr_url);
+  const instagramLink = type === "JOB_CREATED" ? "" : getInstagramProfileLink(shop?.instagram_qr_url);
 
   // Resolve accurate live frontend URL (never relative, never asterisk)
   const resolveFrontendBase = () => {
