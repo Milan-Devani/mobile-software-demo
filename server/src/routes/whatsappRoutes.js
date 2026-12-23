@@ -96,20 +96,15 @@ router.post('/send-invoice/:jobId', authenticateToken, async (req, res, next) =>
     }
 
     // 1. Generate Razor-Sharp Vector PDF buffer
-    let pdfBuffer = null;
-    try {
-      pdfBuffer = await generateInvoicePdfBuffer({ job, invoice, shop });
-    } catch (pdfErr) {
-      console.warn('PDF generation fallback to text-only WhatsApp message:', pdfErr.message);
-    }
+    const pdfBuffer = await generateInvoicePdfBuffer({ job, invoice, shop });
 
     const cleanJobNum = (invoice?.invoice_number || job.job_number || 'INV').replace(/[^a-zA-Z0-9_-]/g, '_');
-    const filename = `Mobotech_Invoice_${cleanJobNum}.pdf`;
+    const filename = `Invoice_${cleanJobNum}.pdf`;
 
     const greeting = getDynamicGreeting();
     const customerName = (customer?.full_name || 'Customer').trim();
     const deviceName = `${job.device?.brand || ''} ${job.device?.model || 'Device'}`.trim();
-    const shopName = shop?.name || 'Mobotech mobile care';
+    const shopName = 'Demo Mobile Repair';
     const currSym = shop?.currency_symbol || '₹';
 
     const caption =

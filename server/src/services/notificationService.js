@@ -82,13 +82,14 @@ export const dispatchNotification = async ({
   ).filter((ch) => ch !== "SMS");
 
   const shop = await db.shops.getProfile();
-  const shopName = type === "JOB_CREATED" ? "Demo Mobile Repair" : (shop?.name || "Mobotech mobile care");
-  const shopPhone = type === "JOB_CREATED" ? "Demo number" : (shop?.phone || "080000 24439");
+  const isDemoDocument = type === "JOB_CREATED" || type === "INVOICE_GENERATED";
+  const shopName = isDemoDocument ? "Demo Mobile Repair" : (shop?.name || "Mobotech mobile care");
+  const shopPhone = isDemoDocument ? "Demo number" : (shop?.phone || "080000 24439");
   const shopAddress =
-    type === "JOB_CREATED" ? "Demo address, Example City" : (shop?.address ||
+    isDemoDocument ? "Demo address, Example City" : (shop?.address ||
     "Central Bazar, G-119, Varachha Main Rd, Mini Bazar, Kodiyar Nagar, Surat, Gujarat 395006");
   const currSym = shop?.currency_symbol || "₹";
-  const instagramLink = type === "JOB_CREATED" ? "" : getInstagramProfileLink(shop?.instagram_qr_url);
+  const instagramLink = isDemoDocument ? "" : getInstagramProfileLink(shop?.instagram_qr_url);
 
   // Resolve accurate live frontend URL (never relative, never asterisk)
   const resolveFrontendBase = () => {
@@ -135,7 +136,7 @@ export const dispatchNotification = async ({
   let whatsappMessage = "";
 
   let pdfBuffer = null;
-  let documentFilename = `Mobotech_Invoice_${(job.job_number || "INV").replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`;
+  let documentFilename = `Invoice_${(job.job_number || "INV").replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`;
   let pdfPublicUrl = null;
 
   if (type === "JOB_CREATED") {
@@ -170,7 +171,7 @@ export const dispatchNotification = async ({
       });
       if (invoice?.invoice_number) {
         const cleanInv = invoice.invoice_number.replace(/[^a-zA-Z0-9_-]/g, "_");
-        documentFilename = `Mobotech_Invoice_${cleanInv}.pdf`;
+        documentFilename = `Invoice_${cleanInv}.pdf`;
       }
     } catch (pdfErr) {
       console.warn("⚠️ Invoice PDF buffer generation warning:", pdfErr.message);

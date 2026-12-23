@@ -136,7 +136,7 @@ export const downloadInvoicePdf = async (req, res, next) => {
     const pdfBuffer = await generateInvoicePdfBuffer({ job, invoice, shop, trackingUrl });
 
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="Mobotech_Invoice_${job.job_number}.pdf"`);
+    res.setHeader('Content-Disposition', `attachment; filename="Invoice_${job.job_number}.pdf"`);
     res.setHeader('Content-Length', pdfBuffer.length);
     res.send(pdfBuffer);
   } catch (err) {

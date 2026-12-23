@@ -741,8 +741,8 @@ export async function generateInvoicePdfBuffer({
 }) {
   const browserBinary = findBrowserBinary();
 
-  // Convert shop logo to inline base64 Data URL so Chromium headless embeds it reliably
-  const shopLogoDataUrl = await imageSourceToDataUrl(shop?.logo_url);
+  // Use demo branding for the final repair invoice.
+  const shopLogoDataUrl = "";
 
   const dev = job.device || {};
   const cust = job.customer || {};
@@ -773,16 +773,14 @@ export async function generateInvoicePdfBuffer({
   ];
   const payments = job.payments || [];
   const shopObj = {
-    name: shop?.name || "Mobotech mobile care",
-    address:
-      shop?.address ||
-      "Central Bazar, G-119, Varachha Main Rd, Mini Bazar, Kodiyar Nagar",
-    city: shop?.city || "Surat",
-    state: shop?.state || "Gujarat",
-    postal_code: shop?.postal_code || "395006",
-    phone: shop?.phone || "080000 24439",
-    email: shop?.email || "support@mobotech.com",
-    timings: shop?.timings || "Mon - Sat: 10:30 AM to 06:30 PM",
+    name: "Demo Mobile Repair",
+    address: "Demo address, Example City",
+    city: "Example City",
+    state: "",
+    postal_code: "",
+    phone: "Demo number",
+    email: "demo@example.com",
+    timings: "",
     terms_conditions: shop?.terms_conditions || "",
   };
 
@@ -846,7 +844,9 @@ export async function generateInvoicePdfBuffer({
 
   const sigD = invoice?.issued_at ? new Date(invoice.issued_at) : new Date();
   const sigDate = `(${String(sigD.getDate()).padStart(2, "0")}-${String(sigD.getMonth() + 1).padStart(2, "0")}-${sigD.getFullYear()} ${String(sigD.getHours()).padStart(2, "0")}:${String(sigD.getMinutes()).padStart(2, "0")})`;
-  const techName = job.technician?.full_name || "Jaimini Patel";
+  const techName = /mobotech/i.test(job.technician?.full_name || "")
+    ? "Demo Technician"
+    : (job.technician?.full_name || "Demo Technician");
 
   const rawAccessories = job.accessories_received || [];
   let actualReceivedAccessories = [];
@@ -876,15 +876,13 @@ export async function generateInvoicePdfBuffer({
       ? payments
           .map((p) => `${p.payment_method} (₹${Number(p.amount).toFixed(2)})`)
           .join(", ")
-      : "CASH (₹" +
-        Number(invoice?.paid_amount || job.paid_amount || 0).toFixed(2) +
-        ")";
+      : "Not recorded";
 
   const htmlContent = `<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8">
-<title>Mobotech Invoice - ${job.job_number}</title>
+<title>Demo Invoice - ${job.job_number}</title>
 <style>
   @page {
     size: A4 portrait;
@@ -997,7 +995,7 @@ export async function generateInvoicePdfBuffer({
           </svg>
           <div>
             <div style="font-size:22px; font-weight:900; line-height:1; letter-spacing:-0.5px;">${shopObj.name.toLowerCase()}</div>
-            <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:#1e293b;">${shop?.tagline || "mobile care"}</div>
+            <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:#1e293b;">Demo service centre</div>
           </div>
         `
         }
@@ -1241,7 +1239,7 @@ export async function generateInvoicePdfBuffer({
             </div>
             <div style="padding:2.5px 5px; background:#f8fafc; border-top:1px solid #cbd5e1; display:flex; justify-content:space-between; font-size:11px;">
               <b>Device Passcode / PIN:</b>
-              <b style="font-family:monospace; font-size:12px;">${dev.passcode || "789654"}</b>
+              <b style="font-family:monospace; font-size:12px;">${dev.passcode || "Not provided"}</b>
             </div>
           </div>
         </div>
@@ -1305,7 +1303,7 @@ export async function generateInvoicePdfBuffer({
             <div>Paid Via: ${paidViaSummary}</div>
           </div>
           <div style="width:230px; font-family:monospace; font-size:11.5px; line-height:1.3;">
-            <div style="display:flex; justify-content:space-between;"><span>Subtotal:</span><b>₹${Number(invoice?.subtotal || job.subtotal || 0).toFixed(2)}</b></div>
+            <div style="display:flex; justify-content:space-between;"><span>Subtotal:</span><b>₹${Number(invoice?.subtotal ?? job.subtotal ?? items.reduce((sum, item) => sum + Number(item.total_price || 0), 0)).toFixed(2)}</b></div>
             ${Number(invoice?.discount || 0) > 0 ? `<div style="display:flex; justify-content:space-between;"><span>Discount Applied${invoice?.discount_type === "PERCENTAGE" && invoice?.discount_value ? ` (${invoice.discount_value}%)` : ""}:</span><b>-₹${Number(invoice.discount).toFixed(2)}</b></div>` : ""}
             ${Number(invoice?.tax_amount || 0) > 0 || Number(invoice?.tax_rate || 0) > 0 ? `<div style="display:flex; justify-content:space-between;"><span>GST / Tax (${invoice?.tax_rate ?? 18}%):</span><b>₹${Number(invoice?.tax_amount || 0).toFixed(2)}</b></div>` : `<div style="display:flex; justify-content:space-between; color:#666;"><span>GST / Tax:</span><b>Nil (₹0.00)</b></div>`}
             <div style="display:flex; justify-content:space-between; border-top:1px solid #000; padding-top:2px; font-weight:900; font-size:12.5px;"><span>Total Invoice Amount:</span><span>₹${Number(invoice?.total_amount || job.total_amount || 0).toFixed(2)}</span></div>
