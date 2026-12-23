@@ -153,6 +153,7 @@ export const dispatchNotification = async ({
         "⚠️ Service Order Sheet PDF buffer generation warning:",
         pdfErr.message,
       );
+      throw pdfErr;
     }
   } else if (type === "INVOICE_GENERATED") {
     try {
@@ -175,6 +176,7 @@ export const dispatchNotification = async ({
       }
     } catch (pdfErr) {
       console.warn("⚠️ Invoice PDF buffer generation warning:", pdfErr.message);
+      throw pdfErr;
     }
   }
 

@@ -228,6 +228,7 @@ function locateBrowserBinary() {
     "msedge.exe",
   ]);
 
+  let headlessShell = null;
   for (const root of searchRoots) {
     if (fs.existsSync(root)) {
       try {
@@ -248,7 +249,11 @@ function locateBrowserBinary() {
                     fs.chmodSync(fullP, 0o755);
                   } catch (_) {}
                 }
-                return fullP;
+                if (ent.name.startsWith("chrome-headless-shell")) {
+                  headlessShell ||= fullP;
+                } else {
+                  return fullP;
+                }
               }
             }
           }
@@ -257,7 +262,7 @@ function locateBrowserBinary() {
     }
   }
 
-  return null;
+  return headlessShell;
 }
 
 function runBrowserProcessAsync(browserBinary, args, timeout = 30000) {
@@ -1454,22 +1459,7 @@ ${
     }
   }
 
-  // 2. Resilient vector PDF fallback (ensures PDF buffer is always generated)
-  return generateFallbackVectorPdfBuffer({
-    type: "INVOICE",
-    docNumber: invoice?.invoice_number || job.job_number,
-    dateStr: inwardDateStr,
-    shop: shopObj,
-    customer: cust,
-    device: dev,
-    items,
-    totals: {
-      total: Number(invoice?.total_amount || job.total_amount || 0),
-      paid: Number(invoice?.paid_amount || job.paid_amount || 0),
-      balance: Number(invoice?.balance_due || job.balance_due || 0),
-    },
-    warrantyText: warrantyDaysText,
-  });
+  throw new Error("Invoice PDF could not be rendered with the required layout. Check the Chrome installation and server logs.");
 }
 
 // Indian Currency and Number to Words formatters for Sales Bills
@@ -2499,26 +2489,5 @@ export async function generateJobSheetPdfBuffer({
     }
   }
 
-  // 2. Resilient vector PDF fallback (ensures PDF buffer is always generated)
-  return generateFallbackVectorPdfBuffer({
-    type: "JOB_SHEET",
-    docNumber: job.job_number,
-    dateStr: createDateStr,
-    shop: shopObj,
-    customer: cust,
-    device: dev,
-    complaint: job.customer_complaint,
-    items: (job.estimate?.items || job.estimate_items || []).map((it) => ({
-      item_name: it.item_name || "Estimated Repair Part/Service",
-      quantity: it.quantity || 1,
-      warranty: it.warranty || "30 Days",
-      total_price: it.total_price || 0,
-    })),
-    totals: {
-      total: Number(job.total_amount || 0),
-      paid: Number(job.paid_amount || 0),
-      balance: Number(job.balance_due || job.total_amount || 0),
-    },
-    warrantyText: job.warranty_days ? `${job.warranty_days} Days` : "30 Days",
-  });
+  throw new Error("Service order PDF could not be rendered with the required layout. Check the Chrome installation and server logs.");
 }

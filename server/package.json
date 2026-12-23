@@ -10,7 +10,7 @@
     "test:gbp": "node src/scripts/testGoogleBusinessAutoReply.js",
     "test:offline": "node --experimental-test-module-mocks --test tests/*.test.js",
     "benchmark:lists": "node --experimental-test-module-mocks tests/benchmark-lists.js",
-    "postinstall": "npx @puppeteer/browsers install chrome-headless-shell@stable --path ./chrome || npx @puppeteer/browsers install chrome@stable --path ./chrome || true"
+    "postinstall": "npx @puppeteer/browsers install chrome@stable --path ./chrome"
   },
   "dependencies": {
     "@puppeteer/browsers": "^2.6.0",
