@@ -63,6 +63,11 @@ export const resendNotification = async (req, res, next) => {
       channels: [targetChannel],
     });
 
+    if (!result.success) {
+      const failure = result.results?.find((item) => !item.success);
+      throw new AppError(failure?.error || 'No message was sent. Check the recipient and notification settings.', 502, 'NOTIFICATION_SEND_FAILED');
+    }
+
     res.json({
       success: true,
       message: channel === 'SMS'

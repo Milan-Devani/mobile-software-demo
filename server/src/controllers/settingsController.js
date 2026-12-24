@@ -86,6 +86,7 @@ export const testWhatsAppDispatch = async (req, res, next) => {
   try {
     const { phone, message } = req.body;
     const { sendFast2SmsWhatsApp } = await import('../services/fast2smsService.js');
+    const { getBaileysStatus, sendBaileysMessage } = await import('../services/baileysService.js');
     const { getDynamicGreeting } = await import('../services/notificationService.js');
     const greeting = getDynamicGreeting();
 
@@ -98,10 +99,13 @@ export const testWhatsAppDispatch = async (req, res, next) => {
       throw new AppError('Phone number is required for the WhatsApp test.', 400, 'PHONE_REQUIRED');
     }
 
-    const result = await sendFast2SmsWhatsApp({
+    const sendMessage = getBaileysStatus().isConnected ? sendBaileysMessage : sendFast2SmsWhatsApp;
+    const result = await sendMessage({
       phone: targetPhone,
       message: message || `${greeting} *Customer*!\n\n*Mobotech Mobile Care - Verification*\nWhatsApp notification service is active and working properly! ❤️`,
     });
+
+    if (!result?.success) throw new AppError('WhatsApp provider rejected the test message.', 502, 'NOTIFICATION_SEND_FAILED');
 
     res.json({
       success: true,

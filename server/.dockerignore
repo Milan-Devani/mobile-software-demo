@@ -1,0 +1,8 @@
+node_modules
+chrome
+.env*
+data
+uploads
+backups
+tests
+*.log

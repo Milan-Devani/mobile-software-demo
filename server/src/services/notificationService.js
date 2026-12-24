@@ -139,6 +139,31 @@ export const dispatchNotification = async ({
   let documentFilename = `Invoice_${(job.job_number || "INV").replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`;
   let pdfPublicUrl = null;
 
+  // PDF generation precedes both providers. Record failures for each intended
+  // recipient so background job creation does not silently lose notifications.
+  const logDocumentFailure = async (error) => {
+    const recipients = [];
+    if (activeChannels.includes("EMAIL") && customer.email) {
+      recipients.push({ channel: "EMAIL", recipient: customer.email });
+    }
+    if (activeChannels.includes("WHATSAPP")) {
+      const seen = new Set();
+      for (const phone of [customer.alternate_whatsapp, customer.whatsapp_number, customer.phone]) {
+        if (!phone) continue;
+        let digits = String(phone).replace(/\D/g, "");
+        if (digits.length === 12 && digits.startsWith("91")) digits = digits.slice(2);
+        else if (digits.length === 11 && digits.startsWith("0")) digits = digits.slice(1);
+        if (digits.length < 10 || seen.has(digits)) continue;
+        seen.add(digits);
+        recipients.push({ channel: "WHATSAPP", recipient: String(phone).trim() });
+      }
+    }
+    await Promise.allSettled(recipients.map(({ channel, recipient }) => db.notifications.log({
+      jobId: job.id, customerId: customer.id, channel, messageType: type,
+      recipient, status: "FAILED", provider: "PDF_GENERATION", errorMessage: error.message,
+    })));
+  };
+
   if (type === "JOB_CREATED") {
     try {
       pdfBuffer = await generateJobSheetPdfBuffer({
@@ -153,6 +178,7 @@ export const dispatchNotification = async ({
         "⚠️ Service Order Sheet PDF buffer generation warning:",
         pdfErr.message,
       );
+      await logDocumentFailure(pdfErr);
       throw pdfErr;
     }
   } else if (type === "INVOICE_GENERATED") {
@@ -176,6 +202,7 @@ export const dispatchNotification = async ({
       }
     } catch (pdfErr) {
       console.warn("⚠️ Invoice PDF buffer generation warning:", pdfErr.message);
+      await logDocumentFailure(pdfErr);
       throw pdfErr;
     }
   }
@@ -716,7 +743,7 @@ export const dispatchNotification = async ({
         provider: emailResult.provider || "BREVO_SMTP",
         providerResponse: emailResult,
       });
-      results.push({ channel: "EMAIL", success: true });
+      results.push({ channel: "EMAIL", success: !!emailResult.success, error: emailResult.success ? undefined : "Email provider rejected the message." });
     } catch (err) {
       console.warn("❌ Email dispatch failed:", err.message);
       await db.notifications.log({
@@ -797,6 +824,7 @@ export const dispatchNotification = async ({
           });
           providerName = waResult.provider || "FAST2SMS";
         } else if (env.OPENWA_API_KEY) {
+          if (pdfBuffer) throw new Error("The configured OpenWA gateway cannot send PDF attachments.");
           waResult = await sendOpenWaMessage({
             phone: waNumber,
             message: msgToSend,
@@ -830,7 +858,8 @@ export const dispatchNotification = async ({
         results.push({
           channel: "WHATSAPP",
           recipient: waNumber,
-          success: true,
+          success: !!waResult.success,
+          error: waResult.success ? undefined : "WhatsApp provider rejected the message.",
         });
       } catch (err) {
         console.warn(
@@ -857,7 +886,7 @@ export const dispatchNotification = async ({
     }
   }
 
-  return { success: true, results };
+  return { success: results.length > 0 && results.every((result) => result.success), results };
 };
 
 /**

@@ -86,8 +86,11 @@ export const sendFast2SmsWhatsApp = async ({
           }
         );
 
+        if (response.data?.return !== true && response.data?.status !== 'success') {
+          throw new Error(response.data?.message || 'Fast2SMS rejected the WhatsApp template message.');
+        }
         return {
-          success: response.data?.return === true || response.data?.status === 'success',
+          success: true,
           provider: 'FAST2SMS_WHATSAPP_TEMPLATE',
           data: response.data,
           phone: cleanPhone,
@@ -125,41 +128,25 @@ export const sendFast2SmsWhatsApp = async ({
           }
         );
 
+        if (response.data?.return !== true && response.data?.status !== 'success') {
+          throw new Error(response.data?.message || 'Fast2SMS rejected the WhatsApp session message.');
+        }
         return {
-          success: response.data?.return === true || response.data?.status === 'success',
+          success: true,
           provider: 'FAST2SMS_WHATSAPP_SESSION',
           data: response.data,
           phone: cleanPhone,
         };
       }
 
-      return {
-        success: true,
-        provider: 'FAST2SMS_WHATSAPP_DIRECT',
-        data: null,
-        phone: cleanPhone,
-      };
+      throw new Error('Fast2SMS WhatsApp requires FAST2SMS_PHONE_NUMBER_ID or an approved message template.');
     } catch (err) {
       console.error('❌ Fast2SMS API call error:', err.response?.data || err.message);
       throw new Error(err.response?.data?.message || err.message);
     }
   }
 
-  // SIMULATOR MODE (Local development / before user pastes API key)
-  console.log('------------------------------------------------------------');
-  console.log('💬 [DEV WHATSAPP SIMULATOR - FAST2SMS]');
-  console.log(`📱 To: +91 ${cleanPhone}`);
-  console.log(`📝 Message:\n${message}`);
-  console.log('💡 Note: Add FAST2SMS_API_KEY in server/.env to send live WhatsApp messages.');
-  console.log('------------------------------------------------------------');
-
-  return {
-    success: true,
-    provider: 'FAST2SMS_SIMULATOR',
-    messageId: `sim-fast2sms-${Date.now()}`,
-    phone: cleanPhone,
-    note: 'Simulated Fast2SMS delivery. Add FAST2SMS_API_KEY in server/.env for live delivery.',
-  };
+  throw new Error('WhatsApp is not connected and Fast2SMS is not configured.');
 };
 
 /**

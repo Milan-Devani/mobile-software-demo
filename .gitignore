@@ -91,4 +91,6 @@ server/backups/*.enc
 
 # Keep client and server tests local
 /client/tests/
-/server/tests/
+/server/tests/*
+!/server/tests/document-notifications.test.js
+!/server/tests/message-provider-errors.test.js

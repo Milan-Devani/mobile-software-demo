@@ -8,12 +8,20 @@ Deployment, backups, testing and troubleshooting.
 
 ### Backend → Render
 1. `render.yaml` at the repo root describes the service.
-2. Build: `npm --prefix server install` (the `postinstall` hook downloads
-   `chrome-headless-shell` for PDF generation).
-3. Start: `node src/index.js`.
+2. Deploy the web service with `server` as its root directory, Docker runtime,
+   and `./Dockerfile`. The image installs Chromium and checks PDF printing at build time.
+   If the existing service is Blueprint-managed, sync the updated Blueprint;
+   otherwise change the existing service's runtime and Docker settings in Render.
+3. Start uses the Dockerfile's `node src/index.js` command.
 4. Set every required env var in the Render dashboard (see ENVIRONMENT.md).
 5. The server self-pings `RENDER_EXTERNAL_URL/health` every 9 minutes to avoid
    idle sleep.
+
+The Render free filesystem is ephemeral, including `server/data/baileys_auth`.
+After a redeploy or restart, check WhatsApp in Settings and scan the QR again
+if disconnected. For reliable email on Render, configure a Brevo transactional
+API key (`BREVO_API_KEY`) and a verified sender. A provider acceptance is not
+proof of delivery. Check notification logs for PDF or provider failures.
 
 ### Frontend → Vercel
 1. Root directory: `client`.

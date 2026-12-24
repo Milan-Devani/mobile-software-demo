@@ -103,6 +103,11 @@ export const resendInvoice = async (req, res, next) => {
       channels: effectiveChannels,
     });
 
+    if (!result.success) {
+      const failure = result.results?.find((item) => !item.success);
+      throw new AppError(failure?.error || 'No invoice was sent. Check the recipient and notification settings.', 502, 'NOTIFICATION_SEND_FAILED');
+    }
+
     res.json({
       success: true,
       message: directPhone

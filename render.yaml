@@ -6,12 +6,12 @@ services:
   # 1. Main Express API Web Service
   - type: web
     name: mobotech-repair-api
-    runtime: node
+    runtime: docker
     plan: free
     region: oregon
     rootDir: server
-    buildCommand: npm install && npx @puppeteer/browsers install chrome@stable
-    startCommand: node src/index.js
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
     envVars:
       - key: NODE_ENV
         value: production

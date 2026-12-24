@@ -201,25 +201,8 @@ export const sendBrevoEmail = async ({ toEmail, toName, subject, htmlContent, te
     }
   }
 
-  // In production, if neither API nor SMTP credentials were configured or succeeded, throw
-  if (env.NODE_ENV === 'production' && !lastError) {
-    throw new Error('Email credentials not configured or all email delivery channels failed.');
-  }
-
-  // 3. Development / Test Mode Mock Output
   if (sensitive) throw new Error('Verification email requires a configured delivery provider.');
-  console.log('------------------------------------------------------------');
-  console.log('📧 [DEV EMAIL SIMULATOR - BREVO]');
-  console.log(`To: ${toName} <${toEmail}>`);
-  console.log(`Subject: ${subject}`);
-  if (lastError) console.log(`Note: Brevo API response: ${lastError}`);
-  console.log(`Preview: ${textContent || subject.slice(0, 100)}`);
-  console.log('------------------------------------------------------------');
-
-  return {
-    success: true,
-    messageId: `sim-email-${Date.now()}`,
-    provider: lastError ? 'BREVO_ERROR_FALLBACK' : 'BREVO_SIMULATOR',
-    note: lastError ? `Brevo API note: ${lastError}` : 'Simulated email delivery in development mode.'
-  };
+  throw new Error(lastError
+    ? `Email delivery failed: ${lastError}`
+    : 'Email credentials not configured or all email delivery channels failed.');
 };

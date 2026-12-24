@@ -41,21 +41,9 @@ export const sendOpenWaMessage = async ({ phone, message }) => {
         data: response.data,
       };
     } catch (err) {
-      console.warn('⚠️ OpenWA gateway call failed, fallback to simulator:', err.response?.data || err.message);
+      throw new Error(err.response?.data?.message || err.message || 'OpenWA gateway call failed.');
     }
   }
 
-  // Simulator mode
-  console.log('------------------------------------------------------------');
-  console.log('💬 [DEV WHATSAPP SIMULATOR - OPENWA]');
-  console.log(`To: ${phone} (${chatId})`);
-  console.log(`Message: \n${message}`);
-  console.log('------------------------------------------------------------');
-
-  return {
-    success: true,
-    provider: 'OPENWA_SIMULATOR',
-    messageId: `sim-wa-${Date.now()}`,
-    note: 'Simulated WhatsApp delivery. Connect OpenWA instance at OPENWA_API_URL for live delivery.'
-  };
+  throw new Error('OpenWA is not configured.');
 };
