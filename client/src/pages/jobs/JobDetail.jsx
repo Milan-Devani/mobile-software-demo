@@ -281,19 +281,26 @@ export const JobDetail = () => {
   const shopCacheRef = useRef(null);
   const beginJobRequest = useLatestRequest();
 
-  const fetchJobData = async () => {
+  const fetchJobData = async ({ confirmDiagnosis = false } = {}) => {
     const isLatest = beginJobRequest();
     try {
       setLoading(true);
       const shopRequest = shopCacheRef.current
         ? Promise.resolve(shopCacheRef.current)
         : settingsService.getSettings().then((res) => res.shop).catch(() => null);
-      const [jobData, shopData] = await Promise.all([
+      let [jobData, shopData] = await Promise.all([
         jobService.getJobById(id),
         shopRequest,
       ]);
       // Ignore responses for a job the user has already navigated away from.
       if (!isLatest()) return;
+      if (confirmDiagnosis && jobData.status === 'RECEIVED') {
+        // Job details can be cached for five seconds. Recheck once without repeating the POST.
+        await new Promise(resolve => setTimeout(resolve, 5100));
+        if (!isLatest()) return;
+        jobData = await jobService.getJobById(id);
+        if (!isLatest()) return;
+      }
       if (shopData) shopCacheRef.current = shopData;
       setJob(jobData);
       // The API accepts both UUIDs and job numbers. Track the requested route,
@@ -366,8 +373,13 @@ export const JobDetail = () => {
           items: prev.items && prev.items.length > 0 ? prev.items : [{ item_name: '', warranty: '', quantity: 1, unit_price: '', discount: 0 }],
         }));
       }
+      return jobData;
     } catch (err) {
       if (!isLatest()) return;
+      if (confirmDiagnosis) {
+        toast.error('Could not confirm diagnosis status. Refresh the job before trying again.');
+        return;
+      }
       toast.error('Failed to load Job Sheet');
       navigate('/jobs');
     } finally {
@@ -383,14 +395,41 @@ export const JobDetail = () => {
 
   // Status transitions
   const handleStartDiagnosis = async () => {
+    if (loading) return;
+    if (job.status === 'DIAGNOSING') {
+      setOpenDiagnosisDraft(diagnosisFormRef.current);
+      return;
+    }
+    if (job.status !== 'RECEIVED') return;
+
+    const isLatest = beginJobRequest();
+    setLoading(true);
     try {
-      const updated = await jobService.startDiagnosis(job.id);
-      setJob((prev) => ({ ...prev, ...updated }));
+      let updated;
+      try {
+        updated = await jobService.startDiagnosis(job.id);
+      } catch (err) {
+        // The write may have completed in another tab or before a lost response.
+        if (err.code !== 'INVALID_STATUS_TRANSITION' && err.status && err.status < 500) throw err;
+      }
+      if (!isLatest()) return;
+      if (updated?.status === 'DIAGNOSING') {
+        setJob(prev => ({ ...prev, ...updated }));
+        toast.success('Diagnosis phase started.');
+      } else {
+        const current = await fetchJobData({ confirmDiagnosis: true });
+        if (!current) return;
+        if (current.status !== 'DIAGNOSING') {
+          toast.error(`Diagnosis could not be started. Current status is ${current.status}.`);
+          return;
+        }
+      }
       setActiveTab('diagnosis');
-      toast.success('Diagnosis phase started.');
       setOpenDiagnosisDraft(diagnosisFormRef.current);
     } catch (err) {
-      toast.error(err.message);
+      if (isLatest()) toast.error(err.message);
+    } finally {
+      if (isLatest()) setLoading(false);
     }
   };
 
@@ -1099,6 +1138,7 @@ export const JobDetail = () => {
   const cond = job.device_condition || {};
   const accessories = job.accessories_received || [];
   const isJobClosed = ['DELIVERED', 'CANCELLED'].includes(job.status);
+  const canEditDiagnosis = ['admin', 'developer', 'technician'].includes(user?.role_id);
   const isPaymentDone = (Number(job.balance_due || 0) <= 0 && (Number(job.paid_amount || 0) > 0 || Number(job.total_amount || 0) > 0)) || isJobClosed;
 
   return (
@@ -1574,7 +1614,7 @@ export const JobDetail = () => {
             title="Diagnostic Assessment"
             subtitle="Findings discovered by technician during inspection"
             action={
-              ['admin', 'developer', 'technician'].includes(user?.role_id) && (
+              canEditDiagnosis && (
                 <Button
                   size="sm"
                   onClick={() => setOpenDiagnosisDraft(diagnosisFormRef.current)}
@@ -1614,8 +1654,8 @@ export const JobDetail = () => {
                 icon={Wrench}
                 title="No diagnosis recorded yet"
                 description="Technician needs to examine hardware, discover root cause, and specify recommended fix."
-                actionLabel="Start Diagnosis"
-                onAction={handleStartDiagnosis}
+                actionLabel={job.status === 'DIAGNOSING' ? 'Continue Diagnosis' : 'Start Diagnosis'}
+                onAction={canEditDiagnosis && ['RECEIVED', 'DIAGNOSING'].includes(job.status) ? handleStartDiagnosis : undefined}
               />
             )}
           </Card>
