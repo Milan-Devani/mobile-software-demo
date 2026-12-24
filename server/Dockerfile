@@ -2,7 +2,9 @@ FROM node:22-bookworm-slim
 
 # The service order and invoice renderers require a working browser and its
 # system libraries, not just a downloaded Chrome binary.
-RUN apt-get update && apt-get install -y --no-install-recommends chromium fonts-liberation \
+# Noto supplies the rupee sign and Indian scripts absent from Liberation.
+RUN apt-get update && apt-get install -y --no-install-recommends chromium fonts-liberation fonts-noto-core fontconfig \
+    && test -n "$(fc-list :charset=20b9 family)" \
     && rm -rf /var/lib/apt/lists/*
 
 ENV NODE_ENV=production CHROME_BIN=/usr/bin/chromium
