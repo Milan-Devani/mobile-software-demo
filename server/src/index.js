@@ -41,6 +41,7 @@ import reviewRoutes from './routes/reviewRoutes.js';
 import googleBusinessRoutes from './routes/googleBusinessRoutes.js';
 import expenseRoutes from './routes/expenseRoutes.js';
 import repairIntakeRoutes from './routes/repairIntakeRoutes.js';
+import { warmPdfBrowser } from './services/pdfBrowser.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -185,6 +186,7 @@ const startServer = async () => {
 
     await dbInitPromise;
     dbInitPromise = null;
+    warmPdfBrowser()?.catch(error => console.warn('[PDF] Warm-up failed, will retry on demand:', error.name));
 
     // Load Google Drive refresh tokens persisted in the database into runtime
     // env, so re-linking from any machine stays permanent across restarts.

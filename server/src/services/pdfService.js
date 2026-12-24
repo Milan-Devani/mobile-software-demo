@@ -2,7 +2,8 @@ import { getAllWarrantyClaims } from "../utils/warrantyUtils.js";
 import fs from "fs";
 import path from "path";
 import os from "os";
-import { spawn, execSync } from "child_process";
+import { execSync } from "child_process";
+import { convertHtmlToPdfWithBrowser } from "./pdfBrowser.js";
 import QRCode from "qrcode";
 import axios from "axios";
 import {
@@ -265,110 +266,6 @@ function locateBrowserBinary() {
   return headlessShell;
 }
 
-function runBrowserProcessAsync(browserBinary, args, timeout = 30000) {
-  return new Promise((resolve) => {
-    let settled = false;
-    let timer = null;
-    try {
-      const child = spawn(browserBinary, args, {
-        stdio: "ignore",
-        windowsHide: true,
-      });
-
-      timer = setTimeout(() => {
-        if (!settled) {
-          settled = true;
-          try {
-            child.kill("SIGKILL");
-          } catch (_) {}
-          resolve(false);
-        }
-      }, timeout);
-
-      child.on("error", () => {
-        if (!settled) {
-          settled = true;
-          if (timer) clearTimeout(timer);
-          resolve(false);
-        }
-      });
-
-      child.on("close", (code) => {
-        if (!settled) {
-          settled = true;
-          if (timer) clearTimeout(timer);
-          resolve(code === 0);
-        }
-      });
-    } catch (_) {
-      if (timer) clearTimeout(timer);
-      resolve(false);
-    }
-  });
-}
-
-/**
- * Universal headless HTML to PDF converter with Linux container compatibility (non-blocking)
- */
-async function convertHtmlToPdfWithBrowser(
-  browserBinary,
-  htmlContent,
-  timeout = 30000,
-) {
-  const tempId = `pdf_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
-  const tmpDir = os.tmpdir();
-  const profileDir = path.join(tmpDir, `chrome_profile_${tempId}`);
-  const htmlPath = path.join(tmpDir, `${tempId}.html`);
-  const pdfPath = path.join(tmpDir, `${tempId}.pdf`);
-
-  await fs.promises.writeFile(htmlPath, htmlContent, "utf8");
-
-  try {
-    const baseArgs = [
-      "--disable-gpu",
-      "--no-sandbox",
-      "--disable-setuid-sandbox",
-      "--disable-dev-shm-usage",
-      "--disable-software-rasterizer",
-      "--no-pdf-header-footer",
-      `--user-data-dir=${profileDir}`,
-      `--print-to-pdf=${pdfPath}`,
-      htmlPath,
-    ];
-
-    // Try modern headless first (non-blocking child process)
-    await runBrowserProcessAsync(
-      browserBinary,
-      ["--headless=new", ...baseArgs],
-      timeout,
-    );
-
-    if (!fs.existsSync(pdfPath) || fs.statSync(pdfPath).size === 0) {
-      // Fallback to legacy headless mode if needed
-      await runBrowserProcessAsync(
-        browserBinary,
-        ["--headless", ...baseArgs],
-        timeout,
-      );
-    }
-
-    if (!fs.existsSync(pdfPath) || fs.statSync(pdfPath).size === 0) {
-      throw new Error("Chromium headless failed to produce PDF output file");
-    }
-
-    return await fs.promises.readFile(pdfPath);
-  } finally {
-    try {
-      await fs.promises.unlink(htmlPath);
-    } catch (e) {}
-    try {
-      await fs.promises.unlink(pdfPath);
-    } catch (e) {}
-    try {
-      await fs.promises.rm(profileDir, { recursive: true, force: true });
-    } catch (e) {}
-  }
-}
 
 /**
  * Clean vector PDF fallback generator

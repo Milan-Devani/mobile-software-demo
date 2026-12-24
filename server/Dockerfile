@@ -14,11 +14,7 @@ COPY package.json package-lock.json ./
 RUN npm pkg delete scripts.postinstall && npm ci --omit=dev
 COPY . .
 
-# Fail the image build if the installed browser cannot actually print a PDF.
-RUN printf '<html><body>PDF smoke test</body></html>' > /tmp/pdf-smoke.html \
-    && chromium --headless --no-sandbox --disable-dev-shm-usage \
-       --disable-gpu --print-to-pdf=/tmp/pdf-smoke.pdf file:///tmp/pdf-smoke.html \
-    && test -s /tmp/pdf-smoke.pdf \
-    && rm -f /tmp/pdf-smoke.html /tmp/pdf-smoke.pdf
+# Verify overlapping document requests against the installed browser.
+RUN RENDER=true node --experimental-test-module-mocks src/scripts/checkDocumentPrinting.js
 
 CMD ["node", "src/index.js"]
