@@ -147,9 +147,9 @@ export const SalesList = () => {
       const totalCount = res?.data?.total !== undefined ? res.data.total : (res?.total !== undefined ? res.total : (Array.isArray(list) ? list.length : 0));
       setSales(list);
       setTotal(totalCount);
-    } catch (err) {
+    } catch {
       if (!isLatest()) return;
-      console.error('Failed to load sales list:', err);
+      console.error("Failed to load sales list:");
       toast.error('Failed to load sales bills');
     } finally {
       if (isLatest()) setLoading(false);
@@ -306,7 +306,7 @@ export const SalesList = () => {
       toast.loading('Generating invoice PDF...', { id: 'pdf-toast' });
       await salesService.downloadSalePdf(sale.id, sale.invoice_number || sale.invoice_no_seq);
       toast.success('Invoice PDF downloaded successfully!', { id: 'pdf-toast' });
-    } catch (err) {
+    } catch {
       toast.error('Failed to download invoice PDF', { id: 'pdf-toast' });
     }
   };

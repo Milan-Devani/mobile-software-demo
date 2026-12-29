@@ -52,8 +52,8 @@ export default function VendorLedger() {
       if (!selectedVendorId && list.length > 0) {
         setSelectedVendorId(list[0].id);
       }
-    } catch (err) {
-      console.error('Failed to load vendors', err);
+    } catch {
+      console.error("Failed to load vendors");
     }
   };
 
@@ -82,8 +82,8 @@ export default function VendorLedger() {
       }
       setStatement(data);
       setTotalEntries(total);
-    } catch (err) {
-      console.error('Failed to fetch vendor ledger', err);
+    } catch {
+      console.error("Failed to fetch vendor ledger");
     } finally {
       if (requestId === ledgerRequestIdRef.current) setLoading(false);
     }
@@ -155,8 +155,8 @@ export default function VendorLedger() {
     let allEntries = [];
     try {
       allEntries = await fetchAllMatchingEntries();
-    } catch (err) {
-      console.error('Failed to export vendor ledger', err);
+    } catch {
+      console.error("Failed to export vendor ledger");
       return;
     }
     if (allEntries.length === 0) return;
@@ -192,8 +192,8 @@ export default function VendorLedger() {
         window.print();
         setPrintEntries(null);
       }, 80);
-    } catch (err) {
-      console.error('Failed to prepare ledger for printing', err);
+    } catch {
+      console.error("Failed to prepare ledger for printing");
       window.print();
     }
   };

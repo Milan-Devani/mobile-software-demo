@@ -126,8 +126,8 @@ export const RecycleBin = () => {
       if (data.counts || res?.counts) {
         setCounts(data.counts || res?.counts);
       }
-    } catch (err) {
-      console.error('Failed to load recycle bin items:', err);
+    } catch {
+      console.error("Failed to load recycle bin items:");
       toast.error('Failed to load recycle bin records.');
     } finally {
       setLoading(false);

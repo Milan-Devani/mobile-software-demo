@@ -174,8 +174,8 @@ export const Settings = () => {
       .then((dataUrl) => {
         setInstagramQrPreview(dataUrl);
       })
-      .catch((err) => {
-        console.error('Failed to generate Instagram QR from link:', err);
+      .catch((_err) => {
+        console.error("Failed to generate Instagram QR from link:");
         setInstagramQrPreview('');
       })
       .finally(() => {
@@ -231,7 +231,7 @@ export const Settings = () => {
             : 'Instagram QR code uploaded successfully! Click "Save Shop Profile" to save.'
       );
     } catch (err) {
-      console.error('Image upload failed:', err);
+      console.error("Image upload failed:");
       toast.error(err.response?.data?.message || err.message || 'Failed to upload image. Please try again.');
     } finally {
       if (fieldName === 'logo_url_dark') {

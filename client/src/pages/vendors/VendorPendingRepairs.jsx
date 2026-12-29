@@ -79,8 +79,8 @@ export default function VendorPendingRepairs() {
     try {
       const res = await vendorService.getVendors({ limit: 1000 });
       setVendors(res?.data?.vendors || res?.vendors || []);
-    } catch (err) {
-      console.error('Failed to load vendors', err);
+    } catch {
+      console.error("Failed to load vendors");
     }
   };
 
@@ -118,8 +118,8 @@ export default function VendorPendingRepairs() {
       setMobiles(items);
       setTotalMobiles(total);
       setStatusCounts(payload.status_counts || {});
-    } catch (err) {
-      console.error('Failed to load vendor mobiles', err);
+    } catch {
+      console.error("Failed to load vendor mobiles");
     } finally {
       setLoading(false);
       setRefreshing(false);

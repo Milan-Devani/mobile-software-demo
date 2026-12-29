@@ -1,3 +1,4 @@
+import { safeErrorDetails } from '../utils/operationalLog.js';
 import axios from 'axios';
 import nodemailer from 'nodemailer';
 import { env } from '../config/env.js';
@@ -135,7 +136,7 @@ export const sendBrevoEmail = async ({ toEmail, toName, subject, htmlContent, te
       return { success: true, messageId: response.data?.messageId, provider: 'BREVO_API' };
     } catch (err) {
       lastError = err.response?.data?.message || err.message;
-      if (!sensitive) console.warn('⚠️ Brevo API call warning:', lastError);
+      if (!sensitive) console.warn("⚠️ Brevo API call warning:", safeErrorDetails(lastError));
     }
   }
 
@@ -183,7 +184,7 @@ export const sendBrevoEmail = async ({ toEmail, toName, subject, htmlContent, te
       } catch (err) {
         smtpError = err;
         if (!sensitive) {
-          console.warn(`⚠️ Brevo SMTP on port ${port} failed: ${err.message}. Trying next fallback port...`);
+          console.warn('[Email] SMTP attempt failed; trying fallback port', safeErrorDetails(err));
           transporter = null;
         }
       }
@@ -191,7 +192,7 @@ export const sendBrevoEmail = async ({ toEmail, toName, subject, htmlContent, te
 
     if (smtpError) {
       if (sensitive) throw new Error('Verification email delivery failed.');
-      console.error('❌ All Brevo SMTP ports failed:', smtpError.message);
+      console.error("❌ All Brevo SMTP ports failed:", safeErrorDetails(smtpError));
       lastError = smtpError.message;
       if (env.NODE_ENV === 'production') {
         throw new Error(

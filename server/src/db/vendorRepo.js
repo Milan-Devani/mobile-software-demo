@@ -1,3 +1,4 @@
+import { safeErrorDetails } from '../utils/operationalLog.js';
 import { v4 as uuidv4 } from 'uuid';
 import { getSupabase, isSupabaseConfigured } from '../config/supabase.js';
 
@@ -58,7 +59,7 @@ const selectAllRows = async (supabase, table, columns) => {
 };
 
 export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, getRecycleBin = null, ensureFreshSync = null) => {
-  const { safeInsert, safeUpdate, safeDelete, safeUpsert } = supabaseHelpers;
+  const { safeInsert, safeUpdate, safeDelete } = supabaseHelpers;
 
   // Ensure vendor collections exist in in-memory Supabase mirror for fallback
   const ensureCollections = () => {
@@ -274,7 +275,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
         }
       }
     } catch (recycleErr) {
-      console.warn('Recycle bin vendor archive error:', recycleErr);
+      console.warn("Recycle bin vendor archive error:", safeErrorDetails(recycleErr));
     }
 
     // 2. Cascading delete directly in Supabase in exact foreign-key order
@@ -289,7 +290,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
         await safeDelete('vendor_transactions', ids, 'vendor_id');
         await safeDelete('vendors', ids, 'id');
       } catch (sbErr) {
-        console.warn('Supabase vendor cascade delete notice:', sbErr.message);
+        console.warn("Supabase vendor cascade delete notice:", safeErrorDetails(sbErr));
       }
     }
 
@@ -684,7 +685,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
 
             return { vendors: hydrated, total: count || hydrated.length };
           } catch (err) {
-            console.warn('⚠️ Supabase vendors.list fallback to local:', err.message);
+            console.warn("⚠️ Supabase vendors.list fallback to local:", safeErrorDetails(err));
           }
         }
 
@@ -803,7 +804,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
               mobiles_currently_at_shop: b2bPendingAtShop.length,
             };
           } catch (err) {
-            console.warn('⚠️ Supabase vendors.findById fallback to local:', err.message);
+            console.warn("⚠️ Supabase vendors.findById fallback to local:", safeErrorDetails(err));
           }
         }
 
@@ -992,7 +993,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
               dashboard: buildVendorDashboardSummary(mList),
             };
           } catch (err) {
-            console.warn('⚠️ Supabase vendors.getStats fallback to local:', err.message);
+            console.warn("⚠️ Supabase vendors.getStats fallback to local:", safeErrorDetails(err));
           }
         }
 
@@ -1123,7 +1124,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
 
             return { transactions: hydrated, total: count || hydrated.length };
           } catch (err) {
-            console.warn('⚠️ Supabase vendor_transactions.list fallback to local:', err.message);
+            console.warn("⚠️ Supabase vendor_transactions.list fallback to local:", safeErrorDetails(err));
           }
         }
 
@@ -1202,53 +1203,6 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
         const total = hydrated.length;
         const paginated = hydrated.slice(offset, offset + limit);
         return { transactions: paginated, total };
-      },
-
-      findById: async (id) => {
-        if (isSupabaseConfigured()) {
-          try {
-            const supabase = getSupabase();
-            const { data: txn, error } = await supabase
-              .from('vendor_transactions')
-              .select('*')
-              .or(`id.eq.${id},txn_number.eq.${id}`)
-              .maybeSingle();
-            if (error) throw error;
-            if (!txn) return null;
-
-            const [
-              { data: vendor },
-              { data: mobiles }
-            ] = await Promise.all([
-              txn.vendor_id ? supabase.from('vendors').select('*').eq('id', txn.vendor_id).maybeSingle() : Promise.resolve({ data: null }),
-              supabase.from('vendor_mobiles').select('*').or(`send_txn_id.eq.${txn.id},return_txn_id.eq.${txn.id}`),
-            ]);
-
-            return {
-              ...txn,
-              vendor: vendor || null,
-              mobiles: mobiles || [],
-            };
-          } catch (err) {
-            console.warn('⚠️ Supabase vendor_transactions.findById fallback to local:', err.message);
-          }
-        }
-
-        ensureCollections();
-        const db = getLocalDb();
-        const txn = (db.vendor_transactions || []).find((t) => t.id === id || t.txn_number === id);
-        if (!txn) return null;
-
-        const vendor = (db.vendors || []).find((v) => v.id === txn.vendor_id) || null;
-        const mobiles = (db.vendor_mobiles || []).filter(
-          (m) => m.send_txn_id === txn.id || m.return_txn_id === txn.id
-        );
-
-        return {
-          ...txn,
-          vendor,
-          mobiles,
-        };
       },
 
       // Action 1: Send Mobiles to Vendor (OUTWARD)
@@ -2119,7 +2073,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
 
             return { mobiles: hydrated, total: count || hydrated.length };
           } catch (err) {
-            console.warn('⚠️ Supabase vendor_mobiles.list fallback to local:', err.message);
+            console.warn("⚠️ Supabase vendor_mobiles.list fallback to local:", safeErrorDetails(err));
           }
         }
 
@@ -2294,7 +2248,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
               status_history: history || [],
             };
           } catch (err) {
-            console.warn('⚠️ Supabase vendor_mobiles.findById fallback to local:', err.message);
+            console.warn("⚠️ Supabase vendor_mobiles.findById fallback to local:", safeErrorDetails(err));
           }
         }
 
@@ -2461,7 +2415,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
             }
           }
         } catch (recycleErr) {
-          console.warn('Recycle bin vendor mobile archive error:', recycleErr);
+          console.warn("Recycle bin vendor mobile archive error:", safeErrorDetails(recycleErr));
         }
 
         // Delete from Supabase in FK dependency order
@@ -2470,7 +2424,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
             await safeDelete('vendor_status_history', ids, 'vendor_mobile_id');
             await safeDelete('vendor_mobiles', ids, 'id');
           } catch (sbErr) {
-            console.warn('Supabase vendor mobile delete notice:', sbErr.message);
+            console.warn("Supabase vendor mobile delete notice:", safeErrorDetails(sbErr));
           }
         }
 
@@ -2511,7 +2465,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
             vendor = vData;
             entries = lData || [];
           } catch (err) {
-            console.warn('⚠️ Supabase getVendorStatement fallback to local:', err.message);
+            console.warn("⚠️ Supabase getVendorStatement fallback to local:", safeErrorDetails(err));
           }
         }
 
@@ -2682,7 +2636,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
 
             return { payments: hydrated, total: count || hydrated.length };
           } catch (err) {
-            console.warn('⚠️ Supabase vendor_payments.list fallback to local:', err.message);
+            console.warn("⚠️ Supabase vendor_payments.list fallback to local:", safeErrorDetails(err));
           }
         }
 
@@ -2776,7 +2730,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
             payments = pData || [];
             vendors = vData || [];
           } catch (err) {
-            console.warn('⚠️ Supabase vendor_reports.getSummary fallback to local:', err.message);
+            console.warn("⚠️ Supabase vendor_reports.getSummary fallback to local:", safeErrorDetails(err));
           }
         }
 

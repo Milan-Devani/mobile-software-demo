@@ -159,8 +159,8 @@ export const VendorReceiveMobiles = () => {
           const shop = settingsRes.value?.data?.shop || settingsRes.value?.shop;
           if (shop) setShopProfile(shop);
         }
-      } catch (err) {
-        console.error('Failed to init receive page:', err);
+      } catch {
+        console.error("Failed to init receive page:");
       } finally {
         setLoadingInit(false);
       }
@@ -201,8 +201,8 @@ export const VendorReceiveMobiles = () => {
 
       setReceivedMobiles(list);
       setTotalReceived(totalCount);
-    } catch (err) {
-      console.error('Failed to load received mobiles:', err);
+    } catch {
+      console.error("Failed to load received mobiles:");
       toast.error('Failed to load received mobiles');
     } finally {
       setReceivedLoading(false);
@@ -320,7 +320,7 @@ export const VendorReceiveMobiles = () => {
       } else {
         toast.error('Receipt details not found');
       }
-    } catch (err) {
+    } catch {
       toast.error('Failed to load receipt details');
     }
   };

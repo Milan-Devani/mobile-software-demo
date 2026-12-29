@@ -169,8 +169,8 @@ export const SalesInvoiceCreate = () => {
           setCustomers(custList);
           // Left unselected initially so user can choose or enter customer
         }
-      } catch (err) {
-        console.error("Failed to init billing engine:", err);
+      } catch {
+        console.error("Failed to init billing engine:");
       } finally {
         setLoadingInit(false);
       }
@@ -651,7 +651,7 @@ export const SalesInvoiceCreate = () => {
         }
       }
     } catch (err) {
-      console.error("Failed to save sales bill:", err);
+      console.error("Failed to save sales bill:");
       toast.error(
         err.response?.data?.message || err.message || "Failed to save bill",
       );

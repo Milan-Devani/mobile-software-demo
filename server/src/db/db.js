@@ -1,3 +1,4 @@
+import { safeErrorDetails, developmentLog } from '../utils/operationalLog.js';
 import { v4 as uuidv4 } from 'uuid';
 import { getSupabase, isSupabaseConfigured } from '../config/supabase.js';
 import { createInitialSeedData } from './seedData.js';
@@ -57,14 +58,14 @@ export const safeSupabaseInsert = async (table, data) => {
         }
       } else {
         if (error.code !== 'PGRST205') {
-          console.warn(`⚠️ Supabase [${table}] insert error:`, error.message);
+          console.warn("[Database] Supabase insert failed", safeErrorDetails(error));
         }
         return null;
       }
     }
     return null;
   } catch (err) {
-    console.warn(`⚠️ Supabase [${table}] insert error:`, err.message);
+    console.warn("[Database] Supabase insert failed", safeErrorDetails(err));
     return null;
   }
 };
@@ -86,14 +87,14 @@ export const safeSupabaseUpdate = async (table, id, updates) => {
         delete payload[missingCol];
       } else {
         if (error.code !== 'PGRST205') {
-          console.warn(`⚠️ Supabase [${table}] update error:`, error.message);
+          console.warn("[Database] Supabase update failed", safeErrorDetails(error));
         }
         return null;
       }
     }
     return null;
   } catch (err) {
-    console.warn(`⚠️ Supabase [${table}] update error:`, err.message);
+    console.warn("[Database] Supabase update failed", safeErrorDetails(err));
     return null;
   }
 };
@@ -113,13 +114,13 @@ export const safeSupabaseDelete = async (table, id, idColumn = 'id') => {
     const { error } = await query;
     if (error) {
       if (error.code !== 'PGRST205') {
-        console.warn(`⚠️ Supabase [${table}] delete error:`, error.message);
+        console.warn("[Database] Supabase delete failed", safeErrorDetails(error));
       }
       return false;
     }
     return true;
   } catch (err) {
-    console.warn(`⚠️ Supabase [${table}] delete error:`, err.message);
+    console.warn("[Database] Supabase delete failed", safeErrorDetails(err));
     return false;
   }
 };
@@ -147,14 +148,14 @@ export const safeSupabaseUpsert = async (table, data, onConflict = 'id') => {
         }
       } else {
         if (error.code !== 'PGRST205') {
-          console.warn(`⚠️ Supabase [${table}] upsert error:`, error.message);
+          console.warn("[Database] Supabase upsert failed", safeErrorDetails(error));
         }
         return null;
       }
     }
     return null;
   } catch (err) {
-    console.warn(`⚠️ Supabase [${table}] upsert error:`, err.message);
+    console.warn("[Database] Supabase upsert failed", safeErrorDetails(err));
     return null;
   }
 };
@@ -244,7 +245,7 @@ const selectAllRows = async (supabase, table, columns = '*') => {
     rows.push(...data);
     if (data.length < SUPABASE_PAGE_SIZE) return { data: rows, error: null };
   }
-  console.warn(`⚠️ ${table}: more than ${SUPABASE_MAX_ROWS_PER_TABLE} rows, in-memory copy truncated.`);
+  console.warn("[Database] Row limit reached; in-memory copy truncated", safeErrorDetails());
   return { data: rows, error: null };
 };
 
@@ -335,7 +336,7 @@ export const initDb = async () => {
   localDb.expense_entries = localDb.expense_entries || [];
 
   if (isSupabaseConfigured()) {
-    console.log('✅ Supabase PostgreSQL is connected as permanent primary database. Syncing live tables...');
+    developmentLog("✅ Supabase PostgreSQL is connected as permanent primary database. Syncing live tables...");
     await syncFromSupabase();
   } else {
     console.warn('⚠️ Supabase is not configured in environment variables.');
@@ -1140,7 +1141,7 @@ export const db = {
           });
         }
       } catch (err) {
-        console.warn('Recycle bin archive customer warning:', err.message);
+        console.warn("Recycle bin archive customer warning:", safeErrorDetails(err));
       }
 
       localDb.customers.splice(idx, 1);
@@ -1685,7 +1686,7 @@ export const db = {
           });
         }
       } catch (err) {
-        console.warn('Recycle bin archive job warning:', err.message);
+        console.warn("Recycle bin archive job warning:", safeErrorDetails(err));
       }
 
       // Remove from repair_jobs
@@ -1723,7 +1724,7 @@ export const db = {
         await safeSupabaseDelete('notifications', id, 'job_id');
         await safeSupabaseDelete('repair_jobs', id, 'id');
       } catch (sbErr) {
-        console.warn('Supabase job delete notice:', sbErr.message);
+        console.warn("Supabase job delete notice:", safeErrorDetails(sbErr));
       }
 
       return true;
@@ -1950,7 +1951,7 @@ export const db = {
           await supabase.from('repair_estimate_items').delete().eq('estimate_id', est.id);
           await safeSupabaseInsert('repair_estimate_items', estimateItemsToInsert);
         } catch (err) {
-          console.warn('⚠️ Supabase estimate items sync error:', err.message);
+          console.warn("⚠️ Supabase estimate items sync error:", safeErrorDetails(err));
         }
 
         if (jobIdx !== -1) {
@@ -2189,7 +2190,7 @@ export const db = {
           });
         }
       } catch (err) {
-        console.warn('Recycle bin archive part warning:', err.message);
+        console.warn("Recycle bin archive part warning:", safeErrorDetails(err));
       }
 
       localDb.parts.splice(idx, 1);
@@ -2692,7 +2693,7 @@ export const db = {
           await supabase.from('invoice_items').delete().eq('invoice_id', invoice.id);
           await safeSupabaseInsert('invoice_items', invoiceItems);
         } catch (err) {
-          console.warn('⚠️ Supabase invoice_items sync error:', err.message);
+          console.warn("⚠️ Supabase invoice_items sync error:", safeErrorDetails(err));
         }
       }
 
@@ -2875,7 +2876,7 @@ export const db = {
           }
 
           if (!insertedRow && lastError && lastError.code !== 'PGRST205') {
-            console.error('❌ Supabase [sales] insert failed:', lastError.message);
+            console.error("❌ Supabase [sales] insert failed:", safeErrorDetails(lastError));
             throw new Error(`Failed to save sale bill to database: ${lastError.message}`);
           }
         }
@@ -2914,7 +2915,7 @@ export const db = {
             });
           }
         } catch (err) {
-          console.warn('Recycle bin archive sale warning:', err.message);
+          console.warn("Recycle bin archive sale warning:", safeErrorDetails(err));
         }
 
         localDb.sales.splice(idx, 1);
@@ -3147,7 +3148,7 @@ export const db = {
           }
           if (!error && data) return data;
         } catch (err) {
-          console.warn('⚠️ Supabase backup_logs insert fallback to local:', err.message);
+          console.warn("⚠️ Supabase backup_logs insert fallback to local:", safeErrorDetails(err));
         }
       }
 
@@ -3187,7 +3188,7 @@ export const db = {
 
           if (!error && data) return data;
         } catch (err) {
-          console.warn('⚠️ Supabase backup_logs update fallback to local:', err.message);
+          console.warn("⚠️ Supabase backup_logs update fallback to local:", safeErrorDetails(err));
         }
       }
 
@@ -3218,7 +3219,7 @@ export const db = {
             return { backups: data, total: count || data.length };
           }
         } catch (err) {
-          console.warn('⚠️ Supabase backup_logs list fallback to local:', err.message);
+          console.warn("⚠️ Supabase backup_logs list fallback to local:", safeErrorDetails(err));
         }
       }
 
@@ -3261,7 +3262,7 @@ export const db = {
         try {
           await getSupabase().from('backup_logs').delete().eq('id', id);
         } catch (err) {
-          console.warn('⚠️ Supabase backup_logs delete error:', err.message);
+          console.warn("⚠️ Supabase backup_logs delete error:", safeErrorDetails(err));
         }
       }
       return true;
@@ -3278,7 +3279,7 @@ export const db = {
         try {
           await getSupabase().from('backup_logs').delete().in('id', ids);
         } catch (err) {
-          console.warn('⚠️ Supabase backup_logs deleteMany error:', err.message);
+          console.warn("⚠️ Supabase backup_logs deleteMany error:", safeErrorDetails(err));
         }
       }
       return true;
@@ -3311,7 +3312,7 @@ export const db = {
             .in('status', ['RUNNING', 'QUEUED'])
             .lt('started_at', staleThreshold);
         } catch (err) {
-          console.warn('⚠️ Supabase backup_logs clearStaleJobs error:', err.message);
+          console.warn("⚠️ Supabase backup_logs clearStaleJobs error:", safeErrorDetails(err));
         }
       }
     },
@@ -3368,7 +3369,7 @@ export const db = {
         try {
           await safeSupabaseInsert('recycle_bin', record);
         } catch (err) {
-          console.warn('⚠️ Supabase recycle_bin insert warning:', err.message);
+          console.warn("⚠️ Supabase recycle_bin insert warning:", safeErrorDetails(err));
         }
       }
       return record;
@@ -3415,7 +3416,7 @@ export const db = {
             }
           }
         } catch (err) {
-          console.warn('⚠️ Supabase recycle_bin list fallback to local:', err.message);
+          console.warn("⚠️ Supabase recycle_bin list fallback to local:", safeErrorDetails(err));
         }
       }
 
@@ -3640,7 +3641,7 @@ export const db = {
 
           await safeSupabaseDelete('recycle_bin', id);
         } catch (sbErr) {
-          console.warn('⚠️ Supabase restore error:', sbErr.message);
+          console.warn("⚠️ Supabase restore error:", safeErrorDetails(sbErr));
         }
       }
 
@@ -3667,7 +3668,7 @@ export const db = {
         try {
           await safeSupabaseDelete('recycle_bin', id);
         } catch (err) {
-          console.warn('⚠️ Supabase recycle_bin delete error:', err.message);
+          console.warn("⚠️ Supabase recycle_bin delete error:", safeErrorDetails(err));
         }
       }
       return true;
@@ -3686,7 +3687,7 @@ export const db = {
             await supabase.from('recycle_bin').delete().in('id', ids);
           }
         } catch (err) {
-          console.warn('⚠️ Supabase recycle_bin bulkDelete error:', err.message);
+          console.warn("⚠️ Supabase recycle_bin bulkDelete error:", safeErrorDetails(err));
         }
       }
       return ids.length;
@@ -3710,7 +3711,7 @@ export const db = {
             if (!error) count = deletedCount || 0;
           }
         } catch (err) {
-          console.warn('⚠️ Supabase recycle_bin empty error:', err.message);
+          console.warn("⚠️ Supabase recycle_bin empty error:", safeErrorDetails(err));
         }
       }
       if (localDb?.recycle_bin) {
@@ -3798,7 +3799,7 @@ export const db = {
         try {
           await safeSupabaseUpsert('review_settings', updated, 'id');
         } catch (err) {
-          console.warn('⚠️ Supabase review_settings upsert fallback to settings:', err.message);
+          console.warn("⚠️ Supabase review_settings upsert fallback to settings:", safeErrorDetails(err));
         }
       }
 
@@ -3847,7 +3848,7 @@ export const db = {
         try {
           await safeSupabaseInsert('review_requests', newRequest);
         } catch (err) {
-          console.warn('⚠️ Supabase review_requests insert fallback to local:', err.message);
+          console.warn("⚠️ Supabase review_requests insert fallback to local:", safeErrorDetails(err));
         }
       }
 
@@ -4065,7 +4066,7 @@ export const db = {
    * while strictly preserving the Admin login accounts, shop branding, logos, and settings.
    */
   wipeTransactionalData: async () => {
-    console.log('🚨 [DB] Initiating transactional data wipe...');
+    developmentLog("🚨 [DB] Initiating transactional data wipe...");
 
     const tablesToWipe = [
       'invoice_items',
@@ -4104,7 +4105,7 @@ export const db = {
         try {
           await supabase.from(table).delete().neq('id', '00000000-0000-0000-0000-000000000000');
         } catch (err) {
-          console.warn(`⚠️ Supabase wipe note for "${table}":`, err.message);
+          console.warn("[Database] Table wipe warning", safeErrorDetails(err));
         }
       }
     }
@@ -4118,7 +4119,7 @@ export const db = {
       }
     }
 
-    console.log('✅ [DB] Transactional data wiped successfully. Admin user, shop profile, and settings preserved.');
+    developmentLog("✅ [DB] Transactional data wiped successfully. Admin user, shop profile, and settings preserved.");
     return { success: true, tablesWiped: tablesToWipe };
   },
 
@@ -4134,7 +4135,7 @@ setInterval(() => {
     if (db?.recycle_bin) {
       const purged = db.recycle_bin.purgeExpired();
       if (purged > 0) {
-        console.log(`[Recycle Bin] 🗑️ Automatically purged ${purged} expired record(s) (>30 days old).`);
+        developmentLog("[Recycle Bin] Expired records purged");
       }
     }
   } catch (_) {}

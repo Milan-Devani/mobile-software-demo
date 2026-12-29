@@ -93,6 +93,7 @@ server/backups/*.enc
 /client/tests/*
 !/client/tests/settings-roles.spec.js
 !/client/tests/shop-profile.spec.js
+!/client/tests/cleanup-print.spec.js
 /server/tests/*
 !/server/tests/document-notifications.test.js
 !/server/tests/message-provider-errors.test.js
@@ -105,6 +106,7 @@ server/backups/*.enc
 !/server/tests/shop-profile.test.js
 !/server/tests/sync-scoping.test.js
 !/server/tests/check-shop-documents.js
+!/server/tests/cleanup-compatibility.test.js
 
 # Local Shop Profile comparison and generated verification artifacts
 /tmp/shop-profile-port/
@@ -115,3 +117,12 @@ server/backups/*.enc
 /tmp/port_shop_profile_tests.py
 /tmp/finish_shop_currency.py
 /tmp/run_shop_profile_browser.mjs
+
+# Generated cleanup checks, demo output and browser artifacts
+/tmp/cleanup-review/
+/tmp/pdfs/toolkit-rerenders.png
+/output/pdf/demo-final-repair-invoice.pdf
+/output/pdf/demo-service-order.pdf
+/review-diff.txt
+/client/dist/
+/client/test-results/

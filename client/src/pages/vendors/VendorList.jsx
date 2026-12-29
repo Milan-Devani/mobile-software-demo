@@ -102,8 +102,8 @@ export const VendorList = () => {
         const statsData = statsRes.value?.data || statsRes.value;
         if (statsData) setStats(statsData);
       }
-    } catch (err) {
-      console.error('Failed to load vendors:', err);
+    } catch {
+      console.error("Failed to load vendors:");
       toast.error('Failed to load vendor records');
     } finally {
       setLoading(false);

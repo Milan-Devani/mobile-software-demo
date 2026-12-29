@@ -78,8 +78,8 @@ export const VendorDetail = () => {
           settingsRes.value?.data?.shop || settingsRes.value?.shop;
         if (shop) setShopProfile(shop);
       }
-    } catch (err) {
-      console.error('Failed to load vendor profile:', err);
+    } catch {
+      console.error("Failed to load vendor profile:");
       toast.error('Failed to load vendor details');
     } finally {
       setLoading(false);

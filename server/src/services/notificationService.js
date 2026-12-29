@@ -1,3 +1,4 @@
+import { safeErrorDetails } from '../utils/operationalLog.js';
 import { getShopDetails, getShopLinksText } from '../utils/shopProfile.js';
 import { db } from "../db/db.js";
 import { env } from "../config/env.js";
@@ -150,10 +151,7 @@ export const dispatchNotification = async ({
       const cleanNum = (job.job_number || "SO").replace(/[^a-zA-Z0-9_-]/g, "_");
       documentFilename = `Service_Order_${cleanNum}.pdf`;
     } catch (pdfErr) {
-      console.warn(
-        "⚠️ Service Order Sheet PDF buffer generation warning:",
-        pdfErr.message,
-      );
+      console.warn("⚠️ Service Order Sheet PDF buffer generation warning:", safeErrorDetails(pdfErr));
       await logDocumentFailure(pdfErr);
       throw pdfErr;
     }
@@ -177,7 +175,7 @@ export const dispatchNotification = async ({
         documentFilename = `Invoice_${cleanInv}.pdf`;
       }
     } catch (pdfErr) {
-      console.warn("⚠️ Invoice PDF buffer generation warning:", pdfErr.message);
+      console.warn("⚠️ Invoice PDF buffer generation warning:", safeErrorDetails(pdfErr));
       await logDocumentFailure(pdfErr);
       throw pdfErr;
     }
@@ -196,10 +194,7 @@ export const dispatchNotification = async ({
         pdfPublicUrl = uploadRes.url;
       }
     } catch (storageErr) {
-      console.warn(
-        "⚠️ Supabase Storage upload note (continuing with direct attachment):",
-        storageErr.message,
-      );
+      console.warn("⚠️ Supabase Storage upload note (continuing with direct attachment):", safeErrorDetails(storageErr));
     }
   }
 
@@ -226,9 +221,7 @@ export const dispatchNotification = async ({
         `🔧 *Issue:* ${job.customer_complaint || "Diagnostic Inspection"}\n` +
         `🆔 *Job ID:* #${job.job_number}\n\n` +
         `Your device has been successfully checked in. Our technician will diagnose it shortly and share the repair estimate with you.\n\n` +
-        (false
-          ? `📄 *View / Download Service Order Sheet:*\n${pdfPublicUrl}\n\n`
-          : `📄 *Your official Service Order Sheet PDF is attached below.*\n\n`) +
+        `📄 *Your official Service Order Sheet PDF is attached below.*\n\n` +
         `📞 *Shop Contact:* ${shopPhone}\n\n` +
         `Thank you for trusting us! ❤️\n` +
         `*${shopName}*`;
@@ -250,15 +243,6 @@ export const dispatchNotification = async ({
           <p style="font-size: 13px; color: #475569; margin: 15px 0; background: #f8fafc; padding: 12px; border-radius: 6px; border: 1px solid #e2e8f0;">
             📎 <strong>Official Service Order Sheet PDF is attached to this email.</strong> Please retain this document for pickup reference.
           </p>
-          ${
-            false
-              ? `
-          <div style="text-align: center; margin: 20px 0;">
-            <a href="${pdfPublicUrl}" target="_blank" style="background-color: #0284c7; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 14px; display: inline-block;">📥 Download Service Order Sheet PDF</a>
-          </div>
-          `
-              : ""
-          }
           <hr style="border: 0; border-top: 1px solid #e2e8f0;" />
           <p style="font-size: 12px; color: #94a3b8;">${shopName} • ${shopAddress} • ${shopPhone}</p>
         </div>
@@ -720,7 +704,7 @@ export const dispatchNotification = async ({
       });
       results.push({ channel: "EMAIL", success: !!emailResult.success, error: emailResult.success ? undefined : "Email provider rejected the message." });
     } catch (err) {
-      console.warn("❌ Email dispatch failed:", err.message);
+      console.warn("[Notification] Email dispatch failed", safeErrorDetails(err));
       await db.notifications.log({
         jobId: job.id,
         customerId: customer.id,
@@ -837,10 +821,7 @@ export const dispatchNotification = async ({
           error: waResult.success ? undefined : "WhatsApp provider rejected the message.",
         });
       } catch (err) {
-        console.warn(
-          `❌ WhatsApp dispatch failed to ${waNumber}:`,
-          err.message,
-        );
+        console.warn("[Notification] WhatsApp dispatch failed", safeErrorDetails(err));
         await db.notifications.log({
           jobId: job.id,
           customerId: customer.id,
@@ -882,7 +863,7 @@ export const dispatchSaleInvoiceNotification = async ({ sale, shop }) => {
   try {
     pdfBuffer = await generateSaleInvoicePdfBuffer({ sale, shop });
   } catch (err) {
-    console.warn("⚠️ [Notification] PDF generation warning:", err.message);
+    console.warn("⚠️ [Notification] PDF generation warning:", safeErrorDetails(err));
   }
 
   // 2. Upload to Supabase Storage if configured
@@ -903,10 +884,7 @@ export const dispatchSaleInvoiceNotification = async ({ sale, shop }) => {
         salePdfPublicUrl = uploadRes.url;
       }
     } catch (storageErr) {
-      console.warn(
-        "⚠️ Supabase Storage sales PDF upload note:",
-        storageErr.message,
-      );
+      console.warn("⚠️ Supabase Storage sales PDF upload note:", safeErrorDetails(storageErr));
     }
   }
 
@@ -1082,14 +1060,8 @@ export const dispatchSaleInvoiceNotification = async ({ sale, shop }) => {
         attachments: emailAttachments,
       });
       results.email = true;
-      console.log(
-        `✅ [Notification] Sales Invoice #${sale.invoice_number} emailed with PDF to ${customerEmail}`,
-      );
     } catch (err) {
-      console.warn(
-        `⚠️ [Notification] Failed to email invoice to ${customerEmail}:`,
-        err.message,
-      );
+      console.warn("[Notification] Invoice email failed", safeErrorDetails(err));
     }
   }
 
@@ -1113,9 +1085,6 @@ export const dispatchSaleInvoiceNotification = async ({ sale, shop }) => {
           });
         }
         results.whatsapp = true;
-        console.log(
-          `✅ [Notification] Sales Invoice #${sale.invoice_number} original PDF sent via Baileys WhatsApp to ${customerPhone}`,
-        );
       } else if (env.FAST2SMS_API_KEY && env.FAST2SMS_API_KEY.trim()) {
         await sendFast2SmsWhatsApp({
           phone: customerPhone,
@@ -1124,18 +1093,12 @@ export const dispatchSaleInvoiceNotification = async ({ sale, shop }) => {
           documentFilename: `Invoice_${sale.invoice_number || sale.invoice_no_seq}.pdf`,
         });
         results.whatsapp = true;
-        console.log(
-          `✅ [Notification] Sales Invoice #${sale.invoice_number} sent via Fast2SMS WhatsApp to ${customerPhone}`,
-        );
       } else if (env.OPENWA_API_KEY) {
         await sendOpenWaMessage({
           phone: customerPhone,
           message: plainMessage,
         });
         results.whatsapp = true;
-        console.log(
-          `✅ [Notification] Sales Invoice #${sale.invoice_number} sent via OpenWA to ${customerPhone}`,
-        );
       } else {
         await sendFast2SmsWhatsApp({
           phone: customerPhone,
@@ -1144,15 +1107,9 @@ export const dispatchSaleInvoiceNotification = async ({ sale, shop }) => {
           documentFilename: `Invoice_${sale.invoice_number || sale.invoice_no_seq}.pdf`,
         });
         results.whatsapp = true;
-        console.log(
-          `✅ [Notification Simulator] Sales Invoice #${sale.invoice_number} logged for WhatsApp to ${customerPhone}`,
-        );
       }
     } catch (err) {
-      console.warn(
-        `⚠️ [Notification] Failed to send WhatsApp invoice to ${customerPhone}:`,
-        err.message,
-      );
+      console.warn("[Notification] Invoice WhatsApp dispatch failed", safeErrorDetails(err));
     }
   }
 

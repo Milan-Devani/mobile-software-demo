@@ -1,3 +1,4 @@
+import { safeErrorDetails } from '../utils/operationalLog.js';
 import { google } from 'googleapis';
 import fs from 'fs';
 import { env } from '../config/env.js';
@@ -64,7 +65,7 @@ async function withRetry(fn, maxRetries = 3, initialDelayMs = 1000) {
       }
 
       const delay = initialDelayMs * Math.pow(2, attempt - 1);
-      console.warn(`⚠️ Google Drive API transient error (attempt ${attempt}/${maxRetries}): ${err.message}. Retrying in ${delay}ms...`);
+      console.warn("[Drive] Transient API failure; retrying", safeErrorDetails(err));
       await new Promise((resolve) => setTimeout(resolve, delay));
     }
   }
@@ -90,7 +91,7 @@ export async function getOrCreateBackupFolder(drive, accountIndex = 1) {
         return configuredId;
       }
     } catch (err) {
-      console.warn(`⚠️ Configured GOOGLE_DRIVE_FOLDER_ID${Number(accountIndex) === 2 ? '_2' : ''} "${configuredId}" could not be accessed (${err.message}). Searching by name...`);
+      console.warn("[Drive] Configured folder unavailable; searching by name", safeErrorDetails(err));
     }
   }
 
@@ -109,7 +110,6 @@ export async function getOrCreateBackupFolder(drive, accountIndex = 1) {
   }
 
   // Create dedicated backup folder
-  console.log(`📁 Creating dedicated Google Drive folder (Account ${accountIndex}): "${DEFAULT_FOLDER_NAME}"...`);
   const folderMetadata = {
     name: DEFAULT_FOLDER_NAME,
     mimeType: 'application/vnd.google-apps.folder',
@@ -123,7 +123,6 @@ export async function getOrCreateBackupFolder(drive, accountIndex = 1) {
     })
   );
 
-  console.log(`✅ Created Google Drive backup folder (Account ${accountIndex}) with ID: ${createRes.data.id}`);
   return createRes.data.id;
 }
 
@@ -147,7 +146,6 @@ export async function uploadBackupToDrive(filePath, fileName, accountIndex = 1) 
     description: `Encrypted Supabase PostgreSQL database backup. Size: ${(stats.size / 1024 / 1024).toFixed(2)} MB.`,
   };
 
-  console.log(`🚀 Uploading "${fileName}" (${(stats.size / 1024).toFixed(1)} KB) to Google Drive Account ${accountIndex} folder [${folderId}]...`);
 
   const uploadRes = await withRetry(() =>
     drive.files.create({
@@ -180,7 +178,6 @@ export async function uploadBackupToDrive(filePath, fileName, accountIndex = 1) 
     throw new Error(`Upload verification failed for Account ${accountIndex}: file size mismatch. Local: ${stats.size}, Remote: ${uploadedSize}`);
   }
 
-  console.log(`✅ Upload verified (Account ${accountIndex}): Google Drive File ID: ${file.id}, MD5: ${verifiedFile.md5Checksum || 'N/A'}`);
 
   return {
     fileId: file.id,
@@ -243,8 +240,6 @@ export async function downloadBackupFromDrive(fileId, targetLocalPath, accountIn
     })
   );
 
-  console.log(`📥 Downloading backup "${fileMeta.data.name}" (${(parseInt(fileMeta.data.size || '0', 10) / 1024).toFixed(1)} KB) from Google Drive Account ${accountIndex}...`);
-
   const destStream = fs.createWriteStream(targetLocalPath);
 
   const res = await withRetry(() =>
@@ -262,7 +257,6 @@ export async function downloadBackupFromDrive(fileId, targetLocalPath, accountIn
   });
 
   const downloadedStats = await fs.promises.stat(targetLocalPath);
-  console.log(`✅ Download complete: ${downloadedStats.size} bytes written to ${targetLocalPath}`);
 
   return {
     filePath: targetLocalPath,

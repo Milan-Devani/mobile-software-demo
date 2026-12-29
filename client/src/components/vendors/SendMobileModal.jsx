@@ -160,7 +160,7 @@ export const SendMobileModal = ({
       onSuccess?.(res);
       onClose();
     } catch (err) {
-      console.error('Failed to send mobile to vendor:', err);
+      console.error("Failed to send mobile to vendor:");
       toast.error(err.message || 'Failed to dispatch mobile to vendor');
     } finally {
       setSubmitting(false);

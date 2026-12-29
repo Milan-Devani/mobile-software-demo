@@ -91,7 +91,6 @@ const BarcodeSvg = ({ value = 'SO-000001', height = 28 }) => {
 export const JobSheetPrintable = ({ job, shop: profile }) => {
   const shop = getShopDetails(profile);
   const [copied, setCopied] = useState(false);
-  const [isSendingWa, setIsSendingWa] = useState(false);
   const [showWaModal, setShowWaModal] = useState(false);
   const [waStatus, setWaStatus] = useState({ isConnected: false });
   const printAreaRef = useRef(null);
@@ -126,8 +125,6 @@ export const JobSheetPrintable = ({ job, shop: profile }) => {
 
   const getWhatsAppMessage = (isAlternate = false) => {
     const shopName = getShopDetails(shop).name;
-    const trackingUrl = `${window.location.origin}/repair/${job.job_number}/approval?token=${job.approval_token || ''}`;
-
     const customerName = (cust.full_name || 'Customer').trim();
     const deviceName = `${dev.brand || ''} ${dev.model || 'Device'}`.trim();
 
@@ -153,7 +150,6 @@ export const JobSheetPrintable = ({ job, shop: profile }) => {
       return;
     }
 
-    setIsSendingWa(true);
     const toastId = toast.loading('Sending Service Order Sheet via WhatsApp in background...');
     try {
       const res = await notificationService.resend({
@@ -165,10 +161,8 @@ export const JobSheetPrintable = ({ job, shop: profile }) => {
         toast.success(`Service Order Sheet sent automatically to ${cust.full_name || 'customer'}!`, { id: toastId });
         return;
       }
-    } catch (err) {
-      console.warn('Backend Service Order Sheet WhatsApp dispatch note:', err);
-    } finally {
-      setIsSendingWa(false);
+    } catch {
+      console.warn("Backend Service Order Sheet WhatsApp dispatch note:");
     }
 
     toast.dismiss(toastId);
@@ -183,7 +177,6 @@ export const JobSheetPrintable = ({ job, shop: profile }) => {
     }
 
     if (waStatus?.isConnected) {
-      setIsSendingWa(true);
       const toastId = toast.loading('Sending to alternate WhatsApp in background...');
       try {
         const token = localStorage.getItem('token');
@@ -204,10 +197,8 @@ export const JobSheetPrintable = ({ job, shop: profile }) => {
           toast.success(`Sent to alternate WhatsApp!`, { id: toastId });
           return;
         }
-      } catch (err) {
-        console.warn('Alternate background WhatsApp send failed:', err);
-      } finally {
-        setIsSendingWa(false);
+      } catch {
+        console.warn("Alternate background WhatsApp send failed:");
       }
     }
 
@@ -231,8 +222,8 @@ export const JobSheetPrintable = ({ job, shop: profile }) => {
         toast.success(`Service Order Sheet PDF successfully sent to ${cust.email}!`, { id: toastId });
         return;
       }
-    } catch (err) {
-      console.warn('Backend Service Order Sheet email dispatch failed, falling back to mail client:', err);
+    } catch {
+      console.warn("Backend Service Order Sheet email dispatch failed, falling back to mail client:");
       toast.dismiss(toastId);
     }
 
@@ -268,20 +259,6 @@ export const JobSheetPrintable = ({ job, shop: profile }) => {
   const createDateStr = job.created_at
     ? new Date(job.created_at).toLocaleString()
     : new Date().toLocaleString();
-
-  // Terms and Conditions Section
-  const renderTermsAndConditions = () => {
-    if (!shop?.terms_conditions) return null;
-
-    return (
-      <div className="mt-4 pt-2 border-t border-dashed border-gray-300">
-        <div className="text-xs font-bold uppercase mb-1">TERMS AND CONDITIONS</div>
-        <div className="text-[9px] leading-tight whitespace-pre-wrap">
-          {shop.terms_conditions}
-        </div>
-      </div>
-    );
-  };
 
   return (
     <div className="bg-white text-black font-sans print:p-0">

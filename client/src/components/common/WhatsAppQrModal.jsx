@@ -36,8 +36,8 @@ export const WhatsAppQrModal = ({ isOpen, onClose, onConnected }) => {
           notifiedRef.current = false;
         }
       }
-    } catch (err) {
-      console.error('Failed to fetch WhatsApp status:', err);
+    } catch {
+      console.error("Failed to fetch WhatsApp status:");
     } finally {
       inFlightRef.current = false;
       if (activeRef.current) setLoading(false);
@@ -67,7 +67,7 @@ export const WhatsAppQrModal = ({ isOpen, onClose, onConnected }) => {
       });
       toast.success('Regenerating QR code...');
       await fetchStatus({ force: true });
-    } catch (err) {
+    } catch {
       toast.error('Failed to regenerate QR code');
     } finally {
       setIsRefreshing(false);
@@ -89,7 +89,7 @@ export const WhatsAppQrModal = ({ isOpen, onClose, onConnected }) => {
       });
       toast.success('WhatsApp session disconnected');
       await fetchStatus({ force: true });
-    } catch (err) {
+    } catch {
       toast.error('Failed to disconnect');
     }
   };

@@ -1,8 +1,10 @@
-export const errorHandler = (err, req, res, next) => {
-  console.error(`❌ [API Error] ${req.method} ${req.url}:`, err);
+import { safeErrorDetails } from '../utils/operationalLog.js';
 
+export const errorHandler = (err, req, res, next) => {
   const status = err.statusCode || err.status || 500;
   const code = err.code || 'INTERNAL_SERVER_ERROR';
+  // Log the route pattern only. Raw URLs can include customer links and tokens.
+  console.error('[API Error]', req.method, req.route?.path || 'unmatched', status, safeErrorDetails(err));
   const message = err.isOperational ? err.message : (status === 500 ? 'An unexpected server error occurred. Please try again later.' : err.message);
 
   res.status(status).json({

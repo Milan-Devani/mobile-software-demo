@@ -31,8 +31,6 @@ export const QualityChecklist = ({ tests = [], onSave, readOnly = false, isSavin
   };
 
   const passCount = checklist.filter((t) => t.result === 'PASS').length;
-  const failCount = checklist.filter((t) => t.result === 'FAIL').length;
-  const notTestedCount = checklist.filter((t) => t.result === 'NOT_TESTED').length;
   const passPercentage = checklist.length > 0 ? Math.round((passCount / checklist.length) * 100) : 0;
 
   return (

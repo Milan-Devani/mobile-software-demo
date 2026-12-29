@@ -160,78 +160,7 @@ const BarcodeSvg = ({
 const ShopLogo = ({
   logoUrl,
   shopName = DEMO_SHOP.name,
-  tagline = DEMO_SHOP.tagline,
-  isPage2 = false,
 }) => {
-  if (isPage2) {
-    return (
-      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-        {logoUrl ? (
-          <div
-            style={{
-              width: "150px",
-              maxWidth: "150px",
-              height: "48px",
-              borderRadius: "4px",
-              // border: "1px solid #cbd5e1",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              overflow: "hidden",
-              background: "#fff",
-              padding: "3px 5px",
-              flexShrink: 0,
-              boxSizing: "border-box",
-            }}
-          >
-            <img
-              src={logoUrl}
-              alt={shopName}
-              style={{
-                width: "100%",
-                maxWidth: "150px",
-                maxHeight: "100%",
-                objectFit: "contain",
-                display: "block",
-              }}
-            />
-          </div>
-        ) : (
-          <>
-            <svg
-              width="26"
-              height="26"
-              viewBox="0 0 32 32"
-              fill="none"
-              style={{ flexShrink: 0 }}
-            >
-              <rect
-                x="3"
-                y="3"
-                width="26"
-                height="26"
-                rx="6"
-                stroke="#000"
-                strokeWidth="2.5"
-              />
-              <path
-                d="M11 8H21V24H11Z"
-                stroke="#000"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <circle cx="16" cy="7" r="1.5" fill="#000" />
-            </svg>
-            <span style={{ fontSize: "20px", fontWeight: 900, lineHeight: 1 }}>
-              {shopName.toLowerCase()}
-            </span>
-          </>
-        )}
-      </div>
-    );
-  }
-
   return (
     <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
       {logoUrl ? (
@@ -291,29 +220,6 @@ const ShopLogo = ({
           <circle cx="16" cy="7" r="1.5" fill="#000" />
         </svg>
       )}
-      {/* <div>
-        <div
-          style={{
-            fontSize: "22px",
-            fontWeight: 900,
-            lineHeight: 1,
-            letterSpacing: "-0.5px",
-          }}
-        >
-          {shopName.toLowerCase()}
-        </div>
-        <div
-          style={{
-            fontSize: "11px",
-            fontWeight: 700,
-            textTransform: "uppercase",
-            letterSpacing: "1px",
-            color: "#1e293b",
-          }}
-        >
-          {tagline}
-        </div>
-      </div> */}
     </div>
   );
 };
@@ -337,7 +243,6 @@ const SignatureStroke = () => (
 export const InvoicePrintable = ({ invoice, job, shop: profile }) => {
   const shop = getShopDetails(profile);
   const [copied, setCopied] = useState(false);
-  const [viewMode, setViewMode] = useState("page1"); // Page 2 disabled — only Page 1 is printed
   const printAreaRef = useRef(null);
 
   // Shop Details (matching defaults in pdfService.js)
@@ -348,7 +253,6 @@ export const InvoicePrintable = ({ invoice, job, shop: profile }) => {
   const shopPostal = shop.postal_code || "";
   const shopPhone = shop.phone;
   const shopEmail = shop.email;
-  const shopTagline = shop.tagline;
   const currencySymbol = shop?.currency_symbol || "₹";
 
   // Customer & Device data
@@ -470,11 +374,8 @@ export const InvoicePrintable = ({ invoice, job, shop: profile }) => {
       throw new Error(
         `Server returned ${response?.status || "no response"} (${contentType || "unknown type"})`,
       );
-    } catch (netErr) {
-      console.warn(
-        "Backend vector PDF unavailable, falling back to browser print:",
-        netErr.message,
-      );
+    } catch {
+      console.warn("Backend vector PDF unavailable, falling back to browser print:");
       toast.dismiss(toastId);
       toast(
         "Server PDF unavailable — opening browser Print / Save as PDF instead.",
@@ -546,7 +447,7 @@ export const InvoicePrintable = ({ invoice, job, shop: profile }) => {
   const signatureDateStr = formatSignatureDate(
     invoice?.issued_at || job.updated_at || job.created_at,
   );
-  const technicianName = job.technician?.full_name || "Jaimini Patel";
+  const technicianName = job.technician?.full_name;
 
   const isWarrantyClaim = Boolean(
     job.is_warranty_claim ||
@@ -670,7 +571,7 @@ export const InvoicePrintable = ({ invoice, job, shop: profile }) => {
         }
         throw new Error(data?.message || "Failed to dispatch via WhatsApp");
       } catch (err) {
-        console.warn("Background WhatsApp send failed:", err.message);
+        console.warn("Background WhatsApp send failed:");
         toast.error(
           `Auto-send issue: ${err.message}. Opening WhatsApp Web...`,
           { id: toastId },
@@ -749,8 +650,8 @@ export const InvoicePrintable = ({ invoice, job, shop: profile }) => {
           toast.success(`Sent to alternate WhatsApp!`, { id: toastId });
           return;
         }
-      } catch (err) {
-        console.warn("Alternate WhatsApp background send failed:", err);
+      } catch {
+        console.warn("Alternate WhatsApp background send failed:");
       } finally {
         setIsSendingWa(false);
       }
@@ -861,9 +762,6 @@ export const InvoicePrintable = ({ invoice, job, shop: profile }) => {
             padding: 0 !important;
             width: 210mm !important;
             max-width: 210mm !important;
-          }
-          .page-break {
-            display: none !important;
           }
           /* GUARANTEED PADDING ON ALL 4 SIDES (Top/Bottom: 6mm, Left/Right: 8mm) */
           .service-record-page {
@@ -1054,16 +952,10 @@ export const InvoicePrintable = ({ invoice, job, shop: profile }) => {
           </div>
         </div>
 
-        {/* View Toggle Bar */}
         <div className="mt-3 pt-3 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
           <div className="flex items-center gap-2">
             <span className="font-semibold text-slate-700">Display View:</span>
-            <button
-              onClick={() => setViewMode("page1")}
-              className={`px-2.5 py-1 rounded transition-colors ${viewMode === "page1" ? "bg-black text-white font-bold" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}
-            >
-              Page 1
-            </button>
+            <span className="px-2.5 py-1 rounded bg-black text-white font-bold">Page 1</span>
           </div>
           <span className="hidden sm:inline font-mono text-[11px] text-slate-500">
             A4 Standard • 100% Print-Ready
@@ -1081,7 +973,6 @@ export const InvoicePrintable = ({ invoice, job, shop: profile }) => {
         {/* ============================================================ */}
         {/* PAGE 1: SERVICE RECORD & TAX INVOICE                         */}
         {/* ============================================================ */}
-        {(viewMode === "both" || viewMode === "page1") && (
           <div
             className="service-record-page bg-white shadow-md border border-slate-300 print:shadow-none print:border-none"
             style={{
@@ -1103,7 +994,6 @@ export const InvoicePrintable = ({ invoice, job, shop: profile }) => {
                 <ShopLogo
                   logoUrl={getShopLogo(shop)}
                   shopName={shopName}
-                  tagline={shopTagline}
                 />
                 <div style={{ textAlign: "right" }}>
                   <div
@@ -1116,7 +1006,7 @@ export const InvoicePrintable = ({ invoice, job, shop: profile }) => {
                     Service Record
                   </div>
                   <div style={{ fontSize: "11.5px", color: "#475569" }}>
-                    Tax Invoice & Device Inspection Reportsssds
+                    Tax Invoice & Device Inspection Report
                   </div>
                 </div>
               </div>
@@ -2208,7 +2098,7 @@ export const InvoicePrintable = ({ invoice, job, shop: profile }) => {
                   <div style={{ fontWeight: 700, fontSize: "12.5px" }}>
                     Authorized Signatory
                   </div>
-                  <div style={{ fontSize: "11px" }}>({technicianName})</div>
+                  {technicianName && <div style={{ fontSize: "11px" }}>({technicianName})</div>}
                 </div>
               </div>
               <div className="sig-box" style={{ textAlign: "right" }}>
@@ -2233,268 +2123,6 @@ export const InvoicePrintable = ({ invoice, job, shop: profile }) => {
               </div>
             </div>
           </div>
-        )}
-
-        {/* Page Break for Print — disabled with Page 2 */}
-        {/* <div className="page-break" /> */}
-
-        {/* ============================================================ */}
-        {/* PAGE 2: COMPLETE TERMS AND CONDITIONS CONTINUATION           */}
-        {/* DISABLED: only Page 1 is printed (set to true to restore)     */}
-        {/* ============================================================ */}
-        {false && (viewMode === "both" || viewMode === "page2") && (
-          <div
-            className="service-record-page bg-white shadow-md border border-slate-300 print:shadow-none print:border-none"
-            style={{
-              backgroundColor: "#ffffff",
-              color: "#000000",
-              colorScheme: "light",
-            }}
-          >
-            <div>
-              {/* Page 2 Header */}
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  paddingBottom: "3px",
-                  borderBottom: "1px solid #000",
-                }}
-              >
-                <ShopLogo
-                  logoUrl={getShopLogo(shop)}
-                  shopName={shopName}
-                  isPage2={true}
-                />
-                <div style={{ textAlign: "right" }}>
-                  <div style={{ fontSize: "19px", fontWeight: 900 }}>
-                    Service Record
-                  </div>
-                  <div
-                    style={{
-                      fontSize: "11.5px",
-                      fontFamily: "monospace",
-                      fontWeight: 700,
-                    }}
-                  >
-                    Ref: {job.job_number} • Page 2 of 2
-                  </div>
-                </div>
-              </div>
-
-              {/* Support Banner */}
-              <div
-                style={{
-                  padding: "2px 0",
-                  fontSize: "10.5px",
-                  fontStyle: "italic",
-                  borderBottom: "1px solid #000",
-                  marginBottom: "4px",
-                }}
-              >
-                Need Help? Contact {shopName} at <b>{shopPhone}</b> or
-                visit {shopAddress} for all support on your smartphones &
-                tablets.
-              </div>
-
-              {/* Complete 17 Terms */}
-              <div
-                style={{
-                  fontSize: "10px",
-                  lineHeight: 1.25,
-                  textAlign: "justify",
-                }}
-              >
-                <div style={{ fontWeight: 700, marginBottom: "2px" }}>
-                  All device intake, diagnostic, and repair services conducted
-                  by {shopName} are subject to the following standard
-                  service terms and conditions:
-                </div>
-                <ul style={{ margin: 0, paddingLeft: "14px" }}>
-                  <li style={{ marginBottom: "2px" }}>
-                    In case of any Tempering/Unauthorised Modification found
-                    While doing micro inspection at our centre then {shopName}
-                    will not be able to provide any service on this unit. device
-                    will be return back to customer un-repaired in the damaged
-                    condition itself, {shopName} will not be responsible for
-                    returning the product in the same condition as received from
-                    the customer, Deterioration to normal functioning, including
-                    a total shutdown of the device can happen in such scenarios,
-                    also {shopName} may not be able to provide any service on this
-                    unit in future.
-                  </li>
-                  <li style={{ marginBottom: "2px" }}>
-                    While submitting device (warranty/non-warranty) if there is
-                    any damage are present Then there may be a chance while
-                    opening/servicing your device by {shopName} that
-                    damage may be increased or any other hardware issue May
-                    appeared, for that {shopName} is not responsible.
-                  </li>
-                  <li style={{ marginBottom: "2px" }}>
-                    While submitting device Remove any SIM card, case, screen
-                    protector or accessories from your device. As a part of
-                    repair {shopName} may have to remove and discard such
-                    accessories, in such cases {shopName} is not responsible for
-                    any damage or loss of SIM card, case, screen protector or
-                    accessories.
-                  </li>
-                  <li style={{ marginBottom: "2px" }}>
-                    The charges for labour as well as spares used for
-                    non-warranty repair shall be as per the applicable price
-                    lists approved and recommended by {shopName}.
-                  </li>
-                  <li style={{ marginBottom: "2px" }}>
-                    The Estimate price given at the time of acceptance of the
-                    Product to repairs are Provisional and may vary at the time
-                    of detailed inspection. Should the final expected charges be
-                    more than the initial estimate, {shopName} will proceed only
-                    after taking the approval of the Customer.
-                  </li>
-                  <li style={{ marginBottom: "2px" }}>
-                    In the event the final estimate/Re-Quote from {shopName}
-                    Repair Centre is not approved by the customer within 2 days,
-                    the device will be return back to customer "as is condition
-                    (partly repaired/un-repaired)" in the damaged condition
-                    itself, {shopName} will not be responsible for returning the
-                    product in the same condition as received from the customer,
-                    Deterioration to normal functioning, including a total
-                    shutdown of the device can happen in such scenarios.
-                  </li>
-                  <li style={{ marginBottom: "2px" }}>
-                    {shopName} shall make all efforts to ensure that the product
-                    is repaired within 7 working days from the receipt of faulty
-                    product. At times however, due to non-availability/shortage
-                    of critical spare parts or complicated fault, the repair
-                    turnaround time may take longer than the indicated while
-                    accepting the machine for repair. {shopName} will not be
-                    responsible for any loss/losses whatsoever in the event of
-                    the delay in repair for such aforementioned reasons.
-                  </li>
-                  <li style={{ marginBottom: "2px" }}>
-                    For Same day Display/Battery repair for smartphones, the
-                    Turn Around Time may be depending upon the scenario and
-                    intensity of the issue and stock availability.
-                  </li>
-                  <li style={{ marginBottom: "2px" }}>
-                    {shopName} is not liable for any delays, non-performance,
-                    failure or non-delivery of the product due to contingencies
-                    arising from any force measure, act of God, storm,
-                    earthquake, accident, strikes, lockout, industrial dispute,
-                    labour trouble, transportation embargo, imminence or the
-                    existence of any state emergency, war, civil commotion
-                    right, approval or imposition of sanctions or any measure
-                    taken by government which renders it impossible or
-                    impractical for {shopName} to perform supply, service or
-                    deliver the Product to the Customer.
-                  </li>
-                  <li style={{ marginBottom: "2px" }}>
-                    The customer shall take the delivery of the Product within
-                    30 (Thirty) days of intimation (either by Phone call or
-                    through Email or Text Message/WhatsApp Message) from
-                    {shopName}. In the event the delivery is not taken by the
-                    customer, {shopName} reserves the right to Auction the Product
-                    to recover the repair/ storage charges.
-                  </li>
-                  <li style={{ marginBottom: "2px" }}>
-                    Following warranty service your device or a replacement
-                    product will be returned to you as configured when
-                    originally purchased, subject to applicable updates. Third
-                    party applications installed may not be compatible or work
-                    as a result of the software update. You will be responsible
-                    for reinstalling all other software programs, data and
-                    information. Recovery and reinstallation of other software
-                    programs, data and information are not covered under
-                    warranty.
-                  </li>
-                  <li style={{ marginBottom: "2px" }}>
-                    The Customer must produce the Original Service or Digital
-                    Service Report at the time of taking the delivery. {shopName}
-                    reserves the right to refuse delivery upon non-production of
-                    the original service report, if you fail to provide,
-                    {shopName} reserves the right to retain the product till it is
-                    provided. {shopName} may at its sole discretion consider
-                    alternative modes to verify the authenticity of the customer
-                    and choose to deliver the product only after verifying the
-                    credentials of the customer.
-                  </li>
-                  <li style={{ marginBottom: "2px" }}>
-                    {shopName} acts as an independent multi-brand
-                    hardware & software service center, where decision making
-                    authorities on repair / replacement / warranty deliverables
-                    is governed by {shopName} Service Policies.
-                  </li>
-                  <li style={{ marginBottom: "2px" }}>
-                    For any payments refund if repair/service got cancelled for
-                    any reason, amount will be transferred only through Bank
-                    Transfer or UPI to customer account in 4-5 bank working days
-                    (after customer provided their bank details).
-                  </li>
-                  <li style={{ marginBottom: "2px" }}>
-                    Vintage / Obsolete Products: Products where parts have been
-                    discontinued by manufacturers are repaired strictly subject
-                    to compatible component availability. {shopName} does not
-                    guarantee OEM part availability for discontinued lines.
-                  </li>
-                  <li style={{ marginBottom: "2px" }}>
-                    This equipment is accepted subject to repair terms and
-                    conditions mentioned above and/or on website, printed
-                    overleaf or attached in e-mail along with digital service
-                    report and digital delivery report sent on customer email ID
-                    or WhatsApp.
-                  </li>
-                  <li style={{ marginBottom: "2px" }}>
-                    By accepting the Service report / Final Invoice, it is
-                    deemed that the Customer agrees to all the terms and
-                    conditions mentioned in the Service Report.
-                  </li>
-                </ul>
-              </div>
-            </div>
-
-            {/* Signatures on Page 2 */}
-            <div className="sig-row">
-              <div className="sig-box">
-                <div
-                  style={{
-                    fontFamily: "monospace",
-                    fontSize: "11px",
-                    fontWeight: 700,
-                  }}
-                >
-                  {signatureDateStr}
-                </div>
-                <SignatureStroke />
-                <div style={{ borderTop: "1px solid #000", paddingTop: "1px" }}>
-                  <div style={{ fontWeight: 700, fontSize: "12.5px" }}>
-                    Authorized Signatory
-                  </div>
-                  <div style={{ fontSize: "11px" }}>({technicianName})</div>
-                </div>
-              </div>
-              <div className="sig-box" style={{ textAlign: "right" }}>
-                <div
-                  style={{
-                    fontFamily: "monospace",
-                    fontSize: "11px",
-                    fontWeight: 700,
-                  }}
-                >
-                  {signatureDateStr}
-                </div>
-                <div style={{ height: "20px" }}></div>
-                <div style={{ borderTop: "1px solid #000", paddingTop: "1px" }}>
-                  <div style={{ fontWeight: 700, fontSize: "12.5px" }}>
-                    Customer's Signature
-                  </div>
-                  <div style={{ fontSize: "11px" }}>
-                    ({cust.full_name || "Walk-in Customer"})
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* WhatsApp QR Scan Modal */}

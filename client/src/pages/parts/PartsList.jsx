@@ -111,8 +111,6 @@ export const PartsList = () => {
   const [categoryItemsPage, setCategoryItemsPage] = useState(1);
   const [categoryItemsPageSize, setCategoryItemsPageSize] = useState(10);
   const [categoryItemsTotal, setCategoryItemsTotal] = useState(0);
-  const [categoryPage, setCategoryPage] = useState(1);
-  const [categoryPageSize, setCategoryPageSize] = useState(10);
   const [selectedCategoryItemIds, setSelectedCategoryItemIds] = useState(
     new Set(),
   );
@@ -1012,10 +1010,7 @@ export const PartsList = () => {
                 type="text"
                 placeholder="Search category name..."
                 value={categorySearch}
-                onChange={(e) => {
-                  setCategorySearch(e.target.value);
-                  setCategoryPage(1);
-                }}
+                onChange={(e) => setCategorySearch(e.target.value)}
                 className="w-full pl-8 pr-8 py-1.5 text-xs spatial-input rounded-xl"
               />
               {categorySearch && (

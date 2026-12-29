@@ -6,6 +6,7 @@ let calls = 0;
 let shop = {};
 let emailPayload;
 let acceptEmail = false;
+let providerFailure = 'Provider unavailable';
 mock.module('../src/config/env.js', { namedExports: { env } });
 mock.module('../src/db/db.js', { namedExports: { db: { settings: { get: async () => null }, shops: { getProfile: async () => shop } } } });
 mock.module('axios', { defaultExport: {
@@ -13,11 +14,11 @@ mock.module('axios', { defaultExport: {
     calls++;
     emailPayload = payload;
     if (acceptEmail) return { data: { messageId: 'accepted' } };
-    throw new Error('Provider unavailable');
+    throw new Error(providerFailure);
   },
   get: async () => { calls++; return { data: { return: false, message: 'Rejected' } }; },
 } });
-mock.module('nodemailer', { defaultExport: { createTransport: () => ({ sendMail: async () => { throw new Error('Provider unavailable'); } }) } });
+mock.module('nodemailer', { defaultExport: { createTransport: () => ({ sendMail: async () => { throw new Error(providerFailure); } }) } });
 const { sendFast2SmsWhatsApp } = await import('../src/services/fast2smsService.js');
 const { sendBrevoEmail } = await import('../src/services/brevoEmailService.js');
 
@@ -66,4 +67,25 @@ test('a missing sender and support email stops before contacting any provider', 
   const previousCalls = calls;
   await assert.rejects(sendBrevoEmail({ toEmail: 'customer@example.test', subject: 'Missing sender' }), { code: 'EMAIL_SENDER_REQUIRED' });
   assert.equal(calls, previousCalls);
+});
+
+test('Brevo API and SMTP failures retain delivery errors without exposing provider payloads in console output', async t => {
+  const secret = 'private-customer@example.test 9999999999 token-secret https://provider.test/?key=secret';
+  const logged = [];
+  t.mock.method(console, 'warn', (...args) => logged.push(args));
+  t.mock.method(console, 'error', (...args) => logged.push(args));
+  providerFailure = secret;
+  acceptEmail = false;
+  env.BREVO_API_KEY = 'xkeysib-fixture';
+  env.EMAIL_FROM = 'verified@example.test';
+  env.EMAIL_USER = 'smtp-fixture';
+  env.EMAIL_PASSWORD = 'fixture-password';
+  t.after(() => { providerFailure = 'Provider unavailable'; });
+  await assert.rejects(sendBrevoEmail({ toEmail: 'private-customer@example.test', subject: 'Fixture' }), /Failed to send email via Brevo SMTP/);
+  assert.ok(logged.length > 0);
+  const output = JSON.stringify(logged);
+  for (const value of [secret, 'private-customer@example.test', '9999999999', 'token-secret', 'key=secret']) {
+    assert.equal(output.includes(value), false);
+  }
+  assert.match(output, /Brevo|SMTP/);
 });

@@ -1,3 +1,4 @@
+import { safeErrorDetails } from '../utils/operationalLog.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -67,7 +68,7 @@ async function fetchUrlBuffer(url, timeoutMs = 8000) {
       mimeType: res.headers['content-type'] || getMimeType(url),
     };
   } catch (err) {
-    console.warn(`⚠️ Could not fetch asset from URL "${url}": ${err.message}`);
+    console.warn("[Backup] Could not fetch asset", safeErrorDetails(err));
     return null;
   }
 }
@@ -104,7 +105,7 @@ export async function collectAllAssets() {
         });
       }
     } catch (err) {
-      console.warn('⚠️ Error scanning local uploads directory for backup:', err.message);
+      console.warn("⚠️ Error scanning local uploads directory for backup:", safeErrorDetails(err));
     }
   }
 
@@ -174,7 +175,7 @@ export async function collectAllAssets() {
       }
     }
   } catch (err) {
-    console.warn('⚠️ Error collecting shop logo assets:', err.message);
+    console.warn("⚠️ Error collecting shop logo assets:", safeErrorDetails(err));
   }
 
   // 3. Collect from Attachments table
@@ -215,7 +216,7 @@ export async function collectAllAssets() {
       }
     }
   } catch (err) {
-    console.warn('⚠️ Error collecting attachment records:', err.message);
+    console.warn("⚠️ Error collecting attachment records:", safeErrorDetails(err));
   }
 
   // 4. Collect from Supabase Storage bucket ('repair-assets')
@@ -246,12 +247,12 @@ export async function collectAllAssets() {
               });
             }
           } catch (itemErr) {
-            console.warn(`⚠️ Failed to download Supabase Storage file "${sf.name}":`, itemErr.message);
+            console.warn("[Backup] Storage asset download failed", safeErrorDetails(itemErr));
           }
         }
       }
     } catch (sbErr) {
-      console.warn('⚠️ Supabase Storage list error:', sbErr.message);
+      console.warn("⚠️ Supabase Storage list error:", safeErrorDetails(sbErr));
     }
   }
 
@@ -263,11 +264,9 @@ export async function collectAllAssets() {
  * Appends assets table and data to raw SQL dump.
  */
 export async function appendStorageAssetsToDump(sqlFilePath) {
-  console.log('🖼️ Collecting logo images, QR codes, and media assets for backup...');
   const assets = await collectAllAssets();
 
   if (assets.length === 0) {
-    console.log('ℹ️ No image or media assets found to archive.');
     return { assetCount: 0, totalBytes: 0 };
   }
 
@@ -275,8 +274,6 @@ export async function appendStorageAssetsToDump(sqlFilePath) {
   for (const a of assets) {
     totalBytes += a.sizeBytes || 0;
   }
-
-  console.log(`📦 Bundling ${assets.length} image & media assets (${(totalBytes / 1024).toFixed(1)} KB) into backup archive...`);
 
   const writeStream = fs.createWriteStream(sqlFilePath, { flags: 'a', encoding: 'utf-8' });
 
@@ -317,7 +314,6 @@ export async function appendStorageAssetsToDump(sqlFilePath) {
     writeStream.on('error', reject);
   });
 
-  console.log(`✅ Successfully embedded ${assets.length} logos and assets into backup SQL.`);
   return { assetCount: assets.length, totalBytes };
 }
 
@@ -327,12 +323,10 @@ export async function appendStorageAssetsToDump(sqlFilePath) {
  * 2. Re-uploads them to Supabase Storage if configured
  */
 export async function restoreStorageAssetsFromDump(sqlFilePath) {
-  console.log('🔄 Checking for embedded logos and media assets in decrypted backup...');
   if (!fs.existsSync(sqlFilePath)) return { restoredCount: 0 };
 
   const content = await fs.promises.readFile(sqlFilePath, 'utf-8');
   if (!content.includes('_app_backup_assets')) {
-    console.log('ℹ️ No embedded assets table found in this backup.');
     return { restoredCount: 0 };
   }
 
@@ -345,9 +339,6 @@ export async function restoreStorageAssetsFromDump(sqlFilePath) {
   while ((match = insertRegex.exec(content)) !== null) {
     const fileName = match[1].replace(/''/g, "'");
     const mimeType = match[2].replace(/''/g, "'");
-    const assetType = match[3].replace(/''/g, "'");
-    const publicUrl = match[4].replace(/''/g, "'");
-    const sizeBytes = parseInt(match[5], 10);
     const base64Data = match[6];
 
     if (!fileName || !base64Data) continue;
@@ -369,17 +360,15 @@ export async function restoreStorageAssetsFromDump(sqlFilePath) {
             env.SUPABASE_STORAGE_BUCKET || 'repair-assets'
           );
         } catch (sbErr) {
-          console.warn(`⚠️ Could not restore asset "${fileName}" to Supabase Storage:`, sbErr.message);
+          console.warn("[Restore] Storage asset upload failed", safeErrorDetails(sbErr));
         }
       }
 
       restoredCount++;
-      console.log(`   ✅ Restored asset: "${fileName}" (${(buffer.length / 1024).toFixed(1)} KB, type: ${assetType})`);
     } catch (itemErr) {
-      console.warn(`⚠️ Failed to restore asset "${fileName}":`, itemErr.message);
+      console.warn("[Restore] Asset restore failed", safeErrorDetails(itemErr));
     }
   }
 
-  console.log(`🎉 Successfully restored ${restoredCount} logo and media asset file(s).`);
   return { restoredCount };
 }

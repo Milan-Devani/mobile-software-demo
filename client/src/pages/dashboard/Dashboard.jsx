@@ -55,7 +55,7 @@ export const Dashboard = () => {
       const res = await dashboardService.getStats(params);
       setData(res);
     } catch (err) {
-      console.error('Failed to load dashboard:', err);
+      console.error("Failed to load dashboard:");
       setFetchError(err.message || 'Failed to load dashboard metrics');
       toast.error('Failed to load dashboard statistics');
     } finally {
@@ -109,9 +109,9 @@ export const Dashboard = () => {
       }
       setJobRows(rows);
       setJobsTotal(total);
-    } catch (err) {
+    } catch {
       if (requestId === jobsRequestIdRef.current) {
-        console.error('Failed to load repair jobs:', err);
+        console.error("Failed to load repair jobs:");
       }
     } finally {
       if (requestId === jobsRequestIdRef.current) setJobsLoading(false);
@@ -166,10 +166,8 @@ export const Dashboard = () => {
 
   const summary = data?.summary || {};
   const pipeline = data?.pipeline || [];
-  const recentJobs = data?.recent_jobs || [];
 
   // Jobs table rows come from GET /jobs (already filtered + paginated on the server)
-  const filteredJobs = jobRows;
   const totalItems = jobsTotal;
   const paginatedJobs = jobRows;
   const isPageAllSelected =

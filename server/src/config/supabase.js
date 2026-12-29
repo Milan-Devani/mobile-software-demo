@@ -1,3 +1,4 @@
+import { safeErrorDetails } from '../utils/operationalLog.js';
 import { createClient } from '@supabase/supabase-js';
 import { env } from './env.js';
 
@@ -51,7 +52,7 @@ export const uploadToSupabaseStorage = async (fileBuffer, fileName, mimeType, bu
       data = retryResult.data;
       error = retryResult.error;
     } catch (bucketErr) {
-      console.warn('⚠️ Bucket auto-creation attempt error:', bucketErr.message);
+      console.warn("⚠️ Bucket auto-creation attempt error:", safeErrorDetails(bucketErr));
     }
   }
 

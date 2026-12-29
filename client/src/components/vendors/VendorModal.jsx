@@ -58,8 +58,8 @@ export const VendorModal = ({
             const list = res?.data?.vendors || res?.vendors || [];
             setVendorPool(list);
           })
-          .catch((err) =>
-            console.error('Failed to load vendors for duplicate detection', err)
+          .catch((_err) =>
+            console.error("Failed to load vendors for duplicate detection")
           );
       }
     }

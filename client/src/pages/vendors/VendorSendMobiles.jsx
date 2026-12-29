@@ -187,8 +187,8 @@ export const VendorSendMobiles = () => {
 
       setDispatchedMobiles(list);
       setTotalDispatched(totalCount);
-    } catch (err) {
-      console.error("Failed to load dispatched mobiles:", err);
+    } catch {
+      console.error("Failed to load dispatched mobiles:");
       toast.error("Failed to load dispatched handsets");
     } finally {
       setTableLoading(false);
@@ -233,8 +233,8 @@ export const VendorSendMobiles = () => {
           const shop = settingsRes.value?.data?.shop || settingsRes.value?.shop;
           if (shop) setShopProfile(shop);
         }
-      } catch (err) {
-        console.error("Failed to init send mobiles:", err);
+      } catch {
+        console.error("Failed to init send mobiles:");
       } finally {
         setLoadingInit(false);
       }
@@ -447,7 +447,7 @@ export const VendorSendMobiles = () => {
       } else {
         toast.error("Chalan details not found");
       }
-    } catch (err) {
+    } catch {
       toast.error("Failed to load chalan details");
     }
   };

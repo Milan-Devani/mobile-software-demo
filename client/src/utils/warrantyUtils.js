@@ -22,7 +22,6 @@ export const getAllWarrantyClaims = (job) => {
   if (!isWarranty) return [];
 
   const claimsMap = new Map();
-  const warrantyDuration = job.warranty_days || 30;
 
   const rawHistory = (Array.isArray(job.warranty_history) && job.warranty_history.length > 0)
     ? job.warranty_history

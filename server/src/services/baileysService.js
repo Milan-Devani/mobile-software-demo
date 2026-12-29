@@ -1,3 +1,4 @@
+import { safeErrorDetails, developmentLog } from '../utils/operationalLog.js';
 import { makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion } from '@whiskeysockets/baileys';
 import pino from 'pino';
 import QRCode from 'qrcode';
@@ -74,7 +75,7 @@ async function _doInitBaileys(forceRestart = false) {
     const currentSock = makeWASocket({
       version,
       auth: state,
-      printQRInTerminal: true,
+      printQRInTerminal: false,
       logger: pino({ level: 'silent' }),
       browser: [shopName, 'Chrome', '1.0.0'],
       syncFullHistory: false,
@@ -89,22 +90,21 @@ async function _doInitBaileys(forceRestart = false) {
         currentStatus = 'SCAN_QR';
         try {
           currentQrDataUrl = await QRCode.toDataURL(qr, { margin: 1, width: 300 });
-          console.log('📱 [Baileys] New QR code ready. Scan via Dashboard or Terminal.');
         } catch (e) {
-          console.error('Error generating QR data URL:', e);
+          console.error("Error generating QR data URL:", safeErrorDetails(e));
         }
       }
 
       if (connection === 'close') {
         const statusCode = lastDisconnect?.error?.output?.statusCode;
-        console.log(`⚠️ [Baileys] Connection closed. Reason code: ${statusCode}`);
+        developmentLog("[Baileys] Connection closed");
 
         currentStatus = 'DISCONNECTED';
         currentQrDataUrl = null;
 
         // If user logged out from their phone, clear stored session credentials
         if (statusCode === DisconnectReason.loggedOut) {
-          console.log('🚪 [Baileys] Session logged out. Clearing auth credentials.');
+          developmentLog("🚪 [Baileys] Session logged out. Clearing auth credentials.");
           connectedUser = null;
           sock = null;
           try {
@@ -113,14 +113,14 @@ async function _doInitBaileys(forceRestart = false) {
               fs.mkdirSync(AUTH_DIR, { recursive: true });
             }
           } catch (err) {
-            console.error('Error clearing auth dir:', err);
+            console.error("Error clearing auth dir:", safeErrorDetails(err));
           }
           return;
         }
 
         // If connection was replaced by another session, do NOT auto-reconnect to avoid loops
         if (statusCode === DisconnectReason.connectionReplaced) {
-          console.log('⚠️ [Baileys] Session replaced by another connection. Pausing auto-reconnect.');
+          developmentLog("⚠️ [Baileys] Session replaced by another connection. Pausing auto-reconnect.");
           return;
         }
 
@@ -130,7 +130,7 @@ async function _doInitBaileys(forceRestart = false) {
           currentStatus = 'CONNECTING';
           const delay = statusCode === DisconnectReason.restartRequired ? 1500 : 3500;
           reconnectTimer = setTimeout(() => {
-            initBaileys(false).catch((e) => console.error('Auto-reconnect error:', e.message));
+            initBaileys(false).catch((e) => console.error("Auto-reconnect error:", safeErrorDetails(e)));
           }, delay);
         }
       } else if (connection === 'open') {
@@ -146,9 +146,7 @@ async function _doInitBaileys(forceRestart = false) {
           name: currentSock?.user?.name || sock?.user?.name || shopName,
         };
 
-        console.log('========================================================');
-        console.log(`✅ [Baileys] WhatsApp Connected Successfully as: +${phone} (${connectedUser.name})`);
-        console.log('========================================================');
+        console.info('[Baileys] WhatsApp connected');
       }
     });
 
@@ -157,7 +155,7 @@ async function _doInitBaileys(forceRestart = false) {
     return { status: currentStatus, qrDataUrl: currentQrDataUrl };
   } catch (err) {
     currentStatus = 'DISCONNECTED';
-    console.error('❌ [Baileys] Initialization failed:', err);
+    console.error("❌ [Baileys] Initialization failed:", safeErrorDetails(err));
     throw err;
   }
 }
@@ -202,14 +200,14 @@ export async function logoutBaileys() {
       try {
         await sock.logout();
       } catch (e) {
-        console.warn('Sock logout notice:', e.message);
+        console.warn("Sock logout notice:", safeErrorDetails(e));
       }
       try {
         sock.end();
       } catch {}
     }
   } catch (err) {
-    console.warn('Warning during Baileys logout:', err.message);
+    console.warn("Warning during Baileys logout:", safeErrorDetails(err));
   } finally {
     sock = null;
     currentStatus = 'DISCONNECTED';
@@ -227,7 +225,7 @@ export async function logoutBaileys() {
         }
       }
     } catch (e) {
-      console.warn('Notice clearing auth dir:', e.message);
+      console.warn("Notice clearing auth dir:", safeErrorDetails(e));
     }
   }
 
@@ -287,7 +285,7 @@ export async function sendBaileysMessage({
       messageId: sentMsg.key?.id,
     };
   } catch (err) {
-    console.error(`❌ [Baileys] Failed to send message to ${jid}:`, err);
+    console.error("[Baileys] Message delivery failed", safeErrorDetails(err));
     throw new Error(err.message || 'Failed to send WhatsApp message via Baileys.');
   }
 }

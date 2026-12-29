@@ -102,8 +102,8 @@ export const VendorTransactionsList = () => {
           : 0;
       setTransactions(list);
       setTotal(totalCount);
-    } catch (err) {
-      console.error('Failed to load transactions:', err);
+    } catch {
+      console.error("Failed to load transactions:");
       toast.error('Failed to load vendor transactions');
     } finally {
       setLoading(false);

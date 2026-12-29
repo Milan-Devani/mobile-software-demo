@@ -1,3 +1,4 @@
+import { safeErrorDetails, developmentLog } from '../utils/operationalLog.js';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -199,7 +200,7 @@ async function restoreViaSupabaseApi(sqlFilePath) {
     throw new Error('Supabase client is not configured. Please set SUPABASE_URL and SUPABASE_SERVICE_KEY in your .env file.');
   }
 
-  console.log('🌐 Port 5432 is blocked on this network. Switching to Supabase REST API restore (HTTPS)...');
+  developmentLog("🌐 Port 5432 is blocked on this network. Switching to Supabase REST API restore (HTTPS)...");
 
   const sqlContent = await fs.promises.readFile(sqlFilePath, 'utf-8');
   const tableMap = parseSqlDumpToTableRows(sqlContent);
@@ -231,7 +232,6 @@ async function restoreViaSupabaseApi(sqlFilePath) {
     const { rows } = tableMap.get(tableName);
     if (rows.length === 0) continue;
 
-    console.log(`  📤 Restoring ${rows.length} rows → ${tableName}...`);
 
     // Upsert in batches of 500 to avoid payload size limits
     const BATCH = 500;
@@ -242,7 +242,7 @@ async function restoreViaSupabaseApi(sqlFilePath) {
         .upsert(batch, { onConflict: 'id', ignoreDuplicates: true });
 
       if (error) {
-        console.warn(`  ⚠️ Batch upsert failed for ${tableName} (${error.message}). Retrying row-by-row with auto-sanitization...`);
+        console.warn("[Restore] Batch upsert failed; retrying individual rows", safeErrorDetails(error));
         // Fallback: row-by-row with automatic JSON & Foreign-Key repair
         for (const row of batch) {
           const sanitizedRow = { ...row };
@@ -288,10 +288,10 @@ async function restoreViaSupabaseApi(sqlFilePath) {
   }
 
   if (errors.length > 0) {
-    console.warn(`⚠️ Restore completed with ${errors.length} non-fatal warning(s). Some rows may have been skipped.`);
+    console.warn("[Restore] Completed with warnings; some rows may have been skipped", safeErrorDetails());
   }
 
-  console.log(`✅ Supabase REST API restore complete: ${totalUpserted} rows inserted across ${orderedTables.length} tables.`);
+  developmentLog("[Restore] Supabase REST restore completed");
   return { method: 'supabase_api', totalUpserted, warnings: errors };
 }
 
@@ -335,7 +335,6 @@ async function executeSqlRestore(targetConnectionUrl, sqlFilePath) {
   });
 
   if (hasPsql && targetConnectionUrl && !targetConnectionUrl.startsWith('http')) {
-    console.log('🐘 Executing database restore via psql CLI...');
     return new Promise((resolve, reject) => {
       const child = spawn('psql', [`--dbname=${targetConnectionUrl}`, '-f', sqlFilePath], {
         stdio: ['ignore', 'pipe', 'pipe'],
@@ -360,11 +359,9 @@ async function executeSqlRestore(targetConnectionUrl, sqlFilePath) {
     : env.DATABASE_URL;
 
   if (pgConnectionUrl && !pgConnectionUrl.startsWith('http')) {
-    console.log('🔌 Checking direct PostgreSQL connectivity (port 5432)...');
     const pgReachable = await isPort5432Reachable(pgConnectionUrl);
 
     if (pgReachable) {
-      console.log('✅ Port 5432 is open. Executing restore via direct PostgreSQL connection...');
       const client = new PgClient({ connectionString: pgConnectionUrl, ssl: { rejectUnauthorized: false } });
       await client.connect();
       try {
@@ -379,7 +376,7 @@ async function executeSqlRestore(targetConnectionUrl, sqlFilePath) {
       }
     }
 
-    console.log('⚠️ Port 5432 is unreachable (blocked by ISP/firewall). Switching to Supabase REST API fallback...');
+    developmentLog("⚠️ Port 5432 is unreachable (blocked by ISP/firewall). Switching to Supabase REST API fallback...");
   }
 
   // 3. Supabase REST API fallback (HTTPS port 443 — always works)
@@ -415,12 +412,12 @@ export async function restoreDatabase({
 
   // 2. Critical Safeguard: Pre-restore backup of the target database before any destructive restore
   if (takePreRestoreBackup) {
-    console.log('🛡️ Safeguard: Creating pre-restore snapshot of target database before restore begins...');
+    developmentLog("🛡️ Safeguard: Creating pre-restore snapshot of target database before restore begins...");
     try {
       await runBackup({ backupType: 'MANUAL', userId });
-      console.log('✅ Pre-restore snapshot verified successfully.');
+      developmentLog("✅ Pre-restore snapshot verified successfully.");
     } catch (err) {
-      console.warn(`⚠️ Pre-restore snapshot notice (${err.message}). Proceeding with restore.`);
+      console.warn("[Restore] Pre-restore snapshot warning; proceeding", safeErrorDetails(err));
     }
   }
 
@@ -436,7 +433,6 @@ export async function restoreDatabase({
     // 3. Obtain backup archive (either from Google Drive or local path)
     let sourceFilePath = localEncryptedFilePath;
     if (driveFileId) {
-      console.log(`📥 Downloading backup archive from Google Drive [${driveFileId}]...`);
       await downloadBackupFromDrive(driveFileId, downloadedTempPath);
       sourceFilePath = downloadedTempPath;
     }
@@ -468,7 +464,6 @@ export async function restoreDatabase({
       if (!effectiveDecryptionKey) {
         throw new Error('This is a legacy encrypted backup (.enc). A decryption key is required to restore it (Owner, Shopkeeper, or Developer key).');
       }
-      console.log(`🔐 Decrypting and verifying legacy encrypted archive integrity...`);
       try {
         await decryptFileToFile(sourceFilePath, decryptedSqlPath, effectiveDecryptionKey);
         sqlDumpPath = decryptedSqlPath;
@@ -479,21 +474,18 @@ export async function restoreDatabase({
           'DECRYPTION_FAILED'
         );
       }
-      console.log(`✅ Decryption and archive integrity verified.`);
     } else {
-      console.log(`📄 Backup archive is unencrypted plaintext SQL (.sql). Decryption bypassed.`);
+      developmentLog("📄 Backup archive is unencrypted plaintext SQL (.sql). Decryption bypassed.");
     }
 
     // 5. Inspect SQL dump
     const inspection = await inspectSqlDump(sqlDumpPath);
-    console.log(`📋 SQL Dump Inspection: ${inspection.tables.length} tables found (${inspection.tables.join(', ')}), ${inspection.insertCount + inspection.copyCount} records.`);
 
     if (inspection.tables.length === 0) {
       throw new Error('Inspection failed: Archive does not contain recognizable SQL table data.');
     }
 
     // 6. Execute restore into target database
-    console.log(`🚀 Restoring database into target connection...`);
     const result = await executeSqlRestore(targetConnectionUrl, sqlDumpPath);
 
     // 6b. Restore embedded logos, QR codes, and media assets to uploads and Supabase Storage
@@ -501,10 +493,10 @@ export async function restoreDatabase({
     try {
       assetRestoreResult = await restoreStorageAssetsFromDump(sqlDumpPath);
     } catch (assetErr) {
-      console.warn('⚠️ Embedded asset restore warning:', assetErr.message);
+      console.warn("⚠️ Embedded asset restore warning:", safeErrorDetails(assetErr));
     }
 
-    console.log(`🎉 Database restoration successfully completed via ${result.method}!`);
+    developmentLog("[Restore] Database restoration completed");
 
     return {
       success: true,

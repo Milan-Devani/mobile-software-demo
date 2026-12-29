@@ -1,3 +1,4 @@
+import { safeErrorDetails } from '../utils/operationalLog.js';
 import { getShopDetails, escapeShopHtml, getShopLogo, getInstagramQrSource } from '../utils/shopProfile.js';
 import { getAllWarrantyClaims } from "../utils/warrantyUtils.js";
 import { renderShopLinksHtml, renderShopBankHtml } from "../utils/shopBranding.js";
@@ -52,7 +53,7 @@ export async function imageSourceToDataUrl(source) {
         const fileBuf = fs.readFileSync(fullLocalPath);
         return `data:${mime};base64,${fileBuf.toString("base64")}`;
       } catch (err) {
-        console.warn("⚠️ Error reading local upload image:", err.message);
+        console.warn("⚠️ Error reading local upload image:", safeErrorDetails(err));
       }
     }
   }
@@ -68,11 +69,7 @@ export async function imageSourceToDataUrl(source) {
       const b64 = Buffer.from(response.data).toString("base64");
       return `data:${mime};base64,${b64}`;
     } catch (netErr) {
-      console.warn(
-        "⚠️ Error converting image URL to base64 for PDF:",
-        trimmed,
-        netErr.message,
-      );
+      console.warn("[PDF] Could not load image", safeErrorDetails(netErr));
     }
   }
 
@@ -1346,10 +1343,7 @@ ${
     try {
       return await convertHtmlToPdfWithBrowser(browserBinary, htmlContent);
     } catch (browserErr) {
-      console.warn(
-        "⚠️ Headless Chromium Invoice PDF print warning:",
-        browserErr.message,
-      );
+      console.warn("⚠️ Headless Chromium Invoice PDF print warning:", safeErrorDetails(browserErr));
     }
   }
 
@@ -1484,7 +1478,7 @@ export async function generateSaleInvoicePdfBuffer({ sale, shop }) {
           color: { dark: "#000000", light: "#ffffff" },
         });
       } catch (err) {
-        console.warn("⚠️ Instagram QR generation warning:", err.message);
+        console.warn("⚠️ Instagram QR generation warning:", safeErrorDetails(err));
       }
     }
   }
@@ -1892,10 +1886,7 @@ export async function generateSaleInvoicePdfBuffer({ sale, shop }) {
     try {
       return await convertHtmlToPdfWithBrowser(browserBinary, htmlContent);
     } catch (browserErr) {
-      console.warn(
-        "⚠️ Headless Chromium Sale Invoice PDF print warning:",
-        browserErr.message,
-      );
+      console.warn("⚠️ Headless Chromium Sale Invoice PDF print warning:", safeErrorDetails(browserErr));
     }
   }
 
@@ -2371,10 +2362,7 @@ export async function generateJobSheetPdfBuffer({
     try {
       return await convertHtmlToPdfWithBrowser(browserBinary, htmlContent);
     } catch (browserErr) {
-      console.warn(
-        "⚠️ Headless Chromium Job Sheet PDF print warning:",
-        browserErr.message,
-      );
+      console.warn("⚠️ Headless Chromium Job Sheet PDF print warning:", safeErrorDetails(browserErr));
     }
   }
 

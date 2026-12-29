@@ -1,3 +1,4 @@
+import { safeErrorDetails } from '../utils/operationalLog.js';
 import puppeteer from 'puppeteer-core';
 
 // On a small Render instance, launching multiple copies of Chromium can use
@@ -67,13 +68,14 @@ export function convertHtmlToPdfWithBrowser(executablePath, html) {
           }));
           if (!bytes.subarray(0, 5).equals(Buffer.from('%PDF-')) ||
               !bytes.subarray(-64).includes('%%EOF')) throw new Error('Incomplete PDF');
-          console.info(`[PDF] Printed ${bytes.length} bytes in ${Date.now() - start}ms`);
           return bytes;
         } finally {
           await context.close();
         }
       } catch (error) {
-        console.warn(`[PDF] Attempt ${attempt} failed during ${stage} after ${Date.now() - start}ms: ${error.name} ${error.code || ''}`);
+        console.warn('[PDF] Render attempt failed', {
+          attempt, stage, durationMs: Date.now() - start, ...safeErrorDetails(error),
+        });
         await closeBrowser();
         if (attempt === 2) throw error;
       } finally {

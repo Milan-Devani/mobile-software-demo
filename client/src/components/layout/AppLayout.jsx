@@ -14,7 +14,7 @@ export const AppLayout = () => {
       return false;
     }
   });
-  const { spatialStyle, isDark } = useTheme();
+  const { isDark } = useTheme();
   const location = useLocation();
 
   const toggleSidebarCollapsed = () => {

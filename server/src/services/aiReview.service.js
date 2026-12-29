@@ -6,21 +6,11 @@ import { DEMO_SHOP, getShopDetails } from '../utils/shopProfile.js';
  * Safe AI Provider Logger
  * Logs provider telemetry without leaking API keys, auth headers, or customer PII.
  */
-const logAiAttempt = ({ provider, model, success, durationMs, failureCategory, errorMessage }) => {
-  const logObj = {
-    timestamp: new Date().toISOString(),
-    provider,
-    model,
-    success,
-    durationMs,
-    ...(failureCategory ? { failureCategory } : {}),
-    ...(errorMessage ? { error: errorMessage.substring(0, 150) } : {}),
-  };
-
-  if (success) {
-    console.log(`🤖 [AI Review] Provider '${provider}' (${model}) succeeded in ${durationMs}ms`);
-  } else {
-    console.warn(`⚠️ [AI Review] Provider '${provider}' (${model}) failed [${failureCategory}]: ${logObj.error || 'Unknown error'}`);
+const logAiAttempt = ({ provider, model, success, durationMs, failureCategory }) => {
+  if (!success) {
+    console.warn(`[AI Review] ${provider} (${model}) failed [${failureCategory}]`);
+  } else if (env.NODE_ENV === 'development') {
+    console.debug(`[AI Review] ${provider} (${model}) succeeded in ${durationMs}ms`);
   }
 };
 
@@ -160,7 +150,6 @@ const callGemini = async ({ prompt, timeout, maxWords = env.AI_REVIEW_MAX_WORDS,
       success: false,
       durationMs,
       failureCategory: category,
-      errorMessage: err.response?.data?.error?.message || err.message,
     });
     throw err;
   }
@@ -219,7 +208,6 @@ const callGroq = async ({
       success: false,
       durationMs,
       failureCategory: category,
-      errorMessage: err.response?.data?.error?.message || err.message,
     });
     throw err;
   }
@@ -281,7 +269,6 @@ const callOpenRouter = async ({
       success: false,
       durationMs,
       failureCategory: category,
-      errorMessage: err.response?.data?.error?.message || err.message,
     });
     throw err;
   }

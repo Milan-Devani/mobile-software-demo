@@ -1,3 +1,4 @@
+import { safeErrorDetails } from '../utils/operationalLog.js';
 import { v4 as uuidv4 } from 'uuid';
 import { getAllWarrantyClaims } from '../utils/warrantyUtils.js';
 import { db } from '../db/db.js';
@@ -174,7 +175,7 @@ export const createJob = async (req, res, next) => {
       customer,
       type: 'JOB_CREATED',
       metadata: { clientUrl: extractClientUrl(req) },
-    }).catch(err => console.error('Notification dispatch error:', err));
+    }).catch(err => console.error("Notification dispatch error:", safeErrorDetails(err)));
 
     res.status(201).json({
       success: true,
@@ -526,7 +527,7 @@ export const saveEstimate = async (req, res, next) => {
         customer,
         type: isFreeWarranty ? 'JOB_REOPENED' : 'ESTIMATE_SENT',
         metadata: { clientUrl: extractClientUrl(req) },
-      }).catch(err => console.error('Estimate notification error:', err));
+      }).catch(err => console.error("Estimate notification error:", safeErrorDetails(err)));
     }
 
     res.json({
@@ -678,7 +679,7 @@ export const publicSubmitApproval = async (req, res, next) => {
         type: isApproved ? 'ESTIMATE_APPROVED' : 'ESTIMATE_REJECTED',
         channels: ['EMAIL', 'WHATSAPP'],
         metadata: { reason, clientUrl: extractClientUrl(req) },
-      }).catch(err => console.error('Estimate decision notification error:', err));
+      }).catch(err => console.error("Estimate decision notification error:", safeErrorDetails(err)));
     }
 
     res.json({
@@ -719,7 +720,7 @@ export const startRepair = async (req, res, next) => {
                 userId: req.user.id,
               });
             } catch (stockErr) {
-              console.warn(`Stock deduction warning for part ${item.part_id}:`, stockErr.message);
+              console.warn("[Jobs] Stock deduction warning", safeErrorDetails(stockErr));
             }
           }
         }
@@ -847,7 +848,7 @@ export const markReadyForPickup = async (req, res, next) => {
       customer,
       type: 'READY_FOR_PICKUP',
       metadata: { clientUrl: extractClientUrl(req) },
-    }).catch(err => console.error('Ready for pickup notification error:', err));
+    }).catch(err => console.error("Ready for pickup notification error:", safeErrorDetails(err)));
 
     res.json({
       success: true,
@@ -921,7 +922,7 @@ export const recordPickup = async (req, res, next) => {
         jobId: id,
         invoiceId: invoice?.id,
         clientUrl: extractClientUrl(req),
-      }).catch((rErr) => console.warn('Review invitation trigger warning:', rErr.message));
+      }).catch((rErr) => console.warn("Review invitation trigger warning:", safeErrorDetails(rErr)));
     }
 
     const updatedJob = await db.jobs.findById(id);
@@ -934,7 +935,7 @@ export const recordPickup = async (req, res, next) => {
       type: isEstimateRejected ? 'DEVICE_RETURNED_UNREPAIRED' : 'INVOICE_GENERATED',
       channels,
       metadata: { isWarrantyHandover: isFreeWarranty, isRejectedReturn: isEstimateRejected, clientUrl: extractClientUrl(req) },
-    }).catch(err => console.error('Invoice delivery notification error:', err));
+    }).catch(err => console.error("Invoice delivery notification error:", safeErrorDetails(err)));
 
     res.json({
       success: true,
@@ -992,10 +993,10 @@ export const cancelJob = async (req, res, next) => {
           type: 'NOT_REPAIRED',
           channels: ['EMAIL', 'WHATSAPP'],
           metadata: { reason, clientUrl: extractClientUrl(req) },
-        }).catch((notifyErr) => console.warn('Not repaired notification warning:', notifyErr.message));
+        }).catch((notifyErr) => console.warn("Not repaired notification warning:", safeErrorDetails(notifyErr)));
       }
     } catch (notifyErr) {
-      console.warn('Not repaired notification lookup failed:', notifyErr.message);
+      console.warn("Not repaired notification lookup failed:", safeErrorDetails(notifyErr));
     }
 
     res.json({
@@ -1189,9 +1190,9 @@ export const reopenJob = async (req, res, next) => {
           customer,
           type: 'JOB_REOPENED',
           metadata: { clientUrl: extractClientUrl(req) },
-        }).catch((notifyErr) => console.warn('Reopen notification ignored:', notifyErr.message));
+        }).catch((notifyErr) => console.warn("Reopen notification ignored:", safeErrorDetails(notifyErr)));
       } catch (notifyErr) {
-        console.warn('Reopen notification error:', notifyErr.message);
+        console.warn("Reopen notification error:", safeErrorDetails(notifyErr));
       }
     }
 
@@ -1398,7 +1399,7 @@ export const saveWarrantyParts = async (req, res, next) => {
             );
           }
         } catch (stockErr) {
-          console.warn('Warranty part stock deduction notice:', stockErr.message);
+          console.warn("Warranty part stock deduction notice:", safeErrorDetails(stockErr));
         }
       }
     }
@@ -1495,7 +1496,7 @@ export const addWarrantyPart = async (req, res, next) => {
           `Warranty Claim #${targetClaimNumber} Free Rework for Job #${job.job_number}`
         );
       } catch (stockErr) {
-        console.warn('Warranty part stock deduction notice:', stockErr.message);
+        console.warn("Warranty part stock deduction notice:", safeErrorDetails(stockErr));
       }
     }
 
@@ -1555,7 +1556,7 @@ export const deleteWarrantyPart = async (req, res, next) => {
           `Restored warranty part for Job #${job.job_number}`
         );
       } catch (stockErr) {
-        console.warn('Warranty part stock restore notice:', stockErr.message);
+        console.warn("Warranty part stock restore notice:", safeErrorDetails(stockErr));
       }
     }
 
@@ -1680,7 +1681,7 @@ export const updateJobStatus = async (req, res, next) => {
           jobId: id,
           invoiceId: inv?.id,
           clientUrl: extractClientUrl(req),
-        }).catch((rErr) => console.warn('Review invitation trigger warning:', rErr.message));
+        }).catch((rErr) => console.warn("Review invitation trigger warning:", safeErrorDetails(rErr)));
       }
     }
 
@@ -1702,9 +1703,9 @@ export const updateJobStatus = async (req, res, next) => {
           customer,
           type: notificationType,
           metadata: { clientUrl: extractClientUrl(req) },
-        }).catch((notifyErr) => console.warn('Status notification error:', notifyErr.message));
+        }).catch((notifyErr) => console.warn("Status notification error:", safeErrorDetails(notifyErr)));
       } catch (err) {
-        console.warn('Customer notification failed:', err.message);
+        console.warn("Customer notification failed:", safeErrorDetails(err));
       }
     }
 
@@ -1982,7 +1983,7 @@ export const sendJobToVendor = async (req, res, next) => {
       });
     } catch (updateErr) {
       // The vendor link is the source of truth - never fail the send for this
-      console.warn('Could not stamp vendor_sent_at on job:', updateErr.message);
+      console.warn("Could not stamp vendor_sent_at on job:", safeErrorDetails(updateErr));
     }
 
     res.status(201).json({

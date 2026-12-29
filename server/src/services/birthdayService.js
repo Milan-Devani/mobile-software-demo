@@ -1,3 +1,4 @@
+import { safeErrorDetails, developmentLog } from '../utils/operationalLog.js';
 import { getShopDetails, getShopLinksText } from '../utils/shopProfile.js';
 /**
  * Birthday Wishes Service
@@ -242,7 +243,7 @@ const fetchCustomersWithDob = async () => {
           console.warn('[Birthday] ⚠️ customers.date_of_birth column missing. Run supabase/migrations/20261120_customer_date_of_birth.sql');
         }
         if (!/date_of_birth/i.test(error.message || '')) {
-          console.warn('[Birthday] ⚠️ Could not load customers:', error.message);
+          console.warn("[Birthday] ⚠️ Could not load customers:", safeErrorDetails(error));
         }
         return [];
       }
@@ -448,7 +449,6 @@ export const runBirthdayWishes = async ({ dryRun = false, ignoreWindow = false, 
       await writeTracker(fresh);
 
       results.push({ customerId: customer.id, name: customer.full_name, outcome });
-      console.log(`[Birthday] 🎂 ${customer.full_name} (${customer.customer_code || customer.id}):`, JSON.stringify(outcome));
     }
 
     return { date: today.dateKey, trigger, birthdaysToday: customers.length, processed: results.length, results };
@@ -461,7 +461,7 @@ export const runBirthdayWishes = async ({ dryRun = false, ignoreWindow = false, 
 export const startBirthdayScheduler = () => {
   if (schedulerStarted) return;
   if (String(process.env.BIRTHDAY_WISHES_ENABLED || '').toLowerCase() === 'false') {
-    console.log('🎂 Birthday wishes scheduler disabled (BIRTHDAY_WISHES_ENABLED=false)');
+    developmentLog("🎂 Birthday wishes scheduler disabled (BIRTHDAY_WISHES_ENABLED=false)");
     return;
   }
   if (env.NODE_ENV === 'test') return;
@@ -469,10 +469,10 @@ export const startBirthdayScheduler = () => {
 
   const tick = () =>
     runBirthdayWishes({ trigger: 'SCHEDULER' }).catch((err) =>
-      console.warn('[Birthday] ⚠️ Scheduled run failed:', err.message)
+      console.warn("[Birthday] ⚠️ Scheduled run failed:", safeErrorDetails(err))
     );
 
   setTimeout(tick, FIRST_TICK_DELAY_MS);
   setInterval(tick, TICK_INTERVAL_MS);
-  console.log(`🎂 Birthday wishes scheduler started (daily, ${SEND_FROM_HOUR}:00–${SEND_UNTIL_HOUR}:00 IST, checks every 10 min)`);
+  developmentLog("[Birthday] Scheduler started");
 };

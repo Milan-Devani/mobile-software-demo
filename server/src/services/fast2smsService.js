@@ -1,3 +1,4 @@
+import { safeErrorDetails } from '../utils/operationalLog.js';
 import axios from 'axios';
 import { env } from '../config/env.js';
 
@@ -141,7 +142,7 @@ export const sendFast2SmsWhatsApp = async ({
 
       throw new Error('Fast2SMS WhatsApp requires FAST2SMS_PHONE_NUMBER_ID or an approved message template.');
     } catch (err) {
-      console.error('❌ Fast2SMS API call error:', err.response?.data || err.message);
+      console.error("[Fast2SMS] API call failed", safeErrorDetails(err));
       throw new Error(err.response?.data?.message || err.message);
     }
   }
@@ -152,9 +153,7 @@ export const sendFast2SmsWhatsApp = async ({
 /**
  * Legacy Fast2SMS SMS Stub (Disabled - kept for backward compatibility so older callers don't throw)
  */
-export const sendFast2SmsSms = async ({ phone } = {}) => {
-  const cleanPhone = cleanIndianPhoneNumber(phone);
-  console.log(`ℹ️ [Fast2SMS] SMS feature is disabled. Message to ${cleanPhone || phone} not dispatched.`);
+export const sendFast2SmsSms = async () => {
   return {
     success: false,
     disabled: true,

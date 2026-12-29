@@ -159,8 +159,8 @@ export const VendorDashboard = () => {
         const shop = settingsRes.value?.data?.shop || settingsRes.value?.shop;
         if (shop) setShopProfile(shop);
       }
-    } catch (err) {
-      console.error("Failed to load vendor management data:", err);
+    } catch {
+      console.error("Failed to load vendor management data:");
       toast.error("Failed to refresh vendor data");
     } finally {
       setLoading(false);

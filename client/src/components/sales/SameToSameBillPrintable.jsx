@@ -130,8 +130,8 @@ export const SameToSameBillPrintable = ({
       },
     })
       .then((dataUrl) => setInstagramQrDataUrl(dataUrl))
-      .catch((err) => {
-        console.error("Failed to generate Instagram QR for invoice:", err);
+      .catch((_err) => {
+        console.error("Failed to generate Instagram QR for invoice:");
         setInstagramQrDataUrl("");
       });
   }, [instagramQrSource]);

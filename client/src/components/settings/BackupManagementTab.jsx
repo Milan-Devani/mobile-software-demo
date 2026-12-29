@@ -329,7 +329,7 @@ export const BackupManagementTab = () => {
         await fetchStatusAndHistory(true);
       } catch (err) {
         toast.dismiss("restore-db");
-        console.error("Restore error:", err);
+        console.error("Restore error:");
         const errMsg =
           err.response?.data?.message ||
           err.message ||
@@ -451,7 +451,7 @@ export const BackupManagementTab = () => {
         await fetchStatusAndHistory(true);
       } catch (err) {
         toast.dismiss("restore-db");
-        console.error("Restore error:", err);
+        console.error("Restore error:");
         Swal.fire({
           title: "❌ Restore Failed",
           text:
@@ -785,7 +785,7 @@ export const BackupManagementTab = () => {
         );
         await fetchStatusAndHistory(true);
       } catch (err) {
-        console.error("Wipe data error:", err);
+        console.error("Wipe data error:");
         toast.error(
           err.response?.data?.message || err.message || "Failed to wipe data.",
         );

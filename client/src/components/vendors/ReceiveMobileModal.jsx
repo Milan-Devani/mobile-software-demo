@@ -161,7 +161,7 @@ export const ReceiveMobileModal = ({
       onSuccess?.(res);
       onClose();
     } catch (err) {
-      console.error('Failed to receive mobile from vendor:', err);
+      console.error("Failed to receive mobile from vendor:");
       toast.error(err.message || 'Failed to record received mobile from vendor');
     } finally {
       setSubmitting(false);

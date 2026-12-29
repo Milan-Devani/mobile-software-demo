@@ -45,8 +45,8 @@ export default function VendorReports() {
     try {
       const res = await vendorService.getVendors({ limit: 1000 });
       setVendors(res?.data?.vendors || res?.vendors || []);
-    } catch (err) {
-      console.error('Failed to load vendors', err);
+    } catch {
+      console.error("Failed to load vendors");
     }
   };
 
@@ -63,8 +63,8 @@ export default function VendorReports() {
 
       const res = await vendorService.getVendorReports(params);
       setReportData(res.data || res);
-    } catch (err) {
-      console.error('Failed to load vendor reports', err);
+    } catch {
+      console.error("Failed to load vendor reports");
     } finally {
       setLoading(false);
     }

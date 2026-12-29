@@ -1,3 +1,4 @@
+import { safeErrorDetails, developmentLog } from '../utils/operationalLog.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -53,7 +54,7 @@ export async function triggerManualBackup(req, res, next) {
 
     // Handle any background unhandled rejection safely
     backupPromise.catch((err) => {
-      console.error('⚠️ Background manual backup execution failed:', err.message);
+      console.error("⚠️ Background manual backup execution failed:", safeErrorDetails(err));
     });
 
     // 4. Return immediate 202 Accepted response
@@ -403,7 +404,7 @@ export async function restoreUploadedBackupEndpoint(req, res, next) {
     uploadedFilePath = req.file.path;
     const targetUrl = req.body?.target_database_url || env.DATABASE_URL || env.SUPABASE_URL;
 
-    console.log(`📥 Initiating restore from uploaded backup file: ${req.file.originalname} (${req.file.size} bytes)`);
+    developmentLog("[Restore] Starting uploaded backup restore");
 
     // Execute safe restore workflow
     const result = await restoreDatabase({
@@ -451,11 +452,11 @@ export async function wipeAllDataEndpoint(req, res, next) {
     // 1. Optional but recommended: Safety pre-wipe backup
     if (shouldBackup) {
       try {
-        console.log('🛡️ Creating safety pre-wipe backup before data wipe...');
+        developmentLog("🛡️ Creating safety pre-wipe backup before data wipe...");
         await runBackup({ backupType: 'MANUAL', userId: req.user?.id || null });
-        console.log('✅ Safety pre-wipe backup completed successfully.');
+        developmentLog("✅ Safety pre-wipe backup completed successfully.");
       } catch (backupErr) {
-        console.warn('⚠️ Safety pre-wipe backup warning (proceeding with wipe):', backupErr.message);
+        console.warn("⚠️ Safety pre-wipe backup warning (proceeding with wipe):", safeErrorDetails(backupErr));
       }
     }
 
@@ -484,7 +485,7 @@ async function deleteBackupArchiveAndRecord(backupLog) {
     try {
       await deleteBackupFile(drive_file_id, 1);
     } catch (err) {
-      console.warn(`⚠️ Could not delete Google Drive 1 file ${drive_file_id}:`, err.message);
+      console.warn("[Backup] Could not delete primary Drive backup", safeErrorDetails(err));
     }
   }
 
@@ -493,7 +494,7 @@ async function deleteBackupArchiveAndRecord(backupLog) {
     try {
       await deleteBackupFile(drive_file_id_2, 2);
     } catch (err) {
-      console.warn(`⚠️ Could not delete Google Drive 2 file ${drive_file_id_2}:`, err.message);
+      console.warn("[Backup] Could not delete secondary Drive backup", safeErrorDetails(err));
     }
   }
 
@@ -505,7 +506,7 @@ async function deleteBackupArchiveAndRecord(backupLog) {
       try {
         fs.unlinkSync(localFilePath);
       } catch (err) {
-        console.warn(`⚠️ Could not delete local backup file ${filename}:`, err.message);
+        console.warn("[Backup] Could not delete local backup", safeErrorDetails(err));
       }
     }
   }
@@ -565,7 +566,7 @@ export async function bulkDeleteBackupsEndpoint(req, res, next) {
           deletedCount++;
         }
       } catch (err) {
-        console.warn(`⚠️ Error deleting backup ${id}:`, err.message);
+        console.warn("[Backup] Deletion failed", safeErrorDetails(err));
       }
     }
 

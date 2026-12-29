@@ -1,3 +1,4 @@
+import { safeErrorDetails } from '../utils/operationalLog.js';
 import { getShopDetails, getShopLinksText } from '../utils/shopProfile.js';
 import crypto from 'crypto';
 import { db } from '../db/db.js';
@@ -135,18 +136,17 @@ export const triggerAutoReviewInvitation = async ({ jobId, invoiceId = null, cli
         invitation_sent_at: new Date().toISOString(),
         error_message: null,
       });
-      console.log(`⭐ [Review Assistant] Sent review invitation to ${cleanPhone} for Job #${job.job_number}`);
       return updated;
     } else {
       const updated = await db.reviewRequests.update(reviewRequest.id, {
         invitation_status: 'FAILED',
         error_message: dispatchError || 'Failed to dispatch messaging',
       });
-      console.warn(`⚠️ [Review Assistant] Failed to send review invitation to ${cleanPhone}:`, dispatchError);
+      console.warn('[Review Assistant] Invitation failed. See the review request for details.');
       return updated;
     }
   } catch (err) {
-    console.error('⚠️ [Review Assistant] triggerAutoReviewInvitation error:', err.message);
+    console.error("[Review Assistant] Invitation error", safeErrorDetails(err));
     return null;
   }
 };
