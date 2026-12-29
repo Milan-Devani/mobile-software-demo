@@ -89,8 +89,10 @@ server/chrome/
 server/backups/*.sql
 server/backups/*.enc
 
-# Keep client and server tests local
-/client/tests/
+# Keep general test fixtures local; include focused regression coverage.
+/client/tests/*
+!/client/tests/settings-roles.spec.js
 /server/tests/*
 !/server/tests/document-notifications.test.js
 !/server/tests/message-provider-errors.test.js
+!/server/tests/auth-roles.test.js
