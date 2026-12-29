@@ -1,6 +1,7 @@
--- Mobotech | Fresh shop with one administrator | 2026-12-22
+-- Mobotech | Fresh shop with one developer account
 -- Run this entire file once in a NEW Supabase project's SQL Editor.
--- Use the configured admin email and the password chosen for this setup.
+-- Use the configured developer email and the password chosen for this setup.
+-- Sign in as this developer to create the owner's admin and employee accounts.
 -- The server needs this project's SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
 -- Login uses public.users. No Supabase Auth account or previous data is imported.
 -- CREATE TABLE intentionally fails on existing app tables. The transaction
@@ -11,12 +12,12 @@ BEGIN;
 -- The fourth value must be a bcrypt hash. Never paste a plaintext password here.
 CREATE TEMP TABLE mobotech_initial_login (
     shop_name TEXT NOT NULL CHECK (btrim(shop_name) <> ''),
-    admin_name TEXT NOT NULL CHECK (btrim(admin_name) <> ''),
+    developer_name TEXT NOT NULL CHECK (btrim(developer_name) <> ''),
     email TEXT NOT NULL CHECK (email ~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$'),
     password_hash TEXT NOT NULL
 ) ON COMMIT DROP;
 
-INSERT INTO pg_temp.mobotech_initial_login (shop_name, admin_name, email, password_hash)
+INSERT INTO pg_temp.mobotech_initial_login (shop_name, developer_name, email, password_hash)
 VALUES ('Demo Shop', 'demo', 'developer@gmail.com',
         '$2b$12$hSxN.E/DGBD1GDq5BOnmBeVpXmAQD0Zc.RqLCXebfGH9Yv49SM0IS');
 
@@ -900,7 +901,7 @@ BEGIN
 END
 $access$;
 
--- These are role definitions. Only the admin role receives an account.
+-- These are role definitions. Only the developer role receives an account.
 INSERT INTO public.roles (id, name, description) VALUES
 ('admin', 'Admin / Shop Owner', 'Full administrative access to shop management, financials, parts, and user accounts'),
 ('developer', 'Developer', 'Full system access for software development, debugging, and maintenance'),
@@ -917,13 +918,13 @@ INSERT INTO public.review_settings (id, shop_id, is_enabled, ai_enabled)
 SELECT 'e0000000-0000-0000-0000-000000000001', id, false, false FROM public.shops;
 
 INSERT INTO public.users (shop_id, role_id, full_name, email, password_hash, is_active)
-SELECT s.id, 'admin', btrim(cfg.admin_name), s.email, cfg.password_hash, true
+SELECT s.id, 'developer', btrim(cfg.developer_name), s.email, cfg.password_hash, true
 FROM public.shops AS s CROSS JOIN pg_temp.mobotech_initial_login AS cfg;
 
 NOTIFY pgrst, 'reload schema';
 COMMIT;
 
 -- Confirm the account without displaying its password or hash.
-SELECT s.name AS shop_name, u.full_name AS admin_name, u.email AS login_email, u.role_id
+SELECT s.name AS shop_name, u.full_name AS developer_name, u.email AS login_email, u.role_id
 FROM public.users AS u JOIN public.shops AS s ON s.id = u.shop_id
-WHERE u.role_id = 'admin' AND u.is_active;
+WHERE u.role_id = 'developer' AND u.is_active;

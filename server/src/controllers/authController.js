@@ -76,19 +76,17 @@ export const listUsers = async (req, res, next) => {
   try {
     const pagination = readPagination(req.query);
     const users = await db.users.list();
+    // Apply visibility to both full and paginated lists.
+    const visible = req.user?.role_id === 'developer' ? users : users.filter((u) => u.role_id !== 'developer');
 
-    // Old behaviour (no ?limit): full list, exactly as before
     if (!pagination) {
       return res.json({
         success: true,
-        data: { users },
+        data: { users: visible },
       });
     }
 
     const { search = '', role = 'ALL' } = req.query;
-    // Developer accounts are only visible to developers (same rule the UI applied)
-    const visible = req.user?.role_id === 'developer' ? users : users.filter((u) => u.role_id !== 'developer');
-
     const counts = visible.reduce((acc, u) => {
       acc[u.role_id] = (acc[u.role_id] || 0) + 1;
       return acc;
@@ -126,6 +124,10 @@ export const createUser = async (req, res, next) => {
 
     if (!cleanEmail || !password || !full_name || !role_id) {
       throw new AppError('Missing required fields: email, password, full_name, role_id', 400, 'VALIDATION_ERROR');
+    }
+
+    if (!['admin', 'developer', 'technician', 'staff'].includes(role_id)) {
+      throw new AppError('Invalid user role.', 400, 'VALIDATION_ERROR');
     }
 
     if (role_id === 'developer' && req.user?.role_id !== 'developer') {

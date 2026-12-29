@@ -1386,7 +1386,7 @@ export const Settings = () => {
                     options={[
                       { value: 'ALL', label: `All Roles (${visibleUsersCount})` },
                       { value: 'admin', label: 'Admins' },
-                      { value: 'developer', label: 'Developers' },
+                      ...(isDeveloper ? [{ value: 'developer', label: 'Developers' }] : []),
                       { value: 'technician', label: 'Technicians' },
                       { value: 'staff', label: 'Front Desk Staff' },
                     ]}
@@ -1915,7 +1915,7 @@ export const Settings = () => {
               options={[
                 { value: 'technician', label: 'Technician (Diagnosis, Parts, Repairs, QC Testing)' },
                 { value: 'staff', label: 'Staff / Reception (Customer Check-in, Job Sheets, Pickup, Payments)' },
-                { value: 'developer', label: 'Developer (Full System Access)' },
+                ...(isDeveloper ? [{ value: 'developer', label: 'Developer (Full System Access)' }] : []),
                 { value: 'admin', label: 'Admin / Shop Owner (Full System Access)' },
               ]}
             />
