@@ -4,6 +4,10 @@ import api from './api';
 let pendingRead;
 
 export const settingsService = {
+  getBranding: async () => {
+    const res = await api.get('/settings/branding');
+    return res?.data?.shop || res?.shop;
+  },
   getSettings: () => {
     const token = localStorage.getItem('token');
     if (pendingRead && pendingRead.token === token) return pendingRead.promise;

@@ -1,3 +1,4 @@
+import { useSelector } from 'react-redux';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -28,6 +29,7 @@ import { SpatialDateFilter } from '../../components/common/SpatialDateFilter';
 import { BulkActionBar } from '../../components/common/BulkActionBar';
 
 export const Dashboard = () => {
+  const currencySymbol = useSelector(state => state.settings.shop?.currency_symbol) || '₹';
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -399,10 +401,10 @@ export const Dashboard = () => {
           </div>
           <div className="mt-3">
             <p className="text-2xl sm:text-3xl font-semibold tracking-tight text-rose-500 dark:text-rose-400 tabular-nums">
-              ₹{Number(summary.pending_payments || 0).toLocaleString()}
+              {currencySymbol}{Number(summary.pending_payments || 0).toLocaleString()}
             </p>
             <div className="flex items-center gap-1.5 mt-1.5 text-[11px] sm:text-xs text-[var(--spatial-text-muted)]">
-              Today's revenue: <strong className="text-[var(--spatial-text-title)] font-semibold tabular-nums">₹{Number(summary.today_revenue || 0).toLocaleString()}</strong>
+              Today's revenue: <strong className="text-[var(--spatial-text-title)] font-semibold tabular-nums">{currencySymbol}{Number(summary.today_revenue || 0).toLocaleString()}</strong>
             </div>
           </div>
         </div>
@@ -417,7 +419,7 @@ export const Dashboard = () => {
           </div>
           <div className="mt-3">
             <p className="text-2xl sm:text-3xl font-semibold tracking-tight text-emerald-600 dark:text-emerald-400 tabular-nums">
-              ₹{Number(summary.total_revenue || 0).toLocaleString()}
+              {currencySymbol}{Number(summary.total_revenue || 0).toLocaleString()}
             </p>
             <div className="flex items-center gap-1.5 mt-1.5 text-[11px] sm:text-xs text-[var(--spatial-text-muted)]">
               Total collected (jobs + sales)
@@ -435,7 +437,7 @@ export const Dashboard = () => {
           </div>
           <div className="mt-3">
             <p className="text-2xl sm:text-3xl font-semibold tracking-tight text-sky-600 dark:text-sky-400 tabular-nums">
-              ₹{Number(summary.repair_balance || 0).toLocaleString()}
+              {currencySymbol}{Number(summary.repair_balance || 0).toLocaleString()}
             </p>
             <div className="flex items-center gap-1.5 mt-1.5 text-[11px] sm:text-xs text-[var(--spatial-text-muted)]">
               Collected from repair jobs
@@ -453,7 +455,7 @@ export const Dashboard = () => {
           </div>
           <div className="mt-3">
             <p className="text-2xl sm:text-3xl font-semibold tracking-tight text-violet-600 dark:text-violet-400 tabular-nums">
-              ₹{Number(summary.sales_balance || 0).toLocaleString()}
+              {currencySymbol}{Number(summary.sales_balance || 0).toLocaleString()}
             </p>
             <div className="flex items-center gap-1.5 mt-1.5 text-[11px] sm:text-xs text-[var(--spatial-text-muted)]">
               Collected from sales invoices
@@ -627,13 +629,13 @@ export const Dashboard = () => {
                           <Badge status={job.status} />
                         </td>
                         <td className="px-5 py-3.5 text-right font-medium text-[var(--spatial-text-title)] whitespace-nowrap tabular-nums">
-                          ₹{Number(job.total_amount || 0).toLocaleString()}
+                          {currencySymbol}{Number(job.total_amount || 0).toLocaleString()}
                         </td>
                         <td className="px-5 py-3.5 text-right font-medium whitespace-nowrap tabular-nums">
                           {job.balance_due > 0 ? (
-                            <span className="text-rose-500 dark:text-rose-400 font-semibold">₹{Number(job.balance_due).toLocaleString()}</span>
+                            <span className="text-rose-500 dark:text-rose-400 font-semibold">{currencySymbol}{Number(job.balance_due).toLocaleString()}</span>
                           ) : (
-                            <span className="text-emerald-600 dark:text-emerald-400">₹0</span>
+                            <span className="text-emerald-600 dark:text-emerald-400">{currencySymbol}0</span>
                           )}
                         </td>
                         <td className="px-5 py-3.5 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>

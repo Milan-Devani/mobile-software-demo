@@ -86,7 +86,7 @@ async function saveIntake({ shop, submissionId, customer, device, condition, acc
     throw new AppError('This submission was started for a different customer. Please start a new repair sheet.', 409, 'INTAKE_CONFLICT');
   }
   const job = await insertOnce('repair_jobs', async () => ({
-    id: jobId, job_number: await generateNextJobNumber(), shop_id: shop.id,
+    id: jobId, job_number: await generateNextJobNumber({ reserve: true }), shop_id: shop.id,
     customer_id: customerId, device_id: deviceId, assigned_technician_id: null,
     created_by_user_id: null, status: 'RECEIVED', priority: 'NORMAL', service_type: 'Pending',
     customer_complaint: complaint,

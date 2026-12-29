@@ -1,10 +1,13 @@
+import { ShopLinks } from '../common/ShopLinks';
+import { ShopBankDetails } from '../common/ShopBankDetails';
+import { getShopDetails, getShopLogo, getShopLinksText, getInstagramQrSource } from '../../utils/shopProfile';
 import React, { useState, useEffect, useRef } from "react";
 import QRCode from "qrcode";
 import { Printer, Share2, Copy, Check } from "lucide-react";
 import toast from "react-hot-toast";
 import { copyTextToClipboard } from '../../utils/clipboard';
 import {
-  formatIndianCurrency,
+  shopCurrencyFormatter,
   numberToIndianWords,
   formatInvoiceDate,
   cleanWarrantyText,
@@ -22,22 +25,11 @@ export const SameToSameBillPrintable = ({
   const [instagramQrDataUrl, setInstagramQrDataUrl] = useState("");
   const printRef = useRef(null);
 
-  // Fallback defaults
-  const shopData = {
-    name: shop?.name || "Shree Mobile Shop",
-    tagline:
-      shop?.tagline ||
-      "Get All Your Desired Smart Phones From Apple To Vivo On Huge Discounts And Easy EMI",
-    address:
-      shop?.address ||
-      "G/456, Basant Lok Comm., Vasant Vihar, Tardeo Road, Maharashtra - 400001",
-    phone: shop?.phone || "Ph. 111 2222 3333",
-    tax_number: shop?.tax_number || "26CORPP3939N1ZA",
-    logo_url: shop?.logo_url || "",
-    instagram_qr_url: shop?.instagram_qr_url || "",
-  };
+  const shopData = getShopDetails(shop);
+  const formatIndianCurrency = shopCurrencyFormatter(shopData);
+  const configuredTerms = sale?.terms_conditions || shopData.terms_conditions;
 
-  const invoiceNumber = sale?.invoice_no_seq || sale?.invoice_number || "47";
+  const invoiceNumber = sale?.invoice_number || sale?.invoice_no_seq || "Pending";
   const invoiceDate = sale?.invoice_date
     ? formatInvoiceDate(sale.invoice_date)
     : formatInvoiceDate(new Date());
@@ -102,8 +94,9 @@ export const SameToSameBillPrintable = ({
   const totalInWords = sale?.total_in_words || numberToIndianWords(grandTotal);
 
   // Generate scannable QR code if instagram_qr_url is an Instagram link/handle, or use direct image
+  const instagramQrSource = getInstagramQrSource(shopData);
   useEffect(() => {
-    const raw = (shopData.instagram_qr_url || "").trim();
+    const raw = instagramQrSource;
     if (!raw) {
       setInstagramQrDataUrl("");
       return;
@@ -141,7 +134,7 @@ export const SameToSameBillPrintable = ({
         console.error("Failed to generate Instagram QR for invoice:", err);
         setInstagramQrDataUrl("");
       });
-  }, [shopData.instagram_qr_url]);
+  }, [instagramQrSource]);
 
   const handlePrint = () => {
     if (onPrint) {
@@ -152,7 +145,7 @@ export const SameToSameBillPrintable = ({
   };
 
   const handleCopyLink = async () => {
-    const text = `Invoice #${invoiceNumber} from ${shopData.name}\nAmount: ${formatIndianCurrency(grandTotal, true)}\nDate: ${invoiceDate}`;
+    const text = `Invoice #${invoiceNumber} from ${shopData.name}\nAmount: ${formatIndianCurrency(grandTotal, true)}\nDate: ${invoiceDate}${getShopLinksText(shopData) ? `\n\n${getShopLinksText(shopData)}` : ''}`;
     await copyTextToClipboard(text);
     setCopied(true);
     toast.success("Invoice details copied to clipboard!");
@@ -231,10 +224,10 @@ export const SameToSameBillPrintable = ({
           {/* Top Left: Logo & Shop Details */}
           <div className="flex items-start gap-3 max-w-[60%]">
             {/* Shop Logo Badge (Color preserved) */}
-            {shopData.logo_url ? (
+            {getShopLogo(shopData) ? (
               <div className="w-16 h-16 rounded-lg border border-black p-1 flex items-center justify-center shrink-0 bg-white shadow-xs overflow-hidden">
                 <img
-                  src={shopData.logo_url}
+                  src={getShopLogo(shopData)}
                   alt={shopData.name}
                   className="w-full h-full object-contain"
                 />
@@ -256,10 +249,10 @@ export const SameToSameBillPrintable = ({
                   </svg>
                 </div>
                 <span className="text-[7.5px] font-black uppercase tracking-tighter text-black mt-1">
-                  PHONE SHOP
+                  {shopData.name}
                 </span>
                 <span className="text-[6.5px] text-slate-500 tracking-tight uppercase">
-                  {shopData.tagline ? "OFFICIAL" : "SLOGAN HERE"}
+                  {shopData.tagline}
                 </span>
               </div>
             )}
@@ -275,6 +268,8 @@ export const SameToSameBillPrintable = ({
               <p className="text-[11px] font-semibold text-black mt-0.5">
                 {shopData.phone}
               </p>
+              <ShopLinks shop={shopData} className="text-[9px]" />
+              <ShopBankDetails details={sale?.bank_details ?? shopData.bank_details} />
             </div>
           </div>
 
@@ -306,8 +301,7 @@ export const SameToSameBillPrintable = ({
         {/* Slogan banner ribbon */}
         <div className="border-t border-b border-black py-1 my-1.5 text-center">
           <p className="text-[11px] text-black font-medium tracking-tight">
-            Get All Your Desired Smart Phones From Apple To Vivo On Huge
-            Discounts And Easy EMI
+            {shopData.tagline}
           </p>
         </div>
 
@@ -884,8 +878,8 @@ export const SameToSameBillPrintable = ({
                         backgroundColor: "#ffffff",
                       }}
                     >
-                      {shopData?.terms_conditions ? (
-                        <div className="whitespace-pre-wrap">{shopData.terms_conditions}</div>
+                      {configuredTerms ? (
+                        <div className="whitespace-pre-wrap">{Array.isArray(configuredTerms) ? configuredTerms.join('\n') : configuredTerms}</div>
                       ) : (
                         <>
                           <p>1. Customers must check the device condition, model, IMEI and accessories before accepting delivery.</p>

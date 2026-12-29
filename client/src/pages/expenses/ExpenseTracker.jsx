@@ -29,7 +29,7 @@ import { SpatialPagination } from '../../components/common/SpatialPagination';
 import { BulkActionBar } from '../../components/common/BulkActionBar';
 import { ExpenseEntryModal } from '../../components/expenses/ExpenseEntryModal';
 import { ExpenseStatementPrintable } from '../../components/expenses/ExpenseStatementPrintable';
-import { formatIndianCurrency, formatInvoiceDate } from '../../utils/billFormatters';
+import { shopCurrencyFormatter, formatInvoiceDate } from '../../utils/billFormatters';
 
 const SOURCE_BADGE = {
   AUTO_REPAIR: {
@@ -50,6 +50,8 @@ export const ExpenseTracker = () => {
   const navigate = useNavigate();
   const { user } = useSelector((state) => state.auth);
   const shop = useSelector((state) => state.settings.shop);
+  const currencySymbol = shop?.currency_symbol || '₹';
+  const formatIndianCurrency = shopCurrencyFormatter(shop);
   const canDelete = ['admin', 'developer'].includes(user?.role_id);
 
   const [loading, setLoading] = useState(true);
@@ -604,8 +606,8 @@ export const ExpenseTracker = () => {
                       <th className="px-4 py-3">Category & Details</th>
                       <th className="px-4 py-3">Source</th>
                       <th className="px-4 py-3">Mode</th>
-                      <th className="px-4 py-3 text-right">Credit (₹)</th>
-                      <th className="px-4 py-3 text-right">Debit (₹)</th>
+                      <th className="px-4 py-3 text-right">Credit ({currencySymbol})</th>
+                      <th className="px-4 py-3 text-right">Debit ({currencySymbol})</th>
                       <th className="px-4 py-3 text-right">Action</th>
                     </tr>
                   </thead>

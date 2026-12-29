@@ -168,6 +168,9 @@ export const sendFast2SmsSms = async ({ phone } = {}) => {
  */
 export const testFast2SmsConnection = async (testPhone, customMessage) => {
   const clean = cleanIndianPhoneNumber(testPhone);
-  const msg = customMessage || `*Mobotech Mobile Care - Test Message*\nHello! This is a test verification message from Mobotech service portal.`;
+  const { db } = await import('../db/db.js');
+  const { getShopDetails } = await import('../utils/shopProfile.js');
+  const shop = getShopDetails(await db.shops.getProfile());
+  const msg = customMessage || `*${shop.name} - Test Message*\nHello! This is a test verification message from ${shop.name} service portal.`;
   return await sendFast2SmsWhatsApp({ phone: clean, message: msg });
 };

@@ -1,23 +1,30 @@
+import { ShopLinks } from '../common/ShopLinks';
+import { getShopDetails, getShopLogo } from '../../utils/shopProfile';
 import React from 'react';
-import { formatIndianCurrency, formatInvoiceDate } from '../../utils/billFormatters';
+import { shopCurrencyFormatter, formatInvoiceDate } from '../../utils/billFormatters';
 
 export const ExpenseStatementPrintable = ({
-  shop,
+  shop: profile,
   entries = [],
   summary,
   startDate = '',
   endDate = '',
   printedAt = '',
 }) => {
+  const shop = getShopDetails(profile);
+  const currencySymbol = shop?.currency_symbol || '₹';
+  const formatIndianCurrency = shopCurrencyFormatter(shop);
   const net = Number(summary?.net_balance || 0);
 
   return (
     <div className="hidden print:block bg-white text-black p-6 font-sans text-xs">
       <div className="flex justify-between items-start border-b-2 border-slate-800 pb-4 mb-4">
         <div>
-          <h1 className="text-xl font-black uppercase tracking-tight">{shop?.name || 'Mobotech Mobile Care'}</h1>
+          {getShopLogo(shop) && <img src={getShopLogo(shop)} alt={shop.name} className="max-h-12 max-w-[160px] object-contain mb-2" />}
+          <h1 className="text-xl font-black uppercase tracking-tight">{getShopDetails(shop).name}</h1>
           {shop?.address && <p className="text-[11px] text-slate-600 mt-0.5 max-w-md">{shop.address}</p>}
           {shop?.phone && <p className="text-[11px] text-slate-600">Phone: {shop.phone}</p>}
+          <ShopLinks shop={shop} className="text-[10px]" />
         </div>
         <div className="text-right">
           <div className="text-base font-bold uppercase tracking-wider text-slate-800">
@@ -67,8 +74,8 @@ export const ExpenseStatementPrintable = ({
             <th className="py-2 px-2 text-left">Category & Particulars</th>
             <th className="py-2 px-2 text-left">Source</th>
             <th className="py-2 px-2 text-left">Mode</th>
-            <th className="py-2 px-2 text-right">Got Money (₹)</th>
-            <th className="py-2 px-2 text-right">Give Money (₹)</th>
+            <th className="py-2 px-2 text-right">Got Money ({currencySymbol})</th>
+            <th className="py-2 px-2 text-right">Give Money ({currencySymbol})</th>
           </tr>
         </thead>
         <tbody>

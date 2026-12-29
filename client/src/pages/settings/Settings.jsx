@@ -37,6 +37,7 @@ import Swal from 'sweetalert2';
 import { useDebounce } from '../../hooks/useDebounce';
 import { settingsService } from '../../services/settingsService';
 import { setShopProfile } from '../../store/settingsSlice';
+import { DEMO_SHOP, getInstagramQrSource } from '../../utils/shopProfile';
 import { authService } from '../../services/authService';
 import { API_BASE_URL } from '../../services/api';
 import { Card, EmptyState, DetailSkeleton } from '../../components/common/Card';
@@ -133,8 +134,9 @@ export const Settings = () => {
   const instagramQrInputRef = useRef(null);
 
   // Automatically resolve Instagram QR preview from direct image OR auto-generate from profile link/handle
+  const instagramQrSource = getInstagramQrSource(shop);
   useEffect(() => {
-    const raw = (shop.instagram_qr_url || '').trim();
+    const raw = instagramQrSource;
     if (!raw) {
       setInstagramQrPreview('');
       return;
@@ -179,7 +181,7 @@ export const Settings = () => {
       .finally(() => {
         setIsGeneratingQr(false);
       });
-  }, [shop.instagram_qr_url]);
+  }, [instagramQrSource]);
 
   const validateAndUploadImage = async (file, fieldName) => {
     if (!file) return;
@@ -351,8 +353,9 @@ export const Settings = () => {
     e.preventDefault();
     try {
       setIsSaving(true);
-      await settingsService.updateShopProfile(shop);
-      dispatch(setShopProfile(shop));
+      const savedShop = await settingsService.updateShopProfile(shop);
+      setShop(savedShop);
+      dispatch(setShopProfile(savedShop));
       toast.success('Shop profile updated successfully!');
     } catch (err) {
       toast.error(err.message || 'Failed to update shop profile');
@@ -950,17 +953,17 @@ export const Settings = () => {
         <div key="shop" className="spatial-tab-pane">
           <Card
             title="Shop Profile & Business Details"
-            subtitle="Printed on Job Sheets, Invoices, and sent in delivery notifications"
+            subtitle="Printed on Job Sheets, Invoices, and sent in delivery notifications. Leave a field blank to use its demo details."
           >
           <form onSubmit={handleSaveShopProfile} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-[var(--spatial-text-title)] uppercase mb-1">
-                  Shop Name *
+                  Shop Name
                 </label>
                 <input
                   type="text"
-                  required
+                  placeholder={DEMO_SHOP.name}
                   value={shop.name || ''}
                   onChange={(e) => setShop({ ...shop, name: e.target.value })}
                   className="w-full px-3 py-2 spatial-input rounded-xl text-xs"
@@ -974,6 +977,7 @@ export const Settings = () => {
                 <input
                   type="text"
                   value={shop.tagline || ''}
+                  placeholder={DEMO_SHOP.tagline}
                   onChange={(e) => setShop({ ...shop, tagline: e.target.value })}
                   className="w-full px-3 py-2 spatial-input rounded-xl text-xs"
                 />
@@ -981,11 +985,11 @@ export const Settings = () => {
 
               <div>
                 <label className="block text-xs font-bold text-[var(--spatial-text-title)] uppercase mb-1">
-                  Business Phone *
+                  Business Phone
                 </label>
                 <input
                   type="text"
-                  required
+                  placeholder={DEMO_SHOP.phone}
                   value={shop.phone || ''}
                   onChange={(e) => setShop({ ...shop, phone: e.target.value })}
                   className="w-full px-3 py-2 spatial-input rounded-xl text-xs"
@@ -994,11 +998,11 @@ export const Settings = () => {
 
               <div>
                 <label className="block text-xs font-bold text-[var(--spatial-text-title)] uppercase mb-1">
-                  Support Email *
+                  Support Email
                 </label>
                 <input
                   type="email"
-                  required
+                  placeholder={DEMO_SHOP.email}
                   value={shop.email || ''}
                   onChange={(e) => setShop({ ...shop, email: e.target.value })}
                   className="w-full px-3 py-2 spatial-input rounded-xl text-xs"
@@ -1007,15 +1011,32 @@ export const Settings = () => {
 
               <div className="sm:col-span-2">
                 <label className="block text-xs font-bold text-[var(--spatial-text-title)] uppercase mb-1">
-                  Shop Physical Address *
+                  Shop Physical Address
                 </label>
                 <input
                   type="text"
-                  required
+                  placeholder={DEMO_SHOP.address}
                   value={shop.address || ''}
                   onChange={(e) => setShop({ ...shop, address: e.target.value })}
                   className="w-full px-3 py-2 spatial-input rounded-xl text-xs"
                 />
+              </div>
+
+              <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {[
+                  ['website', 'Website', 'example.com'],
+                  ['instagram_url', 'Instagram Profile', '@yourshop'],
+                  ['facebook_url', 'Facebook Page', 'facebook.com/yourshop'],
+                  ['google_review_url', 'Google Review Link', 'Paste your shop review link'],
+                ].map(([field, label, placeholder]) => (
+                  <div key={field}>
+                    <label htmlFor={`shop-${field}`} className="block text-xs font-bold text-[var(--spatial-text-title)] uppercase mb-1">{label}</label>
+                    <input id={`shop-${field}`} type="text" placeholder={placeholder} value={shop[field] || ''}
+                      onChange={e => setShop({ ...shop, [field]: e.target.value })}
+                      className="w-full px-3 py-2 spatial-input rounded-xl text-xs" />
+                  </div>
+                ))}
+                <p className="sm:col-span-3 text-[10px] text-[var(--spatial-text-muted)]">Optional. These links appear on documents and customer communications. Leave blank to hide them.</p>
               </div>
 
               <div>
@@ -1295,9 +1316,24 @@ export const Settings = () => {
                     </div>
                   </div>
                   <p className="text-[10px] text-[var(--spatial-text-muted)] leading-tight">
-                    Paste your Instagram link (e.g. https://instagram.com/username) or upload a QR image. Auto-converts to a scannable QR code!
+                    Uses the Instagram Profile link above when provided. Otherwise, paste a link here or upload a QR image.
                   </p>
                 </div>
+              </div>
+
+              <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {[
+                  ['bank_name', 'Bank Name'], ['account_name', 'Account Holder'],
+                  ['account_number', 'Account Number'], ['branch', 'Bank Branch'],
+                  ['ifsc', 'IFSC / Routing Code'], ['upi_id', 'UPI ID'],
+                ].map(([field, label]) => (
+                  <div key={field}>
+                    <label htmlFor={`shop-bank-${field}`} className="block text-xs font-bold text-[var(--spatial-text-title)] uppercase mb-1">{label}</label>
+                    <input id={`shop-bank-${field}`} type="text" value={shop.bank_details?.[field] || ''}
+                      onChange={e => setShop({ ...shop, bank_details: { ...shop.bank_details, [field]: e.target.value } })}
+                      className="w-full px-3 py-2 spatial-input rounded-xl text-xs" />
+                  </div>
+                ))}
               </div>
 
               <div className="sm:col-span-2">
@@ -1306,7 +1342,7 @@ export const Settings = () => {
                 </label>
                 <textarea
                   rows={15}
-                  value={shop.terms_conditions || ''}
+                  value={Array.isArray(shop.terms_conditions) ? shop.terms_conditions.join('\n') : (shop.terms_conditions || '')}
                   onChange={(e) => setShop({ ...shop, terms_conditions: e.target.value })}
                   className="w-full px-3 py-2 spatial-input rounded-xl text-xs"
                   placeholder="Enter terms and conditions that should appear on invoices, job sheets, and all printable documents..."
@@ -1716,7 +1752,7 @@ export const Settings = () => {
                     <p className="text-[var(--spatial-text-muted)] text-[11px]">
                       Sender:{' '}
                       <span className="font-mono font-medium text-[var(--spatial-text-title)]">
-                        {notifications.sender_email || notifications.brevo_sender || 'notifications@mobotech.com'}
+                        {notifications.sender_email || notifications.brevo_sender || DEMO_SHOP.email}
                       </span>
                     </p>
                     {/* <button
@@ -1858,7 +1894,7 @@ export const Settings = () => {
               <input
                 type="email"
                 required
-                placeholder="rachel@mobotech.com"
+                placeholder="rachel@demo.com"
                 value={newUserEmail}
                 onChange={(e) => setNewUserEmail(e.target.value)}
                 className="w-full px-3 py-2 spatial-input rounded-xl text-xs font-mono"

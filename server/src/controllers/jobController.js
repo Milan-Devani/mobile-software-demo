@@ -596,6 +596,14 @@ export const publicGetApprovalDetails = async (req, res, next) => {
         phone: shop?.phone,
         email: shop?.email,
         address: shop?.address,
+        currency_symbol: shop?.currency_symbol,
+        tagline: shop?.tagline,
+        logo_url: shop?.logo_url,
+        logo_url_dark: shop?.logo_url_dark,
+        website: shop?.website,
+        instagram_url: shop?.instagram_url,
+        facebook_url: shop?.facebook_url,
+        instagram_qr_url: shop?.instagram_qr_url,
         warranty_terms: shop?.warranty_terms,
       }
     };
@@ -1880,8 +1888,8 @@ export const downloadJobSheetPdf = async (req, res, next) => {
     if (!job) throw new AppError('Job not found.', 404, 'JOB_NOT_FOUND');
 
     const shop = await db.shops.getProfile();
-    const clientBase = req.get('origin') || (env.CLIENT_URL && env.CLIENT_URL !== '*' && env.CLIENT_URL.startsWith('http') ? env.CLIENT_URL : env.APP_URL && env.APP_URL !== '*' && env.APP_URL.startsWith('http') ? env.APP_URL : (env.NODE_ENV === 'production' ? 'https://mobile-software-v2.vercel.app' : 'http://localhost:5173'));
-    const trackingUrl = `${clientBase.replace(/\/+$/, '')}/repair/${job.job_number}/approval?token=${job.approval_token || ''}`;
+    const clientBase = req.get('origin') || (env.CLIENT_URL && env.CLIENT_URL !== '*' && env.CLIENT_URL.startsWith('http') ? env.CLIENT_URL : env.APP_URL && env.APP_URL !== '*' && env.APP_URL.startsWith('http') ? env.APP_URL : (env.NODE_ENV === 'production' ? '' : 'http://localhost:5173'));
+    const trackingUrl = clientBase ? `${clientBase.replace(/\/+$/, '')}/repair/${job.job_number}/approval?token=${job.approval_token || ''}` : '';
 
     const pdfBuffer = await generateJobSheetPdfBuffer({ job, shop, trackingUrl });
 

@@ -1,3 +1,4 @@
+import { getShopDetails, applyShopDocumentBranding } from '../../utils/shopProfile';
 import React, { useState, useEffect } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -13,14 +14,19 @@ import toast from 'react-hot-toast';
 import { jobService } from '../../services/jobService';
 import { CardSkeleton } from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
+import { ShopLogo } from '../../components/common/ShopLogo';
+import { ShopLinks } from '../../components/common/ShopLinks';
+import { useTheme } from '../../context/ThemeContext';
 
 export const CustomerApprovalPage = () => {
+  const { isDark } = useTheme();
   const { tokenOrJobNumber } = useParams();
   const [searchParams] = useSearchParams();
   const queryToken = searchParams.get('token');
   const lookupIdentifier = queryToken || tokenOrJobNumber;
 
   const [job, setJob] = useState(null);
+  useEffect(() => { if (job?.shop) applyShopDocumentBranding(job.shop); }, [job?.shop]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [decisionDone, setDecisionDone] = useState(null);
@@ -85,7 +91,8 @@ export const CustomerApprovalPage = () => {
   }
 
   const est = job.estimate;
-  const shop = job.shop;
+  const shop = getShopDetails(job.shop);
+  const currencySymbol = shop.currency_symbol || '₹';
   const isPaymentDone = job && ((Number(job.balance_due || 0) <= 0 && (Number(job.paid_amount || 0) > 0 || Number(job.total_amount || 0) > 0)) || ['DELIVERED', 'CANCELLED'].includes(job.status));
 
   return (
@@ -93,10 +100,12 @@ export const CustomerApprovalPage = () => {
       <div className="max-w-2xl mx-auto space-y-6">
         {/* Header Branding */}
         <div className="spatial-card rounded-3xl p-6 sm:p-8 text-center">
-          <div className="w-14 h-14 bg-apple-blue/10 border border-apple-blue/20 rounded-2xl text-apple-blue flex items-center justify-center mx-auto mb-3 shadow-xs">
+          <ShopLogo shop={shop} dark={isDark} className="max-w-[220px] max-h-20 object-contain mx-auto mb-3" fallback={<div className="w-14 h-14 bg-apple-blue/10 border border-apple-blue/20 rounded-2xl text-apple-blue flex items-center justify-center mx-auto mb-3 shadow-xs">
             <Smartphone className="w-7 h-7" />
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--spatial-text-title)] tracking-tight">{shop?.name || 'Mobotech mobile care'}</h1>
+          </div>} />
+          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--spatial-text-title)] tracking-tight">{getShopDetails(shop).name}</h1>
+          <p className="text-xs text-[var(--spatial-text-muted)] mt-1">{shop.tagline}</p>
+          <ShopLinks shop={shop} className="justify-center text-xs mt-2" />
           <p className="text-xs text-[var(--spatial-text-muted)] mt-1">Official Repair Estimate & Authorization Request</p>
           <div className="flex items-center justify-center gap-4 text-xs text-[var(--spatial-text-muted)] mt-3 font-medium flex-wrap">
             <span className="flex items-center gap-1.5"><Phone className="w-3.5 h-3.5 text-apple-blue" /> {shop?.phone}</span>
@@ -198,8 +207,8 @@ export const CustomerApprovalPage = () => {
                         <td className="px-3.5 py-2.5 font-medium text-[var(--spatial-text-title)]">Diagnostic Labor & Service</td>
                         <td className="px-3.5 py-2.5 text-center text-[var(--spatial-text-muted)] text-[10px]">—</td>
                         <td className="px-3.5 py-2.5 text-center text-[var(--spatial-text-body)]">1</td>
-                        <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-[var(--spatial-text-muted)]">₹{Number(est.labor_charge).toFixed(2)}</td>
-                        <td className="px-3.5 py-2.5 text-right font-mono tabular-nums font-semibold text-[var(--spatial-text-title)]">₹{Number(est.labor_charge).toFixed(2)}</td>
+                        <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-[var(--spatial-text-muted)]">{currencySymbol}{Number(est.labor_charge).toFixed(2)}</td>
+                        <td className="px-3.5 py-2.5 text-right font-mono tabular-nums font-semibold text-[var(--spatial-text-title)]">{currencySymbol}{Number(est.labor_charge).toFixed(2)}</td>
                       </tr>
                     )}
                     {(est.items || []).map((it, idx) => (
@@ -215,8 +224,8 @@ export const CustomerApprovalPage = () => {
                           )}
                         </td>
                         <td className="px-3.5 py-2.5 text-center text-[var(--spatial-text-body)]">{it.quantity}</td>
-                        <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-[var(--spatial-text-muted)]">₹{Number(it.unit_price).toFixed(2)}</td>
-                        <td className="px-3.5 py-2.5 text-right font-mono tabular-nums font-semibold text-[var(--spatial-text-title)]">₹{Number(it.total_price).toFixed(2)}</td>
+                        <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-[var(--spatial-text-muted)]">{currencySymbol}{Number(it.unit_price).toFixed(2)}</td>
+                        <td className="px-3.5 py-2.5 text-right font-mono tabular-nums font-semibold text-[var(--spatial-text-title)]">{currencySymbol}{Number(it.total_price).toFixed(2)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -229,7 +238,7 @@ export const CustomerApprovalPage = () => {
                     Discount Applied
                     {est.discount_type === 'PERCENTAGE' && est.discount_value ? ` (${est.discount_value}%)` : ''}:
                   </span>
-                  <span className="font-mono tabular-nums">-₹{Number(est.discount).toFixed(2)}</span>
+                  <span className="font-mono tabular-nums">-{currencySymbol}{Number(est.discount).toFixed(2)}</span>
                 </div>
               )}
 
@@ -237,7 +246,7 @@ export const CustomerApprovalPage = () => {
                 <div>
                   <span className="text-xs text-[var(--spatial-text-muted)] font-medium">Estimated Total (Taxes incl.)</span>
                 </div>
-                <span className="text-2xl font-bold font-mono tabular-nums text-[var(--spatial-text-title)]">₹{Number(est.total_amount).toFixed(2)}</span>
+                <span className="text-2xl font-bold font-mono tabular-nums text-[var(--spatial-text-title)]">{currencySymbol}{Number(est.total_amount).toFixed(2)}</span>
               </div>
             </div>
           )}
@@ -253,7 +262,7 @@ export const CustomerApprovalPage = () => {
                   loading={submitting}
                   onClick={() => handleDecision('APPROVE')}
                 >
-                  Approve Repair (₹{Number(est?.total_amount || 0).toFixed(2)})
+                  Approve Repair ({currencySymbol}{Number(est?.total_amount || 0).toFixed(2)})
                 </Button>
 
                 <Button

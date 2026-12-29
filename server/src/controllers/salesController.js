@@ -241,15 +241,8 @@ export const createSale = async (req, res, next) => {
       total_amount: totalAmount,
       payment_mode: payment_mode || 'CASH',
       payment_status: 'PAID',
-      bank_details: bank_details || {
-        bank_name: 'ICICI Bank',
-        branch: 'Surat',
-        account_number: '2715500356',
-        ifsc: 'ICIC000045',
-        upi_id: 'mobotech@icici',
-      },
-      terms_conditions: terms_conditions || [
-        'Subject to Surat/Maharashtra Jurisdiction.',
+      bank_details: bank_details || shop?.bank_details || {},
+      terms_conditions: terms_conditions || shop?.terms_conditions || [
         'Our Responsibility Ceases as soon as goods leave our Premises.',
         'Goods once sold will not be taken back.',
         'Warranty as per manufacturer or shop warranty policy. Physical or liquid damage voids warranty.',

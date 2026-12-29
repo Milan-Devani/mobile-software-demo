@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { getShopDetails } from '../../utils/shopProfile';
 import { useLatestRequest } from '../../hooks/useLatestRequest';
 import { createPortal } from 'react-dom';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
@@ -3128,7 +3129,7 @@ export const JobDetail = () => {
                   <Printer className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold tracking-tight">Mobotech Mobile Care — Service Order Sheet</h3>
+                  <h3 className="text-sm font-bold tracking-tight">{getShopDetails(shop).name} — Service Order Sheet</h3>
                   <p className="text-[11px] text-slate-400">Ref: {job.job_number} • Print-Ready Intake Document</p>
                 </div>
               </div>
@@ -3173,7 +3174,7 @@ export const JobDetail = () => {
                   <FileText className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold tracking-tight">Mobotech Mobile Care — Official Tax Invoice & Service Record</h3>
+                  <h3 className="text-sm font-bold tracking-tight">{getShopDetails(shop).name} — Official Tax Invoice & Service Record</h3>
                   <p className="text-[11px] text-slate-400">Job: {job.job_number} • Invoice: {job.invoice?.invoice_number || 'INV-FINAL'}</p>
                 </div>
               </div>

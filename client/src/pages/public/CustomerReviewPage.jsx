@@ -1,3 +1,4 @@
+import { getShopDetails, getShopLogo, applyShopDocumentBranding } from '../../utils/shopProfile';
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import {
@@ -15,6 +16,9 @@ import toast from "react-hot-toast";
 import { reviewService } from "../../services/reviewService";
 import { LoadingSpinner } from "../../components/common/Card";
 import { copyTextToClipboard } from "../../utils/clipboard";
+import { ShopLinks } from '../../components/common/ShopLinks';
+import { ShopLogo } from '../../components/common/ShopLogo';
+import { settingsService } from '../../services/settingsService';
 
 // Delicate Laurel Leaves component matching image 19
 const LaurelBranch = ({ className = "" }) => (
@@ -49,6 +53,16 @@ export const CustomerReviewPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [data, setData] = useState(null);
+  const [publicBranding, setPublicBranding] = useState(null);
+  useEffect(() => {
+    const profile = data?.shop || publicBranding;
+    if (profile) applyShopDocumentBranding(profile);
+  }, [data?.shop, publicBranding]);
+  useEffect(() => {
+    let active = true;
+    settingsService.getBranding().then(profile => { if (active) setPublicBranding(profile); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   // Form state
   const [rating, setRating] = useState(5);
@@ -162,9 +176,11 @@ export const CustomerReviewPage = () => {
       );
     }
 
-    const fallbackUrl =
-      data?.shop?.google_review_url ||
-      "https://g.page/r/CX_tsygbzKLqEBM/review";
+    const fallbackUrl = data?.shop?.google_review_url;
+    if (!fallbackUrl) {
+      toast.error('The shop has not configured its Google review link yet.');
+      return;
+    }
 
     // 2. Open window immediately during the direct user touch/click gesture
     // to prevent browser popup blockers on mobile and desktop from suppressing the tab.
@@ -228,15 +244,18 @@ export const CustomerReviewPage = () => {
               "This review invitation link is no longer active. If you recently had a repair, please contact our support team."}
           </p>
           <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1">
-            <p className="font-semibold text-slate-900">Mobotech Mobile Care</p>
-            <p className="text-slate-500">Support: 080000 24439</p>
+            <ShopLogo shop={data?.shop || publicBranding} className="max-h-16 max-w-[200px] mx-auto object-contain" />
+            <p className="font-semibold text-slate-900">{getShopDetails(data?.shop || publicBranding).name}</p>
+            <p className="text-slate-500">Support: {getShopDetails(data?.shop || publicBranding).phone}</p>
+            <ShopLinks shop={data?.shop || publicBranding} className="justify-center" />
           </div>
         </div>
       </div>
     );
   }
 
-  const { shop, repair, ai_enabled } = data;
+  const { repair, ai_enabled } = data;
+  const shop = getShopDetails(data.shop);
 
   const ratingLabels = {
     1: "Disappointing Experience",
@@ -299,10 +318,10 @@ export const CustomerReviewPage = () => {
       <div className="max-w-xl mx-auto w-full space-y-2 sm:space-y-3 relative z-10 my-auto">
         {/* Brand Header */}
         <div className="text-center space-y-1 pb-0.5">
-          {shop?.logo_url && !logoError ? (
+          {getShopLogo(shop) && !logoError ? (
             <div className="flex flex-col items-center justify-center">
               <img
-                src={shop.logo_url}
+                src={getShopLogo(shop)}
                 alt={shop.name || "Shop Logo"}
                 className="h-11 sm:h-16 max-w-[220px] sm:max-w-[320px] w-auto object-contain drop-shadow-xs"
                 onError={() => setLogoError(true)}
@@ -329,6 +348,8 @@ export const CustomerReviewPage = () => {
             </>
           )}
         </div>
+
+        <ShopLinks shop={shop} className="justify-center text-[10px] text-slate-500" />
 
         {/* Card 1: REPAIR COMPLETED matching mobile image 20 */}
         <div className="public-review-card rounded-[22px] sm:rounded-[28px] p-2 sm:p-3 flex items-center justify-between gap-2.5 sm:gap-3">
@@ -505,10 +526,11 @@ export const CustomerReviewPage = () => {
 
         {/* Action: Continue to Google Reviews Button matching mobile image 20 */}
         <div className="space-y-2.5 pt-0.5">
+          {!shop.google_review_url && <p className="text-xs text-slate-500 text-center">The shop has not configured its Google review link yet.</p>}
           <button
             type="button"
             onClick={handleContinueToGoogle}
-            disabled={redirecting}
+            disabled={redirecting || !shop.google_review_url}
             className="w-full py-3.5 sm:py-3 px-6 rounded-full bg-gradient-to-r from-[#0099ff] via-[#0066ff] to-[#4338ca] hover:from-[#0088ee] hover:to-[#3730a3] text-white font-bold text-sm sm:text-base shadow-[0_12px_28px_-6px_rgba(0,102,255,0.45),inset_0_1.5px_1.5px_rgba(255,255,255,0.7),inset_0_-2px_4px_rgba(0,0,0,0.12)] flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50 relative overflow-hidden"
           >
             {/* Luminous gloss highlight curve on button */}
@@ -545,7 +567,7 @@ export const CustomerReviewPage = () => {
 
         {/* Footer matching mobile image 20 */}
         <div className="text-center text-xs text-slate-400 pb-6 font-medium">
-          Powered by {shop.name || "Mobotech mobile care"} ❤️
+          Powered by {getShopDetails(shop).name} ❤️
         </div>
       </div>
     </div>

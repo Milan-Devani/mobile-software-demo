@@ -8,6 +8,12 @@ import { Smartphone, Lock, Mail, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { loginUser, clearError } from '../../store/authSlice';
 import { Button } from '../../components/common/Button';
+import { settingsService } from '../../services/settingsService';
+import { setShopProfile } from '../../store/settingsSlice';
+import { ShopLogo } from '../../components/common/ShopLogo';
+import { ShopLinks } from '../../components/common/ShopLinks';
+import { useTheme } from '../../context/ThemeContext';
+import { applyShopDocumentBranding } from '../../utils/shopProfile';
 
 const loginSchema = z.object({
   email: z.string().email('Please enter a valid email address'),
@@ -22,6 +28,20 @@ export const Login = () => {
   const location = useLocation();
 
   const { isAuthenticated, loading, error } = useSelector((state) => state.auth);
+  const shop = useSelector((state) => state.settings.shop);
+  const { isDark } = useTheme();
+
+  useEffect(() => {
+    applyShopDocumentBranding(shop);
+  }, [shop]);
+
+  useEffect(() => {
+    let active = true;
+    settingsService.getBranding().then(profile => {
+      if (active && profile) dispatch(setShopProfile(profile));
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [dispatch]);
 
   const {
     register,
@@ -72,15 +92,16 @@ export const Login = () => {
   return (
     <div className="min-h-screen bg-[var(--spatial-bg-app)] flex flex-col justify-center py-12 sm:px-6 lg:px-8 transition-colors">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-apple-blue/10 border border-apple-blue/20 text-apple-blue shadow-xs mb-4">
+        <ShopLogo shop={shop} dark={isDark} className="max-w-[240px] max-h-20 object-contain mx-auto mb-4" fallback={<div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-apple-blue/10 border border-apple-blue/20 text-apple-blue shadow-xs mb-4">
           <Smartphone className="w-8 h-8" />
-        </div>
+        </div>} />
         <h2 className="text-2xl sm:text-3xl font-bold text-[var(--spatial-text-title)] tracking-tight">
-          Mobotech mobile care
+          {shop.name}
         </h2>
         <p className="mt-1.5 text-xs sm:text-sm text-[var(--spatial-text-muted)]">
-          Mobile Repair & Workshop Management System
+          {shop.tagline}
         </p>
+        <ShopLinks shop={shop} className="justify-center text-xs mt-2" />
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4">
@@ -98,7 +119,7 @@ export const Login = () => {
                 <input
                   type="email"
                   autoComplete="email"
-                  placeholder="admin@mobotech.com"
+                  placeholder="admin@demo.com"
                   {...register('email')}
                   className={`block w-full pl-10 pr-3.5 py-2.5 spatial-input rounded-xl text-sm transition-all ${
                     errors.email ? 'border-rose-500 focus:ring-rose-500/20' : ''
@@ -180,7 +201,7 @@ export const Login = () => {
             <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
-                onClick={() => handleFillDemo('admin@mobotech.com', 'Admin@123456')}
+                onClick={() => handleFillDemo('admin@demo.com', 'Admin@123456')}
                 className="p-2 text-center rounded-xl bg-[var(--spatial-bg-card-subtle)] hover:bg-[var(--spatial-border)]/50 border border-[var(--spatial-border)] text-[11px] font-medium text-[var(--spatial-text-body)] transition-all active:scale-95 cursor-pointer"
               >
                 <span className="block font-bold text-apple-blue">Admin</span>
@@ -188,7 +209,7 @@ export const Login = () => {
               </button>
               <button
                 type="button"
-                onClick={() => handleFillDemo('tech@mobotech.com', 'Tech@123456')}
+                onClick={() => handleFillDemo('tech@demo.com', 'Tech@123456')}
                 className="p-2 text-center rounded-xl bg-[var(--spatial-bg-card-subtle)] hover:bg-[var(--spatial-border)]/50 border border-[var(--spatial-border)] text-[11px] font-medium text-[var(--spatial-text-body)] transition-all active:scale-95 cursor-pointer"
               >
                 <span className="block font-bold text-purple-600 dark:text-purple-400">Tech</span>
@@ -196,7 +217,7 @@ export const Login = () => {
               </button>
               <button
                 type="button"
-                onClick={() => handleFillDemo('staff@mobotech.com', 'Staff@123456')}
+                onClick={() => handleFillDemo('staff@demo.com', 'Staff@123456')}
                 className="p-2 text-center rounded-xl bg-[var(--spatial-bg-card-subtle)] hover:bg-[var(--spatial-border)]/50 border border-[var(--spatial-border)] text-[11px] font-medium text-[var(--spatial-text-body)] transition-all active:scale-95 cursor-pointer"
               >
                 <span className="block font-bold text-emerald-600 dark:text-emerald-400">Staff</span>

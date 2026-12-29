@@ -4,6 +4,7 @@ import { db } from '../db/db.js';
 import { env } from '../config/env.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { readPagination, paginateArray } from '../utils/pagination.js';
+import { findLoginUser } from '../utils/demoAccounts.js';
 
 export const login = async (req, res, next) => {
   try {
@@ -14,7 +15,7 @@ export const login = async (req, res, next) => {
     }
 
     const cleanEmail = String(email || '').trim().toLowerCase();
-    const user = await db.users.findByEmail(cleanEmail);
+    const user = await findLoginUser(db.users, cleanEmail);
     if (!user) {
       // Avoid revealing whether email exists
       throw new AppError('Invalid email or password.', 401, 'AUTH_INVALID_CREDENTIALS');

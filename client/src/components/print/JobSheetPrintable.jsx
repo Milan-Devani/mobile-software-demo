@@ -1,3 +1,5 @@
+import { ShopLinks } from '../common/ShopLinks';
+import { getShopDetails, getShopLogo, getShopLinksText } from '../../utils/shopProfile';
 import React, { useRef, useState } from 'react';
 import {
   Smartphone,
@@ -86,7 +88,8 @@ const BarcodeSvg = ({ value = 'SO-000001', height = 28 }) => {
   );
 };
 
-export const JobSheetPrintable = ({ job, shop }) => {
+export const JobSheetPrintable = ({ job, shop: profile }) => {
+  const shop = getShopDetails(profile);
   const [copied, setCopied] = useState(false);
   const [isSendingWa, setIsSendingWa] = useState(false);
   const [showWaModal, setShowWaModal] = useState(false);
@@ -122,7 +125,7 @@ export const JobSheetPrintable = ({ job, shop }) => {
   };
 
   const getWhatsAppMessage = (isAlternate = false) => {
-    const shopName = 'Demo Mobile Repair';
+    const shopName = getShopDetails(shop).name;
     const trackingUrl = `${window.location.origin}/repair/${job.job_number}/approval?token=${job.approval_token || ''}`;
 
     const customerName = (cust.full_name || 'Customer').trim();
@@ -138,9 +141,9 @@ export const JobSheetPrintable = ({ job, shop }) => {
     msg += `🆔 *Job ID:* #${job.job_number}\n\n`;
     msg += `Your device has been successfully checked in. Our technician will diagnose it shortly and share the repair estimate with you.\n\n`;
     msg += `📄 *Your official Service Order Sheet is ready.*\n\n`;
-    msg += `📞 *Shop Contact:* Demo number\n\n`;
+    msg += `📞 *Shop Contact:* ${getShopDetails(shop).phone}\n\n`;
     msg += `Thank you for trusting us! ❤️\n*${shopName}*`;
-    return encodeURIComponent(msg);
+    return encodeURIComponent(msg + (getShopLinksText(shop) ? `\n\n${getShopLinksText(shop)}` : ''));
   };
 
   const handleShareWhatsAppPrimary = async () => {
@@ -233,7 +236,7 @@ export const JobSheetPrintable = ({ job, shop }) => {
       toast.dismiss(toastId);
     }
 
-    const subject = encodeURIComponent(`Service Order #${job.job_number} - Demo Mobile Repair`);
+    const subject = encodeURIComponent(`Service Order #${job.job_number} - ${getShopDetails(shop).name}`);
     const body = encodeURIComponent(
       `Dear ${cust.full_name},\n\n` +
       `Your repair order #${job.job_number} has been created.\n\n` +
@@ -241,8 +244,9 @@ export const JobSheetPrintable = ({ job, shop }) => {
       `IMEI: ${dev.imei || 'N/A'}\n` +
       `Reported Fault: ${job.customer_complaint}\n` +
       `Service: ${job.service_type || 'Hardware Repair'}\n` +
-      `Estimate: ₹${Number(job.total_amount || 0).toFixed(2)}\n\n` +
-      `Thank you,\n${shop?.name || 'Repair Shop'}\n${shop?.phone || ''}`
+      `Estimate: ${shop.currency_symbol || '₹'}${Number(job.total_amount || 0).toFixed(2)}\n\n` +
+      `Thank you,\n${shop.name}\n${shop.phone}` +
+      (getShopLinksText(shop) ? `\n\n${getShopLinksText(shop)}` : '')
     );
     window.open(`mailto:${cust.email}?subject=${subject}&body=${body}`, '_blank');
   };
@@ -437,10 +441,10 @@ export const JobSheetPrintable = ({ job, shop }) => {
           {/* Left: Shop Details */}
           <div className="w-[62%] pr-3">
             <div className="flex items-center gap-2">
-              {shop?.logo_url ? (
+              {getShopLogo(shop) ? (
                 <div className="w-[150px] max-w-[150px] h-12 rounded bg-white shrink-0 flex items-center justify-center overflow-hidden">
                   <img
-                    src={shop.logo_url}
+                    src={getShopLogo(shop)}
                     alt={shop?.name || 'Shop Logo'}
                     className="w-full max-w-[150px] max-h-full object-contain block"
                   />
@@ -452,22 +456,23 @@ export const JobSheetPrintable = ({ job, shop }) => {
               )}
               <div>
                 <h1 className="text-base font-black tracking-tight text-black leading-none uppercase">
-                  {shop?.name || 'Mobotech mobile care'}
+                  {getShopDetails(shop).name}
                 </h1>
                 <p className="text-[9.5px] text-slate-600 font-medium mt-0.5">
-                  {shop?.tagline || 'Professional Smartphone & Tablet Repair Services'}
+                  {getShopDetails(shop).tagline}
                 </p>
               </div>
             </div>
 
             <div className="mt-1.5 text-[9.5px] text-slate-700 leading-snug space-y-0.5">
               <p>
-                <strong>Address:</strong> {shop?.address || 'Central Bazar, G-119, Varachha Main Rd, Mini Bazar, Kodiyar Nagar, Surat, Gujarat 395006'}
+                <strong>Address:</strong> {getShopDetails(shop).address}
               </p>
               <p>
-                <strong>Phone:</strong> {shop?.phone || '080000 24439'}
-                {shop?.email ? ` • Email: ${shop.email}` : ' • Email: support@mobotech.com'}
+                <strong>Phone:</strong> {getShopDetails(shop).phone}
+                {` • Email: ${getShopDetails(shop).email}`}
               </p>
+              <ShopLinks shop={shop} />
             </div>
           </div>
 
@@ -532,14 +537,14 @@ export const JobSheetPrintable = ({ job, shop }) => {
             </div>
             <div className="p-1.5">
               <span className="text-slate-500 block text-[8.5px] uppercase font-bold">Customer City / Area</span>
-              <span className="text-black uppercase">{cust.city || 'Surat'}{cust.state ? `, ${cust.state}` : ''}</span>
+              <span className="text-black uppercase">{cust.city || ''}{cust.state ? `, ${cust.state}` : ''}</span>
             </div>
           </div>
 
           <div className="border-t border-black p-1.5 bg-slate-50/40 flex items-center">
             <span className="text-slate-500 text-[8px] uppercase font-bold mr-1.5 shrink-0">Address:</span>
             <span className="text-black uppercase truncate text-[9.5px]">
-              {cust.address || (cust.city ? `${cust.city}${cust.state ? ', ' + cust.state : ''}` : 'Local Walk-In / Surat, Gujarat')}
+              {cust.address || (cust.city ? `${cust.city}${cust.state ? ', ' + cust.state : ''}` : 'Local Walk-In')}
             </span>
           </div>
         </div>

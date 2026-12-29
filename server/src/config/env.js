@@ -18,12 +18,12 @@ export const env = {
     ? process.env.CLIENT_URL
     : (process.env.APP_URL && process.env.APP_URL !== '*' && process.env.APP_URL.startsWith('http'))
       ? process.env.APP_URL
-      : (process.env.NODE_ENV === 'production' ? 'https://mobile-software-v2.vercel.app' : 'http://localhost:5173'),
+      : (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:5173'),
   APP_URL: (process.env.APP_URL && process.env.APP_URL !== '*' && process.env.APP_URL.startsWith('http'))
     ? process.env.APP_URL
     : (process.env.CLIENT_URL && process.env.CLIENT_URL !== '*' && process.env.CLIENT_URL.startsWith('http'))
       ? process.env.CLIENT_URL
-      : (process.env.NODE_ENV === 'production' ? 'https://mobile-software-v2.vercel.app' : 'http://localhost:5173'),
+      : (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:5173'),
   
   // JWT
   JWT_SECRET: process.env.JWT_SECRET || 'super_secure_jwt_secret_key_fixit_repair_system_2026_xyz987',
@@ -38,12 +38,12 @@ export const env = {
   
   // Brevo Email
   BREVO_API_KEY: (process.env.BREVO_API_KEY || '').trim().replace(/^["']|["']$/g, ''),
-  BREVO_SENDER_NAME: (process.env.BREVO_SENDER_NAME || '').trim().replace(/^["']|["']$/g, '') || 'MoboTech Mobile Care',
+  BREVO_SENDER_NAME: (process.env.BREVO_SENDER_NAME || '').trim().replace(/^["']|["']$/g, ''),
   EMAIL_HOST: (process.env.EMAIL_HOST || 'smtp-relay.brevo.com').trim().replace(/^["']|["']$/g, ''),
   EMAIL_PORT: parseInt((process.env.EMAIL_PORT || '587').toString().trim().replace(/^["']|["']$/g, ''), 10),
   EMAIL_USER: (process.env.EMAIL_USER || '').trim().replace(/^["']|["']$/g, ''),
   EMAIL_PASSWORD: (process.env.EMAIL_PASSWORD || '').trim().replace(/^["']|["']$/g, ''),
-  EMAIL_FROM: (process.env.EMAIL_FROM || '').trim().replace(/^["']|["']$/g, '') || 'MoboTech Mobile Care <mobotechmobilecare.support@gmail.com>',
+  EMAIL_FROM: (process.env.EMAIL_FROM || '').trim().replace(/^["']|["']$/g, ''),
   
   // OpenWA WhatsApp (https://github.com/rmyndharis/OpenWA)
   OPENWA_API_URL: process.env.OPENWA_API_URL || 'http://localhost:8000',

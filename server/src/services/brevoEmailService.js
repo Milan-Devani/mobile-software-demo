@@ -2,6 +2,9 @@ import axios from 'axios';
 import nodemailer from 'nodemailer';
 import { env } from '../config/env.js';
 import { db } from '../db/db.js';
+import { getShopDetails } from '../utils/shopProfile.js';
+import { AppError } from '../middleware/errorHandler.js';
+import { brandShopEmail } from '../utils/shopBranding.js';
 
 let transporter = null;
 
@@ -19,11 +22,6 @@ const getNormalizedSmtpCredentials = () => {
   // If EMAIL_PASSWORD is missing but BREVO_API_KEY is provided
   if (!pass && apiKey) {
     pass = apiKey;
-  }
-
-  // If EMAIL_USER is missing but we have Brevo host
-  if (!user && (host.includes('brevo.com') || host.includes('sendinblue.com'))) {
-    user = 'c17778001@smtp-brevo.com';
   }
 
   // If password belongs to Brevo and is missing the required 'xsmtpsib-' prefix, auto-prepend it
@@ -68,14 +66,14 @@ export const sendBrevoEmail = async ({ toEmail, toName, subject, htmlContent, te
   const activeEmailFrom = (notificationConfig?.sender_email || env.EMAIL_FROM || '').trim().replace(/^["']|["']$/g, '');
 
   // Parse sender name and email from active config / env
-  let senderName = (env.BREVO_SENDER_NAME || 'MoboTech Mobile Care').trim().replace(/^["']|["']$/g, '');
-  let senderEmail = 'mobotechmobilecare.support@gmail.com';
+  const shop = await db.shops.getProfile().catch(() => null);
+  const senderName = getShopDetails(shop).name;
+  let senderEmail = shop?.email?.trim() || '';
 
   if (activeEmailFrom) {
     if (activeEmailFrom.includes('<')) {
       const match = activeEmailFrom.match(/^(.*?)\s*<([^>]+)>/);
       if (match) {
-        senderName = match[1]?.trim().replace(/^["']|["']$/g, '') || senderName;
         senderEmail = match[2]?.trim().replace(/^["']|["']$/g, '') || senderEmail;
       }
     } else {
@@ -83,12 +81,14 @@ export const sendBrevoEmail = async ({ toEmail, toName, subject, htmlContent, te
     }
   }
 
-  // Ensure sender email is verified in Brevo
-  if (senderEmail === 'notifications@mobotech.com') {
-    senderEmail = 'mobotechmobilecare.support@gmail.com';
+  if (!senderEmail) {
+    if (sensitive) throw new Error('Verification email requires a configured delivery provider.');
+    throw new AppError('Set a sender email in Notifications or a support email in Shop Profile before sending email.', 503, 'EMAIL_SENDER_REQUIRED');
   }
 
   const formattedFrom = `"${senderName}" <${senderEmail}>`;
+  const replyEmail = shop?.email?.trim() || senderEmail;
+  const branded = brandShopEmail(shop, { html: htmlContent, text: textContent || subject, apiUrl: env.API_URL });
 
   // 1. Try Brevo REST API v3 ONLY if a real REST API key (starts with xkeysib-) is provided
   const isBrevoApiKey = env.BREVO_API_KEY && env.BREVO_API_KEY.startsWith('xkeysib-');
@@ -112,11 +112,11 @@ export const sendBrevoEmail = async ({ toEmail, toName, subject, htmlContent, te
         to: [{ email: toEmail, name: toName || toEmail }],
         replyTo: {
           name: senderName,
-          email: senderEmail,
+          email: replyEmail,
         },
         subject,
-        htmlContent,
-        textContent: textContent || subject,
+        htmlContent: branded.html,
+        textContent: branded.text,
         ...(brevoAttachments ? { attachment: brevoAttachments } : {}),
       };
 
@@ -169,11 +169,11 @@ export const sendBrevoEmail = async ({ toEmail, toName, subject, htmlContent, te
 
         const info = await currentTransporter.sendMail({
           from: formattedFrom,
-          replyTo: formattedFrom,
+          replyTo: `"${senderName}" <${replyEmail}>`,
           to: { address: toEmail, name: toName || toEmail },
           subject,
-          text: textContent || subject,
-          html: htmlContent,
+          text: branded.text,
+          html: branded.html,
           ...(smtpAttachments ? { attachments: smtpAttachments } : {}),
         });
 

@@ -4,6 +4,8 @@ import QRCode from 'qrcode';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
+import { db } from '../db/db.js';
+import { getShopDetails } from '../utils/shopProfile.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -67,13 +69,14 @@ async function _doInitBaileys(forceRestart = false) {
   try {
     const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
     const { version } = await fetchLatestBaileysVersion();
+    const shopName = getShopDetails(await db.shops.getProfile().catch(() => null)).name;
 
     const currentSock = makeWASocket({
       version,
       auth: state,
       printQRInTerminal: true,
       logger: pino({ level: 'silent' }),
-      browser: ['Mobotech Care', 'Chrome', '1.0.0'],
+      browser: [shopName, 'Chrome', '1.0.0'],
       syncFullHistory: false,
     });
 
@@ -140,7 +143,7 @@ async function _doInitBaileys(forceRestart = false) {
         connectedUser = {
           jid: userJid,
           phone: phone,
-          name: currentSock?.user?.name || sock?.user?.name || 'Mobotech Care',
+          name: currentSock?.user?.name || sock?.user?.name || shopName,
         };
 
         console.log('========================================================');

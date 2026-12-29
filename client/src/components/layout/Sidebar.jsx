@@ -21,12 +21,17 @@ import { logout } from '../../store/authSlice';
 import { setShopProfile } from '../../store/settingsSlice';
 import { settingsService } from '../../services/settingsService';
 import { useTheme } from '../../context/ThemeContext';
+import { getShopLogo, applyShopDocumentBranding } from '../../utils/shopProfile';
 
 export const Sidebar = ({ isOpen, onClose, collapsed = false, onToggleCollapse }) => {
   const { user } = useSelector((state) => state.auth);
   const shop = useSelector((state) => state.settings.shop);
   const dispatch = useDispatch();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    applyShopDocumentBranding(shop);
+  }, [shop]);
 
   useEffect(() => {
     settingsService
@@ -39,11 +44,13 @@ export const Sidebar = ({ isOpen, onClose, collapsed = false, onToggleCollapse }
   }, [dispatch]);
 
   const { isDark } = useTheme();
-  const [failedLogoUrl, setFailedLogoUrl] = useState(null);
-  const logoUrl = (isDark
-    ? (shop?.logo_url_dark || shop?.logo_url)
-    : (shop?.logo_url || shop?.logo_url_dark))?.trim();
-  const hasLogo = Boolean(logoUrl) && failedLogoUrl !== logoUrl;
+  const [failedLogoUrls, setFailedLogoUrls] = useState([]);
+  const logoCandidates = { ...shop };
+  for (const field of ['logo_url', 'logo_url_dark', 'logo']) {
+    if (failedLogoUrls.includes(logoCandidates[field]?.trim())) logoCandidates[field] = '';
+  }
+  const logoUrl = getShopLogo(logoCandidates, { dark: isDark });
+  const hasLogo = Boolean(logoUrl);
 
   const handleLogout = async () => {
     // sweetalert2 is loaded on demand so it stays out of the initial bundle.
@@ -105,7 +112,7 @@ export const Sidebar = ({ isOpen, onClose, collapsed = false, onToggleCollapse }
                 src={logoUrl}
                 alt={shop?.name || 'Shop Logo'}
                 className={collapsed ? 'w-10 h-10 object-contain' : 'w-full h-12 object-contain'}
-                onError={() => setFailedLogoUrl(logoUrl)}
+                onError={() => setFailedLogoUrls(previous => [...previous, logoUrl])}
               />
             ) : (
               <>
@@ -115,10 +122,10 @@ export const Sidebar = ({ isOpen, onClose, collapsed = false, onToggleCollapse }
                 {!collapsed && (
                   <div className="min-w-0 flex-1">
                     <h1
-                      title="Demo mobile care"
+                      title={shop.name}
                       className="font-bold text-[var(--spatial-text-title)] text-[13px] tracking-tight leading-tight line-clamp-2 break-words"
                     >
-                      Demo mobile care
+                      {shop.name}
                     </h1>
                     {shop?.tagline?.trim() && (
                       <p

@@ -1,3 +1,4 @@
+import { getShopDetails, getShopLinksText } from '../utils/shopProfile.js';
 /**
  * Birthday Wishes Service
  * ------------------------------------------------------------------
@@ -134,8 +135,7 @@ const relationshipLine = (customer, today) => {
 };
 
 export const composeBirthdayMessage = ({ customer, shop, today = getIstNow() }) => {
-  const shopName = (shop?.name || 'Mobotech Mobile Care').trim();
-  const shopPhone = (shop?.phone || '').trim();
+  const { name: shopName, phone: shopPhone } = getShopDetails(shop);
   const name = firstNameOf(customer?.full_name);
   const bond = relationshipLine(customer, today);
   const variant = pickVariant(`${customer?.id || name}-${today.year}`, 3);
@@ -170,7 +170,7 @@ export const composeBirthdayMessage = ({ customer, shop, today = getIstNow() }) 
     },
   ][variant];
 
-  const signature = `Warm wishes,\nTeam ${shopName}${shopPhone ? `\n📞 ${shopPhone}` : ''}`;
+  const signature = `Warm wishes,\nTeam ${shopName}${shopPhone ? `\n📞 ${shopPhone}` : ''}${getShopLinksText(shop) ? `\n${getShopLinksText(shop)}` : ''}`;
 
   const whatsapp = `*${variants.headline}*\n\n${variants.lines.join('\n\n')}\n\n${signature.replace(`Team ${shopName}`, `*Team ${shopName}*`)}`;
   const text = `${variants.headline}\n\n${variants.lines.join('\n\n')}\n\n${signature}`;

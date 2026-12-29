@@ -5,6 +5,10 @@ import { Card, LoadingSpinner } from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
 import { JobCreate } from '../jobs/JobCreate';
 import { repairIntakeService } from '../../services/repairIntakeService';
+import { ShopLogo } from '../../components/common/ShopLogo';
+import { ShopLinks } from '../../components/common/ShopLinks';
+import { useTheme } from '../../context/ThemeContext';
+import { applyShopDocumentBranding } from '../../utils/shopProfile';
 
 const EMPTY_CUSTOMERS = [];
 const EMPTY_VERIFICATION = { customers: EMPTY_CUSTOMERS, phone: '', customer_token: '' };
@@ -31,12 +35,14 @@ function savedVerification(key) {
 }
 
 function RepairIntake({ shopId }) {
+  const { isDark } = useTheme();
   const storageKey = `repair-intake:${shopId}`;
   const verificationKey = `repair-intake-customer:${shopId}`;
   const [submission, setSubmission] = useState(() => savedSubmission(storageKey));
   const [verificationToken, setVerificationToken] = useState(() => savedVerification(verificationKey));
   const [verified, setVerified] = useState(EMPTY_VERIFICATION);
   const [shop, setShop] = useState(null);
+  useEffect(() => { if (shop) applyShopDocumentBranding(shop); }, [shop]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [lookupMessage, setLookupMessage] = useState('');
@@ -191,7 +197,7 @@ function RepairIntake({ shopId }) {
       {loading ? <LoadingSpinner label="Checking your location. Allow precise location to open the shop repair form." fullPage /> : loadError ? <Card>
         <div className="py-8 text-center space-y-4"><AlertCircle className="mx-auto h-10 w-10 text-rose-500" /><h1 className="text-xl font-semibold">Unable to open repair intake</h1><p role="alert" className="text-sm text-[var(--spatial-text-muted)]">{loadError}</p><Button onClick={() => { setLoading(true); setLoadError(''); setAttempt(value => value + 1); }}>Try again</Button></div>
       </Card> : <>
-        <p className="text-sm font-medium text-[var(--spatial-text-muted)]">{shop?.name}</p>
+        <ShopLogo shop={shop} dark={isDark} className="max-h-16 max-w-[220px] object-contain mb-2" /><p className="text-sm font-medium text-[var(--spatial-text-muted)]">{shop?.name}</p><ShopLinks shop={shop} className="text-xs mt-2" />
         {submission.receipt ? <Card>
           <div ref={successRef} tabIndex={-1} className="py-5 sm:py-8 text-center outline-none">
             <CheckCircle2 className="mx-auto w-14 h-14 text-emerald-500" />

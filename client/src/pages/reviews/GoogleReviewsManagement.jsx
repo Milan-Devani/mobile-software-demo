@@ -623,7 +623,7 @@ export const GoogleReviewsManagement = () => {
                 onChange={(e) =>
                   setSettingsData({ ...settingsData, google_review_url: e.target.value })
                 }
-                placeholder="https://g.page/r/CX_tsygbzKLqEBM/review"
+                placeholder="Paste your shop's Google review link"
                 className="w-full pl-9 pr-4 py-2.5 rounded-xl text-xs bg-[var(--spatial-bg-card-subtle)] border border-[var(--spatial-border)] text-[var(--spatial-text-title)] placeholder:text-slate-500 focus:outline-none focus:border-sky-500/60"
               />
             </div>

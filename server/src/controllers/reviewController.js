@@ -1,3 +1,4 @@
+import { getShopDetails, normalizeShopLink } from '../utils/shopProfile.js';
 import { db } from '../db/db.js';
 import { env } from '../config/env.js';
 import { AppError } from '../middleware/errorHandler.js';
@@ -184,18 +185,25 @@ export const getPublicReviewPage = async (req, res, next) => {
     }
 
     const settings = await db.reviewSettings.get();
-    const shop = reviewRequest.shop || (await db.shops.getProfile());
+    const shop = (await db.shops.getProfile()) || reviewRequest.shop;
     const job = reviewRequest.job;
 
     // Filter to safe public payload (never expose customer personal phone, exact costs, or private notes)
     const publicData = {
       token,
       shop: {
-        name: shop?.name || 'Mobotech Mobile Care',
-        tagline: shop?.tagline || 'Professional Smartphone Repair Care',
+        name: getShopDetails(shop).name,
+        tagline: getShopDetails(shop).tagline,
         logo_url: shop?.logo_url || null,
-        phone: shop?.phone || '',
-        google_review_url: settings?.google_review_url || 'https://g.page/r/CROHWMY3TX9dEBM/review',
+        logo_url_dark: shop?.logo_url_dark || null,
+        phone: getShopDetails(shop).phone,
+        address: getShopDetails(shop).address,
+        email: getShopDetails(shop).email,
+        website: shop?.website || '',
+        instagram_url: shop?.instagram_url || '',
+        facebook_url: shop?.facebook_url || '',
+        instagram_qr_url: shop?.instagram_qr_url || '',
+        google_review_url: normalizeShopLink(settings?.google_review_url),
       },
       repair: {
         job_number: job?.job_number || 'JOB-001',
@@ -254,6 +262,7 @@ export const generatePublicAiReview = async (req, res, next) => {
       : (reviewRequest.customer_feedback || '');
 
     const aiResult = await generateReviewText({
+      shopName: getShopDetails((await db.shops.getProfile()) || reviewRequest.shop).name,
       rating: stars,
       customerFeedback: cleanFeedback,
       previousDraft: prevReview,
@@ -336,6 +345,10 @@ export const continuePublicGoogleReview = async (req, res, next) => {
     }
 
     const settings = await db.reviewSettings.get();
+    const googleReviewUrl = normalizeShopLink(settings?.google_review_url);
+    if (!googleReviewUrl) {
+      throw new AppError('The shop has not configured its Google review link yet.', 503, 'REVIEW_URL_NOT_CONFIGURED');
+    }
 
     // Record redirect timestamp and save any final edits
     const updates = {
@@ -349,7 +362,7 @@ export const continuePublicGoogleReview = async (req, res, next) => {
     res.json({
       success: true,
       data: {
-        google_review_url: settings?.google_review_url || 'https://g.page/r/CROHWMY3TX9dEBM/review',
+        google_review_url: googleReviewUrl,
       },
     });
   } catch (err) {

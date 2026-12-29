@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { env } from '../config/env.js';
+import { DEMO_SHOP, getShopDetails } from '../utils/shopProfile.js';
 
 /**
  * Safe AI Provider Logger
@@ -68,7 +69,7 @@ const cleanReviewOutput = (rawText, maxWords = 55) => {
 /**
  * Build a structured, honest prompt adhering strictly to Google Review policies
  */
-const buildReviewPrompt = ({ rating, customerFeedback, previousDraft, regenerate, deviceBrand, deviceModel, problem, servicePerformed, language = 'English' }) => {
+const buildReviewPrompt = ({ shopName, rating, customerFeedback, previousDraft, regenerate, deviceBrand, deviceModel, problem, servicePerformed, language = 'English' }) => {
   const stars = Math.min(5, Math.max(1, parseInt(rating || 5, 10)));
   const device = `${deviceBrand || ''} ${deviceModel || ''}`.trim() || 'phone';
   const issue = problem || 'device issue';
@@ -91,7 +92,7 @@ Do not repeat the structure, phrasing, or opening of the previous draft below:
 PREVIOUS DRAFT TO AVOID: "${prev}"\n`
     : '';
 
-  return `You are a real customer writing a short, authentic Google review for a mobile repair shop named "Mobotech Mobile Care".
+  return `You are a real customer writing a short, authentic Google review for a mobile repair shop named "${getShopDetails({ name: shopName }).name}".
 
 RATING: ${stars} out of 5 stars
 DEVICE: ${device}
@@ -257,8 +258,8 @@ const callOpenRouter = async ({
       headers: {
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
-        'HTTP-Referer': 'https://mobotech.com',
-        'X-Title': 'Mobotech Mobile Care',
+        'HTTP-Referer': env.APP_URL || env.CLIENT_URL || 'http://localhost:5173',
+        'X-Title': 'Mobile Repair Management',
       },
       timeout,
     });
@@ -300,6 +301,7 @@ const providerCallers = {
  * Priority 1: Gemini -> Priority 2: Groq -> Priority 3: OpenRouter
  */
 export const generateReviewText = async ({
+  shopName = DEMO_SHOP.name,
   rating = 5,
   customerFeedback = '',
   previousDraft = '',
@@ -311,6 +313,7 @@ export const generateReviewText = async ({
   language = 'English',
 }) => {
   const prompt = buildReviewPrompt({
+    shopName,
     rating,
     customerFeedback,
     previousDraft,
@@ -538,7 +541,7 @@ const buildOwnerReplyPrompt = ({
   const cleanComment = extractOriginalReviewComment(reviewComment);
   const detectedLang = detectReviewLanguage(cleanComment);
   const usableName = extractUsableFirstName(reviewerName);
-  const shortShopName = String(shopName || 'Mobotech Mobile Care').trim();
+  const shortShopName = getShopDetails({ name: shopName }).name;
 
   let targetLanguageRule =
     'Write the reply ONLY in simple, natural everyday English (the way a friendly local shop owner talks directly to a customer).';
@@ -574,7 +577,7 @@ const buildOwnerReplyPrompt = ({
         : 'Warm, grounded, sincere, and natural—like a real caring shop owner replying personally from their phone (never corporate PR or overly dramatic). Include 2 to 3 fitting emojis (e.g. 😊, 🙏, ❤️, 📱, ✨, 👍).';
 
   const sanitizedInstructions = String(customInstructions || '').trim().slice(0, 500);
-  const cityHint = businessLocation && /surat/i.test(businessLocation) ? 'Surat' : '';
+  const cityHint = String(businessLocation || '').trim().slice(0, 120);
   const ratingGuidance =
     stars >= 4
       ? cleanComment
@@ -619,7 +622,7 @@ export const __setTestReplyGeneratorOverride = (fn) => {
 };
 
 export const generateBusinessReviewReply = async ({
-  shopName = 'Mobotech Mobile Care',
+  shopName = DEMO_SHOP.name,
   businessLocation = '',
   starRating = 5,
   reviewerName = 'Customer',

@@ -1,3 +1,4 @@
+import { getShopDetails, getShopLinksText } from '../utils/shopProfile.js';
 import crypto from 'crypto';
 import { db } from '../db/db.js';
 import { env } from '../config/env.js';
@@ -58,7 +59,8 @@ export const triggerAutoReviewInvitation = async ({ jobId, invoiceId = null, cli
     const { token, hash } = generateSecureReviewToken();
 
     // Determine client base URL
-    const baseUrl = clientUrl || env.CLIENT_URL || env.APP_URL || 'http://localhost:5173';
+    const baseUrl = clientUrl || env.CLIENT_URL || env.APP_URL || (env.NODE_ENV === 'production' ? '' : 'http://localhost:5173');
+    if (!/^https?:\/\//i.test(baseUrl)) return null;
     const reviewLink = `${baseUrl.replace(/\/+$/, '')}/review/${token}`;
 
     // Create or retrieve review request record
@@ -87,7 +89,7 @@ export const triggerAutoReviewInvitation = async ({ jobId, invoiceId = null, cli
     const greeting = getDynamicGreeting();
     const customerName = (customer?.full_name || 'Customer').trim();
     const deviceName = `${job.device?.brand || ''} ${job.device?.model || 'Device'}`.trim();
-    const shopName = shop?.name || 'Mobotech mobile care';
+    const shopName = getShopDetails(shop).name;
 
     const message =
       `${greeting} *${customerName}*!\n\n` +
@@ -97,7 +99,8 @@ export const triggerAutoReviewInvitation = async ({ jobId, invoiceId = null, cli
       `You can share your thoughts or use our quick AI review helper here:\n\n` +
       `⭐ *Review Link:*\n` +
       `${reviewLink}\n\n` +
-      `Your feedback helps us serve you better. Thank you for trusting *${shopName}*!`;
+      `Your feedback helps us serve you better. Thank you for trusting *${shopName}*!` +
+      (getShopLinksText(shop) ? `\n\n${getShopLinksText(shop)}` : '');
 
     // 6. Dispatch review invitation via WhatsApp (Baileys -> Fast2SMS WhatsApp fallback)
     // Legacy safety: if previously configured as SMS or BOTH, gracefully send via WhatsApp

@@ -1,4 +1,6 @@
+import { getShopDetails, escapeShopHtml, getShopLogo, getInstagramQrSource } from '../utils/shopProfile.js';
 import { getAllWarrantyClaims } from "../utils/warrantyUtils.js";
+import { renderShopLinksHtml, renderShopBankHtml } from "../utils/shopBranding.js";
 import fs from "fs";
 import path from "path";
 import os from "os";
@@ -293,14 +295,14 @@ export function generateFallbackVectorPdfBuffer({
   // Shop Header
   add(
     "BT /F2 16 Tf 40 800 Td (" +
-      sanitize(shop?.name || "MoboTech Mobile Care") +
+      sanitize(getShopDetails(shop).name) +
       ") Tj ET",
   );
   add(
     "BT /F1 9 Tf 40 786 Td (" +
-      sanitize(shop?.address || "Surat, Gujarat") +
+      sanitize(getShopDetails(shop).address) +
       " | Tel: " +
-      sanitize(shop?.phone || "080000 24439") +
+      sanitize(getShopDetails(shop).phone) +
       ") Tj ET",
   );
   add("0.75 w 40 774 m 555 774 l S");
@@ -348,7 +350,7 @@ export function generateFallbackVectorPdfBuffer({
     );
     add(
       "BT /F1 8.5 Tf 380 682 Td (City: " +
-        sanitize(customer?.city || "Surat") +
+        sanitize(customer?.city || "") +
         ") Tj ET",
     );
 
@@ -643,8 +645,9 @@ export async function generateInvoicePdfBuffer({
 }) {
   const browserBinary = findBrowserBinary();
 
-  // Use demo branding for the final repair invoice.
-  const shopLogoDataUrl = "";
+  const shopObj = getShopDetails(shop);
+  const currencySymbol = escapeShopHtml(shopObj.currency_symbol || "₹");
+  const shopLogoDataUrl = await imageSourceToDataUrl(getShopLogo(shopObj));
 
   const dev = job.device || {};
   const cust = job.customer || {};
@@ -674,17 +677,6 @@ export async function generateInvoicePdfBuffer({
     })),
   ];
   const payments = job.payments || [];
-  const shopObj = {
-    name: "Demo Mobile Repair",
-    address: "Demo address, Example City",
-    city: "Example City",
-    state: "",
-    postal_code: "",
-    phone: "Demo number",
-    email: "demo@example.com",
-    timings: "",
-    terms_conditions: shop?.terms_conditions || "",
-  };
 
   const d = job.created_at ? new Date(job.created_at) : new Date();
   const months = [
@@ -746,9 +738,7 @@ export async function generateInvoicePdfBuffer({
 
   const sigD = invoice?.issued_at ? new Date(invoice.issued_at) : new Date();
   const sigDate = `(${String(sigD.getDate()).padStart(2, "0")}-${String(sigD.getMonth() + 1).padStart(2, "0")}-${sigD.getFullYear()} ${String(sigD.getHours()).padStart(2, "0")}:${String(sigD.getMinutes()).padStart(2, "0")})`;
-  const techName = /mobotech/i.test(job.technician?.full_name || "")
-    ? "Demo Technician"
-    : (job.technician?.full_name || "Demo Technician");
+  const techName = job.technician?.full_name || "Technician";
 
   const rawAccessories = job.accessories_received || [];
   let actualReceivedAccessories = [];
@@ -776,7 +766,7 @@ export async function generateInvoicePdfBuffer({
   const paidViaSummary =
     payments.length > 0
       ? payments
-          .map((p) => `${p.payment_method} (₹${Number(p.amount).toFixed(2)})`)
+          .map((p) => `${p.payment_method} (${currencySymbol}${Number(p.amount).toFixed(2)})`)
           .join(", ")
       : "Not recorded";
 
@@ -784,7 +774,7 @@ export async function generateInvoicePdfBuffer({
 <html>
 <head>
 <meta charset="utf-8">
-<title>Demo Invoice - ${job.job_number}</title>
+<title>${escapeShopHtml(shopObj.name)} Invoice - ${job.job_number}</title>
 <style>
   @page {
     size: A4 portrait;
@@ -886,18 +876,18 @@ export async function generateInvoicePdfBuffer({
           shopLogoDataUrl
             ? `
           <div style="width:150px; max-width:150px; height:48px; border-radius:6px; display:flex; align-items:center; justify-content:center; overflow:hidden; background:#fff; flex-shrink:0;">
-            <img src="${shopLogoDataUrl}" alt="${shopObj.name}" style="width:100%; max-width:150px; max-height:100%; object-fit:contain; display:block;" />
+            <img src="${escapeShopHtml(shopLogoDataUrl)}" alt="${escapeShopHtml(shopObj.name)}" style="width:100%; max-width:150px; max-height:100%; object-fit:contain; display:block;" />
           </div>
         `
             : `
           <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
             <rect x="3" y="3" width="26" height="26" rx="6" stroke="#000" stroke-width="2.5" />
-            <path d="M9 22V10L16 17L23 10V22" stroke="#000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M11 8H21V24H11Z" stroke="#000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
             <circle cx="16" cy="7" r="1.5" fill="#000" />
           </svg>
           <div>
-            <div style="font-size:22px; font-weight:900; line-height:1; letter-spacing:-0.5px;">${shopObj.name.toLowerCase()}</div>
-            <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:#1e293b;">Demo service centre</div>
+            <div style="font-size:22px; font-weight:900; line-height:1; letter-spacing:-0.5px;">${escapeShopHtml(shopObj.name.toLowerCase())}</div>
+            <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:#1e293b;">${escapeShopHtml(shopObj.tagline)}</div>
           </div>
         `
         }
@@ -906,6 +896,13 @@ export async function generateInvoicePdfBuffer({
         <div style="font-size:22px; font-weight:900; line-height:1.1;">Service Record</div>
         <div style="font-size:11.5px; color:#475569;">Tax Invoice & Device Inspection Report</div>
       </div>
+    </div>
+
+    <div style="font-size:9px; line-height:1.3; margin-bottom:4px;">
+      <div>${escapeShopHtml([shopObj.address, shopObj.city, shopObj.state, shopObj.postal_code].filter(Boolean).join(', '))}</div>
+      <div>Phone: ${escapeShopHtml(shopObj.phone)} • Email: ${escapeShopHtml(shopObj.email)}</div>
+      ${renderShopLinksHtml(shopObj)}
+      ${renderShopBankHtml(shopObj.bank_details)}
     </div>
 
     <!-- Main Outer Table -->
@@ -983,7 +980,7 @@ export async function generateInvoicePdfBuffer({
                 ? `
             <div style="font-weight:700; font-size:11.5px; text-transform:uppercase; margin-bottom:2px; display:flex; justify-content:space-between; align-items:center;">
               <span>Service & Warranty Claim History (${allWarrantyClaims.length} Claim${allWarrantyClaims.length > 1 ? "s" : ""}):</span>
-              <span style="color:#166534; font-size:10px; font-weight:700;">100% Free Rework (₹0 Due)</span>
+              <span style="color:#166534; font-size:10px; font-weight:700;">100% Free Rework (${currencySymbol}0 Due)</span>
             </div>
             <table style="width:100%; border-collapse:collapse; border:1px solid #000; font-size:10px;">
               <thead>
@@ -1151,7 +1148,7 @@ export async function generateInvoicePdfBuffer({
       <div style="padding:4px 6px;" class="border-b">
         <div style="display:flex; justify-content:space-between; font-weight:700; margin-bottom:3px;">
           <span style="font-size:12.5px; text-transform:uppercase;">Tax Invoice & Repair Charges</span>
-          <span style="font-family:monospace; font-size:11.5px;">Invoice No: ${invoice?.invoice_number || "INV-2026-000001"}</span>
+          <span style="font-family:monospace; font-size:11.5px;">Invoice No: ${invoice?.invoice_number || "Not issued"}</span>
         </div>
         <table class="items-table">
           <thead>
@@ -1161,8 +1158,8 @@ export async function generateInvoicePdfBuffer({
               <th style="width:80px; text-align:center;">Warranty</th>
               <th style="width:55px; text-align:center;">Type</th>
               <th style="width:35px; text-align:center;">Qty</th>
-              <th style="width:80px; text-align:right;">Unit Rate (₹)</th>
-              <th style="width:85px; text-align:right;">Total (₹)</th>
+              <th style="width:80px; text-align:right;">Unit Rate (${currencySymbol})</th>
+              <th style="width:85px; text-align:right;">Total (${currencySymbol})</th>
             </tr>
           </thead>
           <tbody>
@@ -1205,12 +1202,12 @@ export async function generateInvoicePdfBuffer({
             <div>Paid Via: ${paidViaSummary}</div>
           </div>
           <div style="width:230px; font-family:monospace; font-size:11.5px; line-height:1.3;">
-            <div style="display:flex; justify-content:space-between;"><span>Subtotal:</span><b>₹${Number(invoice?.subtotal ?? job.subtotal ?? items.reduce((sum, item) => sum + Number(item.total_price || 0), 0)).toFixed(2)}</b></div>
-            ${Number(invoice?.discount || 0) > 0 ? `<div style="display:flex; justify-content:space-between;"><span>Discount Applied${invoice?.discount_type === "PERCENTAGE" && invoice?.discount_value ? ` (${invoice.discount_value}%)` : ""}:</span><b>-₹${Number(invoice.discount).toFixed(2)}</b></div>` : ""}
-            ${Number(invoice?.tax_amount || 0) > 0 || Number(invoice?.tax_rate || 0) > 0 ? `<div style="display:flex; justify-content:space-between;"><span>GST / Tax (${invoice?.tax_rate ?? 18}%):</span><b>₹${Number(invoice?.tax_amount || 0).toFixed(2)}</b></div>` : `<div style="display:flex; justify-content:space-between; color:#666;"><span>GST / Tax:</span><b>Nil (₹0.00)</b></div>`}
-            <div style="display:flex; justify-content:space-between; border-top:1px solid #000; padding-top:2px; font-weight:900; font-size:12.5px;"><span>Total Invoice Amount:</span><span>₹${Number(invoice?.total_amount || job.total_amount || 0).toFixed(2)}</span></div>
-            <div style="display:flex; justify-content:space-between; font-weight:700;"><span>Amount Paid:</span><span>₹${Number(invoice?.paid_amount || job.paid_amount || 0).toFixed(2)}</span></div>
-            <div style="display:flex; justify-content:space-between; border-top:1px solid #000; padding-top:2px; font-weight:900;"><span>Balance Remaining:</span><span>₹${Number(invoice?.balance_due || job.balance_due || 0).toFixed(2)}</span></div>
+            <div style="display:flex; justify-content:space-between;"><span>Subtotal:</span><b>${currencySymbol}${Number(invoice?.subtotal ?? job.subtotal ?? items.reduce((sum, item) => sum + Number(item.total_price || 0), 0)).toFixed(2)}</b></div>
+            ${Number(invoice?.discount || 0) > 0 ? `<div style="display:flex; justify-content:space-between;"><span>Discount Applied${invoice?.discount_type === "PERCENTAGE" && invoice?.discount_value ? ` (${invoice.discount_value}%)` : ""}:</span><b>-${currencySymbol}${Number(invoice.discount).toFixed(2)}</b></div>` : ""}
+            ${Number(invoice?.tax_amount || 0) > 0 || Number(invoice?.tax_rate || 0) > 0 ? `<div style="display:flex; justify-content:space-between;"><span>GST / Tax (${invoice?.tax_rate ?? 18}%):</span><b>${currencySymbol}${Number(invoice?.tax_amount || 0).toFixed(2)}</b></div>` : `<div style="display:flex; justify-content:space-between; color:#666;"><span>GST / Tax:</span><b>Nil (${currencySymbol}0.00)</b></div>`}
+            <div style="display:flex; justify-content:space-between; border-top:1px solid #000; padding-top:2px; font-weight:900; font-size:12.5px;"><span>Total Invoice Amount:</span><span>${currencySymbol}${Number(invoice?.total_amount || job.total_amount || 0).toFixed(2)}</span></div>
+            <div style="display:flex; justify-content:space-between; font-weight:700;"><span>Amount Paid:</span><span>${currencySymbol}${Number(invoice?.paid_amount || job.paid_amount || 0).toFixed(2)}</span></div>
+            <div style="display:flex; justify-content:space-between; border-top:1px solid #000; padding-top:2px; font-weight:900;"><span>Balance Remaining:</span><span>${currencySymbol}${Number(invoice?.balance_due || job.balance_due || 0).toFixed(2)}</span></div>
           </div>
         </div>
       </div>
@@ -1223,7 +1220,7 @@ export async function generateInvoicePdfBuffer({
             ? `
         <div style="padding:4px 6px; margin-top:4px;">
           <div style="font-weight:700; font-size:12px; text-transform:uppercase; margin-bottom:2px;">Terms and Conditions:</div>
-          <div style="font-size:10px; line-height:1.25; color:#000; white-space:pre-wrap; word-break:break-word;">${shopObj.terms_conditions}</div>
+          <div style="font-size:10px; line-height:1.25; color:#000; white-space:pre-wrap; word-break:break-word;">${escapeShopHtml(shopObj.terms_conditions)}</div>
         </div>
         `
             : ""
@@ -1269,16 +1266,16 @@ ${
           shopLogoDataUrl
             ? `
           <div style="width:150px; max-width:150px; height:48px; border-radius:4px; display:flex; align-items:center; justify-content:center; overflow:hidden; background:#fff; flex-shrink:0;">
-            <img src="${shopLogoDataUrl}" alt="${shopObj.name}" style="width:100%; max-width:150px; max-height:100%; object-fit:contain; display:block;" />
+            <img src="${escapeShopHtml(shopLogoDataUrl)}" alt="${escapeShopHtml(shopObj.name)}" style="width:100%; max-width:150px; max-height:100%; object-fit:contain; display:block;" />
           </div>
         `
             : `
           <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
             <rect x="3" y="3" width="26" height="26" rx="6" stroke="#000" stroke-width="2.5" />
-            <path d="M9 22V10L16 17L23 10V22" stroke="#000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M11 8H21V24H11Z" stroke="#000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
             <circle cx="16" cy="7" r="1.5" fill="#000" />
           </svg>
-          <span style="font-size:20px; font-weight:900;">${shopObj.name.toLowerCase()}</span>
+          <span style="font-size:20px; font-weight:900;">${escapeShopHtml(shopObj.name.toLowerCase())}</span>
         `
         }
       </div>
@@ -1290,28 +1287,28 @@ ${
 
     <!-- Support Banner -->
     <div style="padding:2px 0; font-size:10.5px; font-style:italic; border-bottom:1px solid #000; margin-bottom:4px;">
-      Need Help? Contact Mobotech mobile care at <b>${shopObj.phone}</b> or visit ${shopObj.address}, Surat for all support on your smartphones & tablets.
+      Need Help? Contact ${escapeShopHtml(shopObj.name)} at <b>${escapeShopHtml(shopObj.phone)}</b> or visit ${escapeShopHtml(shopObj.address)} for all support on your smartphones & tablets.
     </div>
 
     <!-- Complete 17 Terms -->
     <div style="font-size:10px; line-height:1.25; text-align:justify;">
-      <div style="font-weight:700; margin-bottom:2px;">All device intake, diagnostic, and repair services conducted by Mobotech mobile care are subject to the following standard service terms and conditions:</div>
+      <div style="font-weight:700; margin-bottom:2px;">All device intake, diagnostic, and repair services conducted by ${escapeShopHtml(shopObj.name)} are subject to the following standard service terms and conditions:</div>
       <ul style="margin:0; padding-left:14px;">
-        <li style="margin-bottom:2px;">In case of any Tempering/Unauthorised Modification found While doing micro inspection at our centre then Mobotech will not be able to provide any service on this unit. device will be return back to customer un-repaired in the damaged condition itself, Mobotech will not be responsible for returning the product in the same condition as received from the customer, Deterioration to normal functioning, including a total shutdown of the device can happen in such scenarios, also Mobotech may not be able to provide any service on this unit in future.</li>
-        <li style="margin-bottom:2px;">While submitting device (warranty/non-warranty) if there is any damage are present Then there may be a chance while opening/servicing your device by Mobotech Repair Centre that damage may be increased or any other hardware issue May appeared, for that Mobotech is not responsible.</li>
-        <li style="margin-bottom:2px;">While submitting device Remove any SIM card, case, screen protector or accessories from your device. As a part of repair Mobotech may have to remove and discard such accessories, in such cases Mobotech is not responsible for any damage or loss of SIM card, case, screen protector or accessories.</li>
-        <li style="margin-bottom:2px;">The charges for labour as well as spares used for non-warranty repair shall be as per the applicable price lists approved and recommended by Mobotech.</li>
-        <li style="margin-bottom:2px;">The Estimate price given at the time of acceptance of the Product to repairs are Provisional and may vary at the time of detailed inspection. Should the final expected charges be more than the initial estimate, Mobotech will proceed only after taking the approval of the Customer.</li>
-        <li style="margin-bottom:2px;">In the event the final estimate/Re-Quote from Mobotech Repair Centre is not approved by the customer within 2 days, the device will be return back to customer "as is condition (partly repaired/un-repaired)" in the damaged condition itself, Mobotech will not be responsible for returning the product in the same condition as received from the customer, Deterioration to normal functioning, including a total shutdown of the device can happen in such scenarios.</li>
-        <li style="margin-bottom:2px;">Mobotech shall make all efforts to ensure that the product is repaired within 7 working days from the receipt of faulty product. At times however, due to non-availability/shortage of critical spare parts or complicated fault, the repair turnaround time may take longer than the indicated while accepting the machine for repair. Mobotech will not be responsible for any loss/losses whatsoever in the event of the delay in repair for such aforementioned reasons.</li>
+        <li style="margin-bottom:2px;">In case of any Tempering/Unauthorised Modification found While doing micro inspection at our centre then ${escapeShopHtml(shopObj.name)} will not be able to provide any service on this unit. device will be return back to customer un-repaired in the damaged condition itself, ${escapeShopHtml(shopObj.name)} will not be responsible for returning the product in the same condition as received from the customer, Deterioration to normal functioning, including a total shutdown of the device can happen in such scenarios, also ${escapeShopHtml(shopObj.name)} may not be able to provide any service on this unit in future.</li>
+        <li style="margin-bottom:2px;">While submitting device (warranty/non-warranty) if there is any damage are present Then there may be a chance while opening/servicing your device by ${escapeShopHtml(shopObj.name)} that damage may be increased or any other hardware issue May appeared, for that ${escapeShopHtml(shopObj.name)} is not responsible.</li>
+        <li style="margin-bottom:2px;">While submitting device Remove any SIM card, case, screen protector or accessories from your device. As a part of repair ${escapeShopHtml(shopObj.name)} may have to remove and discard such accessories, in such cases ${escapeShopHtml(shopObj.name)} is not responsible for any damage or loss of SIM card, case, screen protector or accessories.</li>
+        <li style="margin-bottom:2px;">The charges for labour as well as spares used for non-warranty repair shall be as per the applicable price lists approved and recommended by ${escapeShopHtml(shopObj.name)}.</li>
+        <li style="margin-bottom:2px;">The Estimate price given at the time of acceptance of the Product to repairs are Provisional and may vary at the time of detailed inspection. Should the final expected charges be more than the initial estimate, ${escapeShopHtml(shopObj.name)} will proceed only after taking the approval of the Customer.</li>
+        <li style="margin-bottom:2px;">In the event the final estimate/Re-Quote from ${escapeShopHtml(shopObj.name)} is not approved by the customer within 2 days, the device will be return back to customer "as is condition (partly repaired/un-repaired)" in the damaged condition itself, ${escapeShopHtml(shopObj.name)} will not be responsible for returning the product in the same condition as received from the customer, Deterioration to normal functioning, including a total shutdown of the device can happen in such scenarios.</li>
+        <li style="margin-bottom:2px;">${escapeShopHtml(shopObj.name)} shall make all efforts to ensure that the product is repaired within 7 working days from the receipt of faulty product. At times however, due to non-availability/shortage of critical spare parts or complicated fault, the repair turnaround time may take longer than the indicated while accepting the machine for repair. ${escapeShopHtml(shopObj.name)} will not be responsible for any loss/losses whatsoever in the event of the delay in repair for such aforementioned reasons.</li>
         <li style="margin-bottom:2px;">For Same day Display/Battery repair for smartphones, the Turn Around Time may be depending upon the scenario and intensity of the issue and stock availability.</li>
-        <li style="margin-bottom:2px;">Mobotech is not liable for any delays, non-performance, failure or non-delivery of the product due to contingencies arising from any force measure, act of God, storm, earthquake, accident, strikes, lockout, industrial dispute, labour trouble, transportation embargo, imminence or the existence of any state emergency, war, civil commotion right, approval or imposition of sanctions or any measure taken by government which renders it impossible or impractical for Mobotech to perform supply, service or deliver the Product to the Customer.</li>
-        <li style="margin-bottom:2px;">The customer shall take the delivery of the Product within 30 (Thirty) days of intimation (either by Phone call or through Email or Text Message/WhatsApp Message) from Mobotech. In the event the delivery is not taken by the customer, Mobotech reserves the right to Auction the Product to recover the repair/ storage charges.</li>
+        <li style="margin-bottom:2px;">${escapeShopHtml(shopObj.name)} is not liable for any delays, non-performance, failure or non-delivery of the product due to contingencies arising from any force measure, act of God, storm, earthquake, accident, strikes, lockout, industrial dispute, labour trouble, transportation embargo, imminence or the existence of any state emergency, war, civil commotion right, approval or imposition of sanctions or any measure taken by government which renders it impossible or impractical for ${escapeShopHtml(shopObj.name)} to perform supply, service or deliver the Product to the Customer.</li>
+        <li style="margin-bottom:2px;">The customer shall take the delivery of the Product within 30 (Thirty) days of intimation (either by Phone call or through Email or Text Message/WhatsApp Message) from ${escapeShopHtml(shopObj.name)}. In the event the delivery is not taken by the customer, ${escapeShopHtml(shopObj.name)} reserves the right to Auction the Product to recover the repair/ storage charges.</li>
         <li style="margin-bottom:2px;">Following warranty service your device or a replacement product will be returned to you as configured when originally purchased, subject to applicable updates. Third party applications installed may not be compatible or work as a result of the software update. You will be responsible for reinstalling all other software programs, data and information. Recovery and reinstallation of other software programs, data and information are not covered under warranty.</li>
-        <li style="margin-bottom:2px;">The Customer must produce the Original Service or Digital Service Report at the time of taking the delivery. Mobotech reserves the right to refuse delivery upon non-production of the original service report, if you fail to provide, Mobotech reserves the right to retain the product till it is provided. Mobotech may at its sole discretion consider alternative modes to verify the authenticity of the customer and choose to deliver the product only after verifying the credentials of the customer.</li>
-        <li style="margin-bottom:2px;">Mobotech mobile care acts as an independent multi-brand hardware & software service center, where decision making authorities on repair / replacement / warranty deliverables is governed by Mobotech Service Policies.</li>
+        <li style="margin-bottom:2px;">The Customer must produce the Original Service or Digital Service Report at the time of taking the delivery. ${escapeShopHtml(shopObj.name)} reserves the right to refuse delivery upon non-production of the original service report, if you fail to provide, ${escapeShopHtml(shopObj.name)} reserves the right to retain the product till it is provided. ${escapeShopHtml(shopObj.name)} may at its sole discretion consider alternative modes to verify the authenticity of the customer and choose to deliver the product only after verifying the credentials of the customer.</li>
+        <li style="margin-bottom:2px;">${escapeShopHtml(shopObj.name)} acts as an independent multi-brand hardware & software service center, where decision making authorities on repair / replacement / warranty deliverables is governed by ${escapeShopHtml(shopObj.name)} Service Policies.</li>
         <li style="margin-bottom:2px;">For any payments refund if repair/service got cancelled for any reason, amount will be transferred only through Bank Transfer or UPI to customer account in 4-5 bank working days (after customer provided their bank details).</li>
-        <li style="margin-bottom:2px;">Vintage / Obsolete Products: Products where parts have been discontinued by manufacturers are repaired strictly subject to compatible component availability. Mobotech does not guarantee OEM part availability for discontinued lines.</li>
+        <li style="margin-bottom:2px;">Vintage / Obsolete Products: Products where parts have been discontinued by manufacturers are repaired strictly subject to compatible component availability. ${escapeShopHtml(shopObj.name)} does not guarantee OEM part availability for discontinued lines.</li>
         <li style="margin-bottom:2px;">This equipment is accepted subject to repair terms and conditions mentioned above and/or on website, printed overleaf or attached in e-mail along with digital service report and digital delivery report sent on customer email ID or WhatsApp.</li>
         <li style="margin-bottom:2px;">By accepting the Service report / Final Invoice, it is deemed that the Customer agrees to all the terms and conditions mentioned in the Service Report.</li>
       </ul>
@@ -1433,19 +1430,21 @@ function saleNumberToWords(amount) {
 export async function generateSaleInvoicePdfBuffer({ sale, shop }) {
   const browserBinary = findBrowserBinary();
 
-  const shopName = shop?.name || shop?.shop_name || "Shree Mobile Shop";
-  const shopAddress =
-    shop?.address ||
-    "G/456, Basant Lok Comm., Vasant Vihar, Tardeo Road, Maharashtra - 400001";
-  const shopPhone = shop?.phone || "Ph. 111 2222 3333";
-  const shopTaxNo = shop?.tax_number || "26CORPP3939N1ZA";
-  const shopLogoRaw = (shop?.logo_url || "").trim();
-  const instagramQrRaw = (shop?.instagram_qr_url || "").trim();
+  const details = getShopDetails({ ...shop, name: shop?.name || shop?.shop_name });
+  const shopName = details.name;
+  const currencySymbol = escapeShopHtml(details.currency_symbol || "₹");
+  const shopAddress = details.address;
+  const shopPhone = details.phone;
+  const configuredTerms = sale?.terms_conditions || details.terms_conditions;
+  const termsText = Array.isArray(configuredTerms) ? configuredTerms.join('\n') : String(configuredTerms || '');
+  const shopTaxNo = shop?.tax_number || "";
+  const shopLogoRaw = getShopLogo(shop);
+  const instagramQrRaw = getInstagramQrSource(shop);
 
   // Convert shop logo to inline base64 Data URL so Chromium headless embeds it reliably
   const shopLogoDataUrl = await imageSourceToDataUrl(shopLogoRaw);
 
-  const invoiceNumber = sale?.invoice_no_seq || sale?.invoice_number || "47";
+  const invoiceNumber = sale?.invoice_number || sale?.invoice_no_seq || "Pending";
   const invoiceDate = sale?.invoice_date
     ? String(sale.invoice_date).split("T")[0]
     : new Date().toISOString().split("T")[0];
@@ -1594,7 +1593,7 @@ export async function generateSaleInvoicePdfBuffer({ sale, shop }) {
         shopLogoDataUrl
           ? `
         <div style="width:150px; max-width:150px; height:48px; border-radius:6px; display:flex; align-items:center; justify-content:center; flex-shrink:0; overflow:hidden; background:#fff;">
-          <img src="${shopLogoDataUrl}" alt="${shopName}" style="width:100%; max-width:150px; max-height:100%; object-fit:contain; display:block;" />
+          <img src="${escapeShopHtml(shopLogoDataUrl)}" alt="${escapeShopHtml(shopName)}" style="width:100%; max-width:150px; max-height:100%; object-fit:contain; display:block;" />
         </div>
       `
           : `
@@ -1605,15 +1604,17 @@ export async function generateSaleInvoicePdfBuffer({ sale, shop }) {
               <line x1="12" y1="18" x2="12.01" y2="18"/>
             </svg>
           </div>
-          <span style="font-size:7px; font-weight:900; text-transform:uppercase; margin-top:2px;">PHONE SHOP</span>
-          <span style="font-size:6px; color:#64748b; text-transform:uppercase;">SLOGAN HERE</span>
+          <span style="font-size:7px; font-weight:900; text-transform:uppercase; margin-top:2px;">${escapeShopHtml(details.name)}</span>
+          <span style="font-size:6px; color:#64748b; text-transform:uppercase;">${escapeShopHtml(details.tagline)}</span>
         </div>
       `
       }
       <div>
-        ${shopLogoDataUrl ? "" : `<h1 style="font-size:20px; font-weight:900; color:#000000; margin:0 0 2px 0; line-height:1.1;">${shopName}</h1>`}
-        <p style="font-size:10.5px; color:#000000; margin:0 0 2px 0; line-height:1.2;">${shopAddress}</p>
-        <p style="font-size:10.5px; font-weight:700; color:#000000; margin:0;">${shopPhone}</p>
+        ${shopLogoDataUrl ? "" : `<h1 style="font-size:20px; font-weight:900; color:#000000; margin:0 0 2px 0; line-height:1.1;">${escapeShopHtml(shopName)}</h1>`}
+        <p style="font-size:10.5px; color:#000000; margin:0 0 2px 0; line-height:1.2;">${escapeShopHtml(shopAddress)}</p>
+        <p style="font-size:10.5px; font-weight:700; color:#000000; margin:0;">${escapeShopHtml(shopPhone)}</p>
+        ${renderShopLinksHtml(details)}
+        ${renderShopBankHtml(sale?.bank_details ?? details.bank_details)}
       </div>
     </div>
 
@@ -1643,7 +1644,7 @@ export async function generateSaleInvoicePdfBuffer({ sale, shop }) {
   <!-- Slogan Banner -->
   <div style="border-top:1px solid #000000; border-bottom:1px solid #000000; padding:3px 0; text-align:center; margin-bottom:8px;">
     <span style="font-size:10px; font-weight:600; color:#000000;">
-      Get All Your Desired Smart Phones From Apple To Vivo On Huge Discounts And Easy EMI
+      ${escapeShopHtml(details.tagline)}
     </span>
   </div>
 
@@ -1652,7 +1653,7 @@ export async function generateSaleInvoicePdfBuffer({ sale, shop }) {
     <!-- Header: GSTIN, TAX INVOICE, ORIGINAL FOR RECIPIENT -->
     <div class="border-b-black" style="display:flex; justify-content:space-between; align-items:center; padding:5px 10px;">
       <div style="font-size:11px; font-weight:700; width:33%; color:#000000;">
-        ${gstEnabled ? `GSTIN : ${shopTaxNo}` : `REG : ${shopTaxNo || "RETAIL"}`}
+        ${gstEnabled ? `GSTIN : ${escapeShopHtml(shopTaxNo)}` : `REG : ${shopTaxNo || "RETAIL"}`}
       </div>
       <div style="font-size:16px; font-weight:900; color:#000000; text-align:center; width:34%; text-transform:uppercase; letter-spacing:0.5px;">
         ${gstEnabled ? "TAX INVOICE" : "RETAIL INVOICE"}
@@ -1671,7 +1672,7 @@ export async function generateSaleInvoicePdfBuffer({ sale, shop }) {
         </div>
         <table style="width:100%; font-size:10.5px; border-collapse:collapse;">
           <tr><td style="width:85px; font-weight:700;">Name</td><td>: <b>${sale.customer_name || "Customer"}</b></td></tr>
-          <tr><td style="font-weight:700;">Address</td><td>: ${sale.customer_address || "Surat"}</td></tr>
+          <tr><td style="font-weight:700;">Address</td><td>: ${sale.customer_address || ""}</td></tr>
           <tr><td style="font-weight:700;">PHONE</td><td>: ${sale.customer_phone || "-"}</td></tr>
           ${sale.customer_email ? `<tr><td style="font-weight:700;">Mail ID</td><td>: ${sale.customer_email}</td></tr>` : ""}
           ${sale.customer_gstin ? `<tr><td style="font-weight:700;">GSTIN</td><td>: ${sale.customer_gstin}</td></tr>` : ""}
@@ -1836,7 +1837,7 @@ export async function generateSaleInvoicePdfBuffer({ sale, shop }) {
           breakdown.push(`
             <div style="display:flex; justify-content:space-between; padding:5px 10px; background:#f8fafc; font-size:11.5px; font-weight:900;">
               <span>Total Amount After Tax</span>
-              <span style="color:#000000; font-family:monospace;">₹${formatInr(grandTotal)}</span>
+              <span style="color:#000000; font-family:monospace;">${currencySymbol}${formatInr(grandTotal)}</span>
             </div>
           `);
 
@@ -1871,11 +1872,12 @@ export async function generateSaleInvoicePdfBuffer({ sale, shop }) {
         <!-- Row 4: Terms Bullets Full Width (Authorised Signatory removed) -->
         <tr>
           <td colspan="2" style="width:100%; padding:6px 10px; font-size:9px; color:#000000; line-height:1.45; vertical-align:top; background:#ffffff;">
+            ${termsText ? `<div style="white-space:pre-wrap;">${escapeShopHtml(termsText)}</div>` : `
             <div>1. Customers must check the device condition, model, IMEI and accessories before accepting delivery.</div>
             <div>2. Repair warranty, if applicable, covers only the repaired or replaced parts as mentioned on the invoice.</div>
             <div>3. Physical damage, liquid damage, misuse and unauthorized repairs are not covered under warranty.</div>
             <div>4. Customers are advised to back up their data before repair; the shop is not responsible for data loss.</div>
-            <div>5. Returns, replacements and refunds are subject to the applicable shop policy and Indian consumer protection laws.</div>
+            <div>5. Returns, replacements and refunds are subject to the applicable shop policy and Indian consumer protection laws.</div>`}
             ${sale?.notes ? `<div style="font-weight:700; color:#000000; margin-top:2px;">Note: ${sale.notes}</div>` : ""}
           </td>
         </tr>
@@ -1933,24 +1935,13 @@ export async function generateJobSheetPdfBuffer({
 }) {
   const browserBinary = findBrowserBinary();
 
-  const shopObj = {
-    ...shop,
-    name: "Demo Mobile Repair",
-    tagline: "Demo service centre",
-    address: "Demo address, Example City",
-    phone: "Demo number",
-    email: "demo@example.com",
-    logo_url: "",
-    logo: "",
-  };
+  const shopObj = getShopDetails(shop);
   shopObj.terms_conditions = shopObj.terms_conditions || "";
 
   const shopLogoDataUrl = await imageSourceToDataUrl(
-    shopObj.logo_url || shopObj.logo,
+    getShopLogo(shopObj),
   );
-  const technicianName = /mobotech/i.test(job.technician?.full_name || "")
-    ? "Demo Technician"
-    : (job.technician?.full_name || "");
+  const technicianName = job.technician?.full_name || "";
 
   const dev = job.device || {};
   const cust = job.customer || {};
@@ -2112,27 +2103,28 @@ export async function generateJobSheetPdfBuffer({
             shopLogoDataUrl
               ? `
             <div style="width:150px; max-width:150px; height:48px; border-radius:3px; display:flex; align-items:center; justify-content:center; overflow:hidden; background:#fff; flex-shrink:0;">
-              <img src="${shopLogoDataUrl}" alt="${shopObj.name}" style="width:100%; max-width:150px; max-height:100%; object-fit:contain; display:block;" />
+              <img src="${escapeShopHtml(shopLogoDataUrl)}" alt="${escapeShopHtml(shopObj.name)}" style="width:100%; max-width:150px; max-height:100%; object-fit:contain; display:block;" />
             </div>
           `
               : `
             <div style="width:32px; height:32px; background:#000; color:#fff; border-radius:3px; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:14px;">
-              D
+              ${escapeShopHtml(shopObj.name.charAt(0).toUpperCase())}
             </div>
             <div>
               <div style="font-size:14px; font-weight:900; text-transform:uppercase; line-height:1; color:#000;">
-                ${shopObj.name}
+                ${escapeShopHtml(shopObj.name)}
               </div>
               <div style="font-size:8px; color:#475569; font-weight:500; margin-top:2px;">
-                ${shopObj.tagline || "Professional Smartphone & Tablet Repair Services"}
+                ${escapeShopHtml(shopObj.tagline)}
               </div>
             </div>
           `
           }
         </div>
         <div style="font-size:8px; color:#334155; margin-top:4px; line-height:1.2;">
-          <div><b>Address:</b> ${shopObj.address}</div>
-          <div><b>Phone:</b> ${shopObj.phone} ${shopObj.email ? `• <b>Email:</b> ${shopObj.email}` : ""}</div>
+          <div><b>Address:</b> ${escapeShopHtml(shopObj.address)}</div>
+          <div><b>Phone:</b> ${escapeShopHtml(shopObj.phone)} ${shopObj.email ? `• <b>Email:</b> ${escapeShopHtml(shopObj.email)}` : ""}</div>
+          ${renderShopLinksHtml(shopObj)}
         </div>
       </div>
 
@@ -2188,12 +2180,12 @@ export async function generateJobSheetPdfBuffer({
         </div>
         <div class="cell">
           <span class="label">City / Area</span>
-          <span class="val" style="text-transform:uppercase;">${cust.city || "Surat"}${cust.state ? `, ${cust.state}` : ""}</span>
+          <span class="val" style="text-transform:uppercase;">${cust.city || ""}${cust.state ? `, ${cust.state}` : ""}</span>
         </div>
       </div>
       <div class="border-top" style="padding:2px 5px; background:#f8fafc; font-size:8px;">
         <span style="font-weight:700; color:#64748b; text-transform:uppercase; margin-right:4px;">Address:</span>
-        <span style="color:#000;">${cust.address || (cust.city ? `${cust.city}${cust.state ? ", " + cust.state : ""}` : "Local Walk-In / Surat, Gujarat")}</span>
+        <span style="color:#000;">${cust.address || (cust.city ? `${cust.city}${cust.state ? ", " + cust.state : ""}` : "Local Walk-In")}</span>
       </div>
     </div>
 
@@ -2339,7 +2331,7 @@ export async function generateJobSheetPdfBuffer({
           ? `
       <div style="margin-top:4px; padding-top:3px; border-top:1px solid #cbd5e1;">
         <div style="font-size:7.5px; font-weight:700; text-transform:uppercase; color:#000; margin-bottom:2px;">Additional Terms & Conditions:</div>
-        <div style="font-size:7px; line-height:1.25; color:#1e293b; white-space:pre-wrap; word-break:break-word;">${shopObj.terms_conditions}</div>
+        <div style="font-size:7px; line-height:1.25; color:#1e293b; white-space:pre-wrap; word-break:break-word;">${escapeShopHtml(shopObj.terms_conditions)}</div>
       </div>
       `
           : ""

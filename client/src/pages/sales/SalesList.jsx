@@ -1,3 +1,4 @@
+import { getShopDetails } from '../../utils/shopProfile';
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -31,7 +32,7 @@ import { salesService } from '../../services/salesService';
 import { settingsService } from '../../services/settingsService';
 import { SameToSameBillPrintable } from '../../components/sales/SameToSameBillPrintable';
 import {
-  formatIndianCurrency,
+  shopCurrencyFormatter,
   formatInvoiceDate,
   cleanWarrantyText,
   calculatePendingWarranty,
@@ -56,6 +57,7 @@ export const SalesList = () => {
   const [loading, setLoading] = useState(true);
   const [selectedIds, setSelectedIds] = useState([]);
   const [shopProfile, setShopProfile] = useState(null);
+  const formatIndianCurrency = shopCurrencyFormatter(shopProfile);
 
   // Selected sale for viewing / printing modal
   const [selectedSale, setSelectedSale] = useState(null);
@@ -247,7 +249,7 @@ export const SalesList = () => {
     e.stopPropagation();
     Swal.fire({
       title: 'Delete this Sales Bill?',
-      text: `Are you sure you want to permanently delete Invoice #${sale.invoice_no_seq || sale.invoice_number} for ${sale.customer_name}?`,
+      text: `Are you sure you want to permanently delete Invoice #${sale.invoice_number || sale.invoice_no_seq} for ${sale.customer_name}?`,
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#e11d48',
@@ -258,7 +260,7 @@ export const SalesList = () => {
       if (result.isConfirmed) {
         try {
           await salesService.deleteSale(sale.id);
-          toast.success(`Invoice #${sale.invoice_no_seq || sale.invoice_number} deleted successfully.`);
+          toast.success(`Invoice #${sale.invoice_number || sale.invoice_no_seq} deleted successfully.`);
           setSales((prev) => prev.filter((s) => s.id !== sale.id));
           setTotal((prev) => Math.max(0, prev - 1));
           setSelectedIds((prev) => prev.filter((id) => id !== sale.id));
@@ -302,7 +304,7 @@ export const SalesList = () => {
     e.stopPropagation();
     try {
       toast.loading('Generating invoice PDF...', { id: 'pdf-toast' });
-      await salesService.downloadSalePdf(sale.id, sale.invoice_no_seq || sale.invoice_number);
+      await salesService.downloadSalePdf(sale.id, sale.invoice_number || sale.invoice_no_seq);
       toast.success('Invoice PDF downloaded successfully!', { id: 'pdf-toast' });
     } catch (err) {
       toast.error('Failed to download invoice PDF', { id: 'pdf-toast' });
@@ -555,7 +557,7 @@ export const SalesList = () => {
                             type="checkbox"
                             checked={isSelected}
                             onChange={() => toggleSelectRow(sale.id)}
-                            aria-label={`Select invoice #${sale.invoice_no_seq || sale.invoice_number}`}
+                            aria-label={`Select invoice #${sale.invoice_number || sale.invoice_no_seq}`}
                             className="w-4 h-4 rounded text-[#0071e3] cursor-pointer accent-[#0071e3]"
                           />
                         </td>
@@ -563,7 +565,7 @@ export const SalesList = () => {
                         {/* 2. Invoice Number */}
                         <td className="px-5 py-3.5 font-semibold text-[#0071e3] dark:text-[#0a84ff] whitespace-nowrap tracking-tight">
                           <div className="flex items-center gap-1.5">
-                            <span>#{sale.invoice_no_seq || sale.invoice_number}</span>
+                            <span>#{sale.invoice_number || sale.invoice_no_seq}</span>
                             <span className="px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-blue-500/10 border border-blue-500/20 text-[#0071e3] dark:text-[#0a84ff]">
                               BILL
                             </span>
@@ -790,10 +792,10 @@ export const SalesList = () => {
                 </div>
                 <div>
                   <h3 className="text-sm font-bold tracking-tight">
-                    {shopProfile?.name || 'Mobotech mobile care'} — Sales & Quick Billing
+                    {getShopDetails(shopProfile).name} — Sales & Quick Billing
                   </h3>
                   <p className="text-[11px] text-slate-400">
-                    Invoice: #{selectedSale.invoice_no_seq || selectedSale.invoice_number || '26'} • Customer: {selectedSale.customer_name || 'Walk-in Customer'} • Date: {formatInvoiceDate(selectedSale.invoice_date || new Date())}
+                    Invoice: #{selectedSale.invoice_number || selectedSale.invoice_no_seq || '26'} • Customer: {selectedSale.customer_name || 'Walk-in Customer'} • Date: {formatInvoiceDate(selectedSale.invoice_date || new Date())}
                   </p>
                 </div>
               </div>

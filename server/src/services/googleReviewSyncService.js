@@ -1,4 +1,5 @@
 import { db } from '../db/db.js';
+import { getShopDetails } from '../utils/shopProfile.js';
 import {
   listLocationReviewsFromGoogle,
   getSingleReviewFromGoogle,
@@ -112,8 +113,8 @@ export async function attemptAutoPublishReview({ shop, connection, review }) {
     let draftModel = review.ai_model || null;
     if (!draftText) {
       const draftRes = await generateBusinessReviewReply({
-        shopName: connection.business_name || shop.name,
-        businessLocation: connection.location_address || shop.city || '',
+        shopName: getShopDetails(shop).name,
+        businessLocation: shop.address || shop.city || connection.location_address || '',
         starRating: liveState.review.starRating,
         reviewerName: liveState.review.reviewerDisplayName,
         reviewComment: liveState.review.comment,
@@ -161,8 +162,8 @@ export async function attemptAutoPublishReview({ shop, connection, review }) {
 
   if (!replyToPublish) {
     const aiRes = await generateBusinessReviewReply({
-      shopName: connection.business_name || shop.name,
-      businessLocation: connection.location_address || shop.city || '',
+      shopName: getShopDetails(shop).name,
+      businessLocation: shop.address || shop.city || connection.location_address || '',
       starRating: liveState.review.starRating,
       reviewerName: liveState.review.reviewerDisplayName,
       reviewComment: liveState.review.comment,
@@ -475,8 +476,8 @@ export async function regenerateReviewReplyDraft({ shopId, reviewId }) {
   }
 
   const aiRes = await generateBusinessReviewReply({
-    shopName: connection?.business_name || shop.name,
-    businessLocation: connection?.location_address || shop.city || '',
+    shopName: getShopDetails(shop).name,
+    businessLocation: shop.address || shop.city || connection?.location_address || '',
     starRating: review.star_rating,
     reviewerName: review.reviewer_display_name,
     reviewComment: review.comment,

@@ -1,3 +1,6 @@
+import { ShopLinks } from '../common/ShopLinks';
+import { ShopBankDetails } from '../common/ShopBankDetails';
+import { getShopDetails, DEMO_SHOP, getShopLogo, getShopLinksText } from '../../utils/shopProfile';
 import { getAllWarrantyClaims } from "../../utils/warrantyUtils";
 import React, { useRef, useState, useEffect } from "react";
 import {
@@ -153,11 +156,11 @@ const BarcodeSvg = ({
   );
 };
 
-// Mobotech Brand Logo Component matching local PDF aesthetic exactly
-const MobotechLogo = ({
+// Shop logo matching the PDF layout.
+const ShopLogo = ({
   logoUrl,
-  shopName = "Mobotech mobile care",
-  tagline = "mobile care",
+  shopName = DEMO_SHOP.name,
+  tagline = DEMO_SHOP.tagline,
   isPage2 = false,
 }) => {
   if (isPage2) {
@@ -212,7 +215,7 @@ const MobotechLogo = ({
                 strokeWidth="2.5"
               />
               <path
-                d="M9 22V10L16 17L23 10V22"
+                d="M11 8H21V24H11Z"
                 stroke="#000"
                 strokeWidth="2.5"
                 strokeLinecap="round"
@@ -279,7 +282,7 @@ const MobotechLogo = ({
             strokeWidth="2.5"
           />
           <path
-            d="M9 22V10L16 17L23 10V22"
+            d="M11 8H21V24H11Z"
             stroke="#000"
             strokeWidth="2.5"
             strokeLinecap="round"
@@ -331,23 +334,21 @@ const SignatureStroke = () => (
   </svg>
 );
 
-export const InvoicePrintable = ({ invoice, job, shop }) => {
+export const InvoicePrintable = ({ invoice, job, shop: profile }) => {
+  const shop = getShopDetails(profile);
   const [copied, setCopied] = useState(false);
   const [viewMode, setViewMode] = useState("page1"); // Page 2 disabled — only Page 1 is printed
   const printAreaRef = useRef(null);
 
   // Shop Details (matching defaults in pdfService.js)
-  const shopName = shop?.name || "Mobotech mobile care";
-  const shopAddress =
-    shop?.address ||
-    "Central Bazar, G-119, Varachha Main Rd, Mini Bazar, Kodiyar Nagar";
-  const shopCity = shop?.city || "Surat";
-  const shopState = shop?.state || "Gujarat";
-  const shopPostal = shop?.postal_code || "395006";
-  const shopPhone = shop?.phone || "080000 24439";
-  const shopEmail = shop?.email || "support@mobotech.com";
-  const shopTagline =
-    shop?.tagline || "PROFESSIONAL SMARTPHONE & TABLET REPAIR SERVICES";
+  const shopName = shop.name;
+  const shopAddress = shop.address;
+  const shopCity = shop.city || "";
+  const shopState = shop.state || "";
+  const shopPostal = shop.postal_code || "";
+  const shopPhone = shop.phone;
+  const shopEmail = shop.email;
+  const shopTagline = shop.tagline;
   const currencySymbol = shop?.currency_symbol || "₹";
 
   // Customer & Device data
@@ -403,7 +404,7 @@ export const InvoicePrintable = ({ invoice, job, shop }) => {
       job.job_number ||
       "INV"
     ).replace(/[^a-zA-Z0-9_-]/g, "_");
-    const filename = `Mobotech_Invoice_${cleanJobNum}`;
+    const filename = `${shopName.replace(/[^a-z0-9_-]+/gi, "_")}_Invoice_${cleanJobNum}`;
     const prevTitle = document.title;
     document.title = filename;
     window.print();
@@ -420,7 +421,7 @@ export const InvoicePrintable = ({ invoice, job, shop }) => {
       job.job_number ||
       "INV"
     ).replace(/[^a-zA-Z0-9_-]/g, "_");
-    const filename = `Mobotech_Invoice_${cleanJobNum}.pdf`;
+    const filename = `${shopName.replace(/[^a-z0-9_-]+/gi, "_")}_Invoice_${cleanJobNum}.pdf`;
     const toastId = toast.loading(`Preparing ${filename}...`);
 
     try {
@@ -486,7 +487,7 @@ export const InvoicePrintable = ({ invoice, job, shop }) => {
       // 2. Fallback: browser's native vector pipeline via Print dialog.
       // Deferred so the button's spinner is released BEFORE the blocking
       // print dialog opens (window.print() freezes the main thread).
-      const cleanTitle = `Mobotech_Invoice_${cleanJobNum}`;
+      const cleanTitle = `${shopName.replace(/[^a-z0-9_-]+/gi, "_")}_Invoice_${cleanJobNum}`;
       setTimeout(() => {
         const prevTitle = document.title;
         document.title = cleanTitle;
@@ -706,7 +707,7 @@ export const InvoicePrintable = ({ invoice, job, shop }) => {
         `💰 *Total Amount:* ${currencySymbol}${Number(invoice?.total_amount || job.total_amount || 0).toFixed(2)}\n\n` +
         `Thank you for choosing *${shopName}*! ❤️`;
     window.open(
-      `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`,
+      `https://wa.me/${phone}?text=${encodeURIComponent(msg + (getShopLinksText(shop) ? `\n\n${getShopLinksText(shop)}` : ''))}`,
       "_blank",
     );
   };
@@ -759,7 +760,7 @@ export const InvoicePrintable = ({ invoice, job, shop }) => {
       `*Service Record & Invoice Update - ${shopName}*\n` +
       `Dear ${cust.full_name || "Customer"},\n` +
       `Service record for device ${dev.brand || ""} ${dev.model || ""} (Ref: ${job.job_number}).\n` +
-      `Mobotech Mobile Care: ${shopPhone}`;
+      `${shopName}: ${shopPhone}` + (getShopLinksText(shop) ? `\n\n${getShopLinksText(shop)}` : "");
     window.open(
       `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`,
       "_blank",
@@ -768,14 +769,14 @@ export const InvoicePrintable = ({ invoice, job, shop }) => {
 
   const handleCopyDetails = async () => {
     const summary =
-      `MOBOTECH MOBILE CARE - SERVICE RECORD & INVOICE\n` +
+      `${shopName} - SERVICE RECORD & INVOICE\n` +
       `Ref ID: ${job.job_number}\n` +
       `Invoice: ${invoice?.invoice_number || "INV-FINAL"}\n` +
       `Customer: ${cust.full_name} (${cust.phone})\n` +
       `Device: ${dev.brand || ""} ${dev.model || ""} (IMEI/SN: ${dev.imei || dev.serial_number || "N/A"})\n` +
       `Total Amount: ${currencySymbol}${Number(invoice?.total_amount || job.total_amount || 0).toFixed(2)}\n` +
-      `Address: ${shopAddress}, ${shopCity}, ${shopState} ${shopPostal}\n` +
-      `Phone: ${shopPhone}`;
+      `Address: ${[shopAddress, shopCity, shopState, shopPostal].filter(Boolean).join(', ')}\n` +
+      `Phone: ${shopPhone}` + (getShopLinksText(shop) ? `\n\n${getShopLinksText(shop)}` : "");
     await copyTextToClipboard(summary);
     setCopied(true);
     toast.success("Invoice & Service Record details copied!");
@@ -964,7 +965,7 @@ export const InvoicePrintable = ({ invoice, job, shop }) => {
               size="sm"
               loading={isGeneratingPdf}
               className="bg-primary-600 hover:bg-primary-700 text-white font-bold shadow-sm"
-              title="Automatically download official PDF with filename Mobotech_Invoice_..."
+              title="Automatically download official PDF with filename based on your shop name"
             >
               {isGeneratingPdf ? "Downloading PDF..." : "Download PDF"}
             </Button>
@@ -1099,8 +1100,8 @@ export const InvoicePrintable = ({ invoice, job, shop }) => {
                   paddingBottom: "4px",
                 }}
               >
-                <MobotechLogo
-                  logoUrl={shop?.logo_url}
+                <ShopLogo
+                  logoUrl={getShopLogo(shop)}
                   shopName={shopName}
                   tagline={shopTagline}
                 />
@@ -1118,6 +1119,13 @@ export const InvoicePrintable = ({ invoice, job, shop }) => {
                     Tax Invoice & Device Inspection Reportsssds
                   </div>
                 </div>
+              </div>
+
+              <div style={{ fontSize: '9px', lineHeight: 1.3, marginBottom: '4px' }}>
+                <div>{[shopAddress, shopCity, shopState, shopPostal].filter(Boolean).join(', ')}</div>
+                <div>Phone: {shopPhone} • Email: {shopEmail}</div>
+                <ShopLinks shop={shop} />
+                <ShopBankDetails details={shop.bank_details} />
               </div>
 
               {/* Main Outer Table */}
@@ -1434,7 +1442,7 @@ export const InvoicePrintable = ({ invoice, job, shop }) => {
                                 fontWeight: 700,
                               }}
                             >
-                              100% Free Rework (₹0 Due)
+                              100% Free Rework ({currencySymbol}0 Due)
                             </span>
                           </div>
                           <table
@@ -1855,7 +1863,7 @@ export const InvoicePrintable = ({ invoice, job, shop }) => {
                     <span
                       style={{ fontFamily: "monospace", fontSize: "11.5px" }}
                     >
-                      Invoice No: {invoice?.invoice_number || "INV-2026-000001"}
+                      Invoice No: {invoice?.invoice_number || "Not issued"}
                     </span>
                   </div>
                   <table className="items-table">
@@ -2254,8 +2262,8 @@ export const InvoicePrintable = ({ invoice, job, shop }) => {
                   borderBottom: "1px solid #000",
                 }}
               >
-                <MobotechLogo
-                  logoUrl={shop?.logo_url}
+                <ShopLogo
+                  logoUrl={getShopLogo(shop)}
                   shopName={shopName}
                   isPage2={true}
                 />
@@ -2285,8 +2293,8 @@ export const InvoicePrintable = ({ invoice, job, shop }) => {
                   marginBottom: "4px",
                 }}
               >
-                Need Help? Contact Mobotech mobile care at <b>{shopPhone}</b> or
-                visit {shopAddress}, Surat for all support on your smartphones &
+                Need Help? Contact {shopName} at <b>{shopPhone}</b> or
+                visit {shopAddress} for all support on your smartphones &
                 tablets.
               </div>
 
@@ -2300,66 +2308,66 @@ export const InvoicePrintable = ({ invoice, job, shop }) => {
               >
                 <div style={{ fontWeight: 700, marginBottom: "2px" }}>
                   All device intake, diagnostic, and repair services conducted
-                  by Mobotech mobile care are subject to the following standard
+                  by {shopName} are subject to the following standard
                   service terms and conditions:
                 </div>
                 <ul style={{ margin: 0, paddingLeft: "14px" }}>
                   <li style={{ marginBottom: "2px" }}>
                     In case of any Tempering/Unauthorised Modification found
-                    While doing micro inspection at our centre then Mobotech
+                    While doing micro inspection at our centre then {shopName}
                     will not be able to provide any service on this unit. device
                     will be return back to customer un-repaired in the damaged
-                    condition itself, Mobotech will not be responsible for
+                    condition itself, {shopName} will not be responsible for
                     returning the product in the same condition as received from
                     the customer, Deterioration to normal functioning, including
                     a total shutdown of the device can happen in such scenarios,
-                    also Mobotech may not be able to provide any service on this
+                    also {shopName} may not be able to provide any service on this
                     unit in future.
                   </li>
                   <li style={{ marginBottom: "2px" }}>
                     While submitting device (warranty/non-warranty) if there is
                     any damage are present Then there may be a chance while
-                    opening/servicing your device by Mobotech Repair Centre that
+                    opening/servicing your device by {shopName} that
                     damage may be increased or any other hardware issue May
-                    appeared, for that Mobotech is not responsible.
+                    appeared, for that {shopName} is not responsible.
                   </li>
                   <li style={{ marginBottom: "2px" }}>
                     While submitting device Remove any SIM card, case, screen
                     protector or accessories from your device. As a part of
-                    repair Mobotech may have to remove and discard such
-                    accessories, in such cases Mobotech is not responsible for
+                    repair {shopName} may have to remove and discard such
+                    accessories, in such cases {shopName} is not responsible for
                     any damage or loss of SIM card, case, screen protector or
                     accessories.
                   </li>
                   <li style={{ marginBottom: "2px" }}>
                     The charges for labour as well as spares used for
                     non-warranty repair shall be as per the applicable price
-                    lists approved and recommended by Mobotech.
+                    lists approved and recommended by {shopName}.
                   </li>
                   <li style={{ marginBottom: "2px" }}>
                     The Estimate price given at the time of acceptance of the
                     Product to repairs are Provisional and may vary at the time
                     of detailed inspection. Should the final expected charges be
-                    more than the initial estimate, Mobotech will proceed only
+                    more than the initial estimate, {shopName} will proceed only
                     after taking the approval of the Customer.
                   </li>
                   <li style={{ marginBottom: "2px" }}>
-                    In the event the final estimate/Re-Quote from Mobotech
+                    In the event the final estimate/Re-Quote from {shopName}
                     Repair Centre is not approved by the customer within 2 days,
                     the device will be return back to customer "as is condition
                     (partly repaired/un-repaired)" in the damaged condition
-                    itself, Mobotech will not be responsible for returning the
+                    itself, {shopName} will not be responsible for returning the
                     product in the same condition as received from the customer,
                     Deterioration to normal functioning, including a total
                     shutdown of the device can happen in such scenarios.
                   </li>
                   <li style={{ marginBottom: "2px" }}>
-                    Mobotech shall make all efforts to ensure that the product
+                    {shopName} shall make all efforts to ensure that the product
                     is repaired within 7 working days from the receipt of faulty
                     product. At times however, due to non-availability/shortage
                     of critical spare parts or complicated fault, the repair
                     turnaround time may take longer than the indicated while
-                    accepting the machine for repair. Mobotech will not be
+                    accepting the machine for repair. {shopName} will not be
                     responsible for any loss/losses whatsoever in the event of
                     the delay in repair for such aforementioned reasons.
                   </li>
@@ -2369,7 +2377,7 @@ export const InvoicePrintable = ({ invoice, job, shop }) => {
                     intensity of the issue and stock availability.
                   </li>
                   <li style={{ marginBottom: "2px" }}>
-                    Mobotech is not liable for any delays, non-performance,
+                    {shopName} is not liable for any delays, non-performance,
                     failure or non-delivery of the product due to contingencies
                     arising from any force measure, act of God, storm,
                     earthquake, accident, strikes, lockout, industrial dispute,
@@ -2377,15 +2385,15 @@ export const InvoicePrintable = ({ invoice, job, shop }) => {
                     existence of any state emergency, war, civil commotion
                     right, approval or imposition of sanctions or any measure
                     taken by government which renders it impossible or
-                    impractical for Mobotech to perform supply, service or
+                    impractical for {shopName} to perform supply, service or
                     deliver the Product to the Customer.
                   </li>
                   <li style={{ marginBottom: "2px" }}>
                     The customer shall take the delivery of the Product within
                     30 (Thirty) days of intimation (either by Phone call or
                     through Email or Text Message/WhatsApp Message) from
-                    Mobotech. In the event the delivery is not taken by the
-                    customer, Mobotech reserves the right to Auction the Product
+                    {shopName}. In the event the delivery is not taken by the
+                    customer, {shopName} reserves the right to Auction the Product
                     to recover the repair/ storage charges.
                   </li>
                   <li style={{ marginBottom: "2px" }}>
@@ -2401,20 +2409,20 @@ export const InvoicePrintable = ({ invoice, job, shop }) => {
                   </li>
                   <li style={{ marginBottom: "2px" }}>
                     The Customer must produce the Original Service or Digital
-                    Service Report at the time of taking the delivery. Mobotech
+                    Service Report at the time of taking the delivery. {shopName}
                     reserves the right to refuse delivery upon non-production of
                     the original service report, if you fail to provide,
-                    Mobotech reserves the right to retain the product till it is
-                    provided. Mobotech may at its sole discretion consider
+                    {shopName} reserves the right to retain the product till it is
+                    provided. {shopName} may at its sole discretion consider
                     alternative modes to verify the authenticity of the customer
                     and choose to deliver the product only after verifying the
                     credentials of the customer.
                   </li>
                   <li style={{ marginBottom: "2px" }}>
-                    Mobotech mobile care acts as an independent multi-brand
+                    {shopName} acts as an independent multi-brand
                     hardware & software service center, where decision making
                     authorities on repair / replacement / warranty deliverables
-                    is governed by Mobotech Service Policies.
+                    is governed by {shopName} Service Policies.
                   </li>
                   <li style={{ marginBottom: "2px" }}>
                     For any payments refund if repair/service got cancelled for
@@ -2425,7 +2433,7 @@ export const InvoicePrintable = ({ invoice, job, shop }) => {
                   <li style={{ marginBottom: "2px" }}>
                     Vintage / Obsolete Products: Products where parts have been
                     discontinued by manufacturers are repaired strictly subject
-                    to compatible component availability. Mobotech does not
+                    to compatible component availability. {shopName} does not
                     guarantee OEM part availability for discontinued lines.
                   </li>
                   <li style={{ marginBottom: "2px" }}>

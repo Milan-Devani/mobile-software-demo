@@ -438,7 +438,7 @@ export const WarrantyClaimHistoryCard = ({
       <div className="p-3.5 sm:px-6 bg-[var(--spatial-bg-card-subtle)]/50 border-t border-[var(--spatial-border)] flex items-center justify-between flex-wrap gap-2 text-[11px] text-[var(--spatial-text-muted)]">
         <div className="flex items-center gap-2 text-emerald-400">
           <Sparkles className="w-4 h-4 shrink-0" />
-          <span>All warranty rework is 100% covered under Mobotech Hardware Warranty policy with zero cost to customer.</span>
+          <span>All warranty rework is 100% covered under the shop's Hardware Warranty policy with zero cost to customer.</span>
         </div>
         <div className="font-semibold text-[var(--spatial-text-title)]">
           Current Customer Balance Due: <span className="font-mono text-emerald-400 text-xs">₹0.00</span>

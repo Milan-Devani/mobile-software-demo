@@ -763,7 +763,7 @@ export const GoogleBusinessProfileTab = () => {
                 disabled={!canManage}
                 value={configForm.custom_instructions}
                 onChange={(e) => setConfigForm({ ...configForm, custom_instructions: e.target.value })}
-                placeholder="e.g. Mention our Surat Varachha workshop and invite customers back for accessories or future device care."
+                placeholder="e.g. Mention our workshop and invite customers back for accessories or future device care."
                 className="w-full px-3 py-2 spatial-input rounded-xl text-xs resize-none"
               />
               <div className="flex justify-end text-[10px] text-[var(--spatial-text-muted)] mt-0.5">

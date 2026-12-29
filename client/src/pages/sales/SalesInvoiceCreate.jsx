@@ -1,3 +1,4 @@
+import { getShopDetails } from '../../utils/shopProfile';
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
@@ -29,7 +30,7 @@ import { partsService } from "../../services/partsService";
 import { settingsService } from "../../services/settingsService";
 import { salesService } from "../../services/salesService";
 import { SameToSameBillPrintable } from "../../components/sales/SameToSameBillPrintable";
-import { formatIndianCurrency, formatInvoiceDate } from "../../utils/billFormatters";
+import { shopCurrencyFormatter, formatInvoiceDate } from "../../utils/billFormatters";
 import {
   MAX_CURRENCY_AMOUNT,
   PHONE_NUMBER_LENGTH,
@@ -48,6 +49,8 @@ export const SalesInvoiceCreate = () => {
 
   // Shop & Inventory
   const [shopProfile, setShopProfile] = useState(null);
+  const currencySymbol = shopProfile?.currency_symbol || '₹';
+  const formatIndianCurrency = shopCurrencyFormatter(shopProfile);
   const [availableParts, setAvailableParts] = useState([]);
   const [customers, setCustomers] = useState([]);
 
@@ -78,7 +81,7 @@ export const SalesInvoiceCreate = () => {
   const [isCreatingCustomer, setIsCreatingCustomer] = useState(false);
 
   // Bill Meta
-  const [invoiceNumber, setInvoiceNumber] = useState("47");
+  const [invoiceNumber, setInvoiceNumber] = useState("");
   const [invoiceDate, setInvoiceDate] = useState(
     () => new Date().toISOString().split("T")[0],
   );
@@ -151,8 +154,7 @@ export const SalesInvoiceCreate = () => {
           if (shop) setShopProfile(shop);
         }
         if (nextNoRes.status === "fulfilled" && nextNoRes.value?.data) {
-          const seq = nextNoRes.value.data.seqNumber || "47";
-          setInvoiceNumber(String(seq));
+          setInvoiceNumber(nextNoRes.value.data.fullNumber || "");
         }
         if (partsRes.status === "fulfilled" && partsRes.value) {
           const list = Array.isArray(partsRes.value)
@@ -635,7 +637,7 @@ export const SalesInvoiceCreate = () => {
         const finalSale = createdSale || res?.data?.sale || res;
         setSavedBillData(finalSale);
         const invNum =
-          finalSale.invoice_no_seq || finalSale.invoice_number || invoiceNumber;
+          finalSale.invoice_number || finalSale.invoice_no_seq || invoiceNumber;
         toast.success(
           `Bill #${invNum} saved & real PDF invoice sent to customer!`,
           { duration: 4000 },
@@ -692,7 +694,7 @@ export const SalesInvoiceCreate = () => {
         {/* Invoice Number & Date Badge */}
         <div className="hidden sm:flex items-center gap-2">
           <div className="px-3 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-xs font-semibold text-[#0071e3] dark:text-[#0a84ff] tabular-nums">
-            Bill #{invoiceNumber}
+            Bill #{invoiceNumber || "Assigned on save"}
           </div>
         </div>
       </div>
@@ -1265,7 +1267,7 @@ export const SalesInvoiceCreate = () => {
                     onChange={() => setDiscountType("AMOUNT")}
                     className="w-4 h-4 text-sky-500 border-[var(--spatial-border)] focus:ring-sky-500 cursor-pointer"
                   />
-                  <span>Amount (₹)</span>
+                  <span>Amount ({currencySymbol})</span>
                 </label>
                 <label className="inline-flex items-center gap-1.5 cursor-pointer text-[var(--spatial-text-body)] hover:text-sky-500 transition-colors">
                   <input
@@ -1285,7 +1287,7 @@ export const SalesInvoiceCreate = () => {
               <div className="relative">
                 {discountType === "AMOUNT" ? (
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--spatial-text-muted)] font-mono text-sm">
-                    ₹
+                    {currencySymbol}
                   </span>
                 ) : (
                   <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--spatial-text-muted)] font-mono text-sm font-bold">
@@ -1456,7 +1458,7 @@ export const SalesInvoiceCreate = () => {
               <div className="col-span-5">Item / Phone / Part Name</div>
               <div className="col-span-2">Warranty</div>
               <div className="col-span-1 text-center">Qty</div>
-              <div className="col-span-2 text-right pr-2">Price (₹)</div>
+              <div className="col-span-2 text-right pr-2">Price ({currencySymbol})</div>
               <div className="col-span-2 text-right pr-2">Total</div>
             </div>
 
@@ -1531,11 +1533,11 @@ export const SalesInvoiceCreate = () => {
                       {/* 4. Price Input */}
                       <div className="sm:col-span-1 lg:col-span-2">
                         <label className="block lg:hidden text-xs font-semibold text-[var(--spatial-text-muted)] mb-1">
-                          Price (₹)
+                          Price ({currencySymbol})
                         </label>
                         <div className="relative">
                           <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--spatial-text-muted)] text-xs font-mono font-bold">
-                            ₹
+                            {currencySymbol}
                           </span>
                           <input
                             type="number"
@@ -1732,10 +1734,10 @@ export const SalesInvoiceCreate = () => {
                 </div>
                 <div>
                   <h3 className="text-sm font-bold tracking-tight">
-                    {shopProfile?.name || 'Mobotech mobile care'} — Sales & Quick Billing
+                    {getShopDetails(shopProfile).name} — Sales & Quick Billing
                   </h3>
                   <p className="text-[11px] text-slate-400">
-                    Invoice: #{savedBillData.invoice_no_seq || savedBillData.invoice_number || 'FINAL'} • Customer: {savedBillData.customer_name || 'Walk-in Customer'} • Date: {formatInvoiceDate(savedBillData.invoice_date || new Date())}
+                    Invoice: #{savedBillData.invoice_number || savedBillData.invoice_no_seq || 'FINAL'} • Customer: {savedBillData.customer_name || 'Walk-in Customer'} • Date: {formatInvoiceDate(savedBillData.invoice_date || new Date())}
                   </p>
                 </div>
               </div>

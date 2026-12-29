@@ -1,7 +1,9 @@
 // Formatter utilities for Indian Invoicing (Lakh / Crore number-to-words, Currency & Date)
+export const shopCurrencyFormatter = profile => (number, showSymbol = false) =>
+  formatIndianCurrency(number, showSymbol, profile?.currency_symbol || '₹');
 
-export const formatIndianCurrency = (num, showSymbol = false) => {
-  if (num === null || num === undefined || isNaN(num)) return showSymbol ? '₹0.00' : '0.00';
+export const formatIndianCurrency = (num, showSymbol = false, currencySymbol = '₹') => {
+  if (num === null || num === undefined || isNaN(num)) return showSymbol ? `${currencySymbol}0.00` : '0.00';
   const val = parseFloat(num);
   const isNegative = val < 0;
   const absVal = Math.abs(val);
@@ -18,7 +20,7 @@ export const formatIndianCurrency = (num, showSymbol = false) => {
   const result = `${formattedInt}.${decPart}`;
 
   if (showSymbol) {
-    return isNegative ? `-₹${result}` : `₹${result}`;
+    return isNegative ? `-${currencySymbol}${result}` : `${currencySymbol}${result}`;
   }
   return isNegative ? `-${result}` : result;
 };

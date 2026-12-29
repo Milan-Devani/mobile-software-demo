@@ -1,4 +1,5 @@
 import { db } from '../db/db.js';
+import { getShopDetails } from '../utils/shopProfile.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { createRepairIntake } from '../services/repairIntakeService.js';
 import { INWARD_CHECKLIST_CONFIG } from '../utils/checklistConstants.js';
@@ -43,7 +44,13 @@ async function intakeShop(id) {
 }
 
 function publicShop(shop) {
-  return { id: shop.id, name: shop.name, phone: shop.phone, address: shop.address, city: shop.city, terms_conditions: shop.terms_conditions || '' };
+  shop = getShopDetails(shop);
+  return {
+    id: shop.id, name: shop.name, tagline: shop.tagline, phone: shop.phone, address: shop.address,
+    city: shop.city, logo_url: shop.logo_url, logo_url_dark: shop.logo_url_dark,
+    website: shop.website, instagram_url: shop.instagram_url, facebook_url: shop.facebook_url,
+    instagram_qr_url: shop.instagram_qr_url, terms_conditions: shop.terms_conditions || '',
+  };
 }
 
 export const getIntakeShop = async (req, res, next) => {

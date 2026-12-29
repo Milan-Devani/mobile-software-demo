@@ -1,6 +1,29 @@
 import { db } from '../db/db.js';
 import { env } from '../config/env.js';
 import { AppError } from '../middleware/errorHandler.js';
+import { getShopDetails, escapeShopHtml } from '../utils/shopProfile.js';
+
+// Only public branding is exposed here; full settings still require login.
+export const getShopBranding = async (req, res, next) => {
+  try {
+    const shop = getShopDetails(await db.shops.getProfile());
+    res.json({ success: true, data: { shop: {
+      name: shop.name,
+      tagline: shop.tagline,
+      logo_url: shop.logo_url || '',
+      logo_url_dark: shop.logo_url_dark || '',
+      phone: shop.phone,
+      email: shop.email,
+      address: shop.address,
+      website: shop.website || '',
+      instagram_url: shop.instagram_url || '',
+      facebook_url: shop.facebook_url || '',
+      instagram_qr_url: shop.instagram_qr_url || '',
+    } } });
+  } catch (err) {
+    next(err);
+  }
+};
 
 export const getSettings = async (req, res, next) => {
   try {
@@ -8,6 +31,10 @@ export const getSettings = async (req, res, next) => {
       db.shops.getProfile(),
       db.settings.get('notification_config'),
     ]);
+    if (shop && shop.google_review_url === undefined && db.reviewSettings?.get) {
+      const reviewLink = (await db.reviewSettings.get())?.google_review_url;
+      if (reviewLink) shop.google_review_url = reviewLink;
+    }
 
     // Never expose plain text API keys or passwords
     const sanitizedNotifications = {
@@ -89,10 +116,10 @@ export const testWhatsAppDispatch = async (req, res, next) => {
     const { getBaileysStatus, sendBaileysMessage } = await import('../services/baileysService.js');
     const { getDynamicGreeting } = await import('../services/notificationService.js');
     const greeting = getDynamicGreeting();
-
+    const shop = await db.shops.getProfile();
+    const shopName = getShopDetails(shop).name;
     let targetPhone = phone;
     if (!targetPhone) {
-      const shop = await db.shops.getProfile();
       targetPhone = shop?.phone;
     }
     if (!targetPhone) {
@@ -102,7 +129,7 @@ export const testWhatsAppDispatch = async (req, res, next) => {
     const sendMessage = getBaileysStatus().isConnected ? sendBaileysMessage : sendFast2SmsWhatsApp;
     const result = await sendMessage({
       phone: targetPhone,
-      message: message || `${greeting} *Customer*!\n\n*Mobotech Mobile Care - Verification*\nWhatsApp notification service is active and working properly! ❤️`,
+      message: message || `${greeting} *Customer*!\n\n*${shopName} - Verification*\nWhatsApp notification service is active and working properly! ❤️`,
     });
 
     if (!result?.success) throw new AppError('WhatsApp provider rejected the test message.', 502, 'NOTIFICATION_SEND_FAILED');
@@ -123,9 +150,10 @@ export const testEmailDispatch = async (req, res, next) => {
     const { sendBrevoEmail } = await import('../services/brevoEmailService.js');
     const { getDynamicGreeting } = await import('../services/notificationService.js');
     const greeting = getDynamicGreeting();
+    const shop = await db.shops.getProfile();
+    const shopName = getShopDetails(shop).name;
     let recipient = email;
     if (!recipient) {
-      const shop = await db.shops.getProfile();
       recipient = shop?.email || env.EMAIL_FROM;
     }
     if (!recipient) {
@@ -135,12 +163,12 @@ export const testEmailDispatch = async (req, res, next) => {
     const result = await sendBrevoEmail({
       toEmail: recipient,
       toName: 'Shop Admin',
-      subject: 'MoboTech Mobile Care - Email Service Verification',
-      textContent: `${greeting}! This is a test email verifying that the MoboTech email dispatch service is active and properly delivering.`,
+      subject: `${shopName} - Email Service Verification`,
+      textContent: `${greeting}! This is a test email verifying that the ${shopName} email dispatch service is active and properly delivering.`,
       htmlContent: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff;">
           <div style="background: linear-gradient(135deg, #0284c7, #0369a1); padding: 16px; border-radius: 8px; text-align: center; color: white;">
-            <h2 style="margin: 0; font-size: 20px;">MoboTech Mobile Care</h2>
+            <h2 style="margin: 0; font-size: 20px;">${escapeShopHtml(shopName)}</h2>
             <p style="margin: 4px 0 0 0; font-size: 13px; opacity: 0.9;">Email Service Verification</p>
           </div>
           <div style="padding: 20px 0; color: #334155; font-size: 14px; line-height: 1.6;">
@@ -151,7 +179,7 @@ export const testEmailDispatch = async (req, res, next) => {
               <p style="margin: 0 0 8px 0; font-size: 13px;"><strong>Timestamp:</strong> ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</p>
               <p style="margin: 0; font-size: 13px;"><strong>Status:</strong> Queued successfully via Brevo SMTP</p>
             </div>
-            <p style="font-size: 12px; color: #94a3b8; margin-top: 16px;">MoboTech Mobile Care • Verified Notification System</p>
+            <p style="font-size: 12px; color: #94a3b8; margin-top: 16px;">${escapeShopHtml(shopName)} • Verified Notification System</p>
           </div>
         </div>
       `,

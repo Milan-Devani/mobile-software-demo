@@ -10,6 +10,7 @@ import { getDynamicGreeting } from '../services/notificationService.js';
 import { db } from '../db/db.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { AppError } from '../middleware/errorHandler.js';
+import { getShopDetails, getShopLinksText } from '../utils/shopProfile.js';
 
 const router = express.Router();
 
@@ -66,7 +67,8 @@ router.post('/send-test', authenticateToken, async (req, res, next) => {
     if (!phone) throw new AppError('Phone number is required.', 400);
 
     const greeting = getDynamicGreeting();
-    const text = message || `${greeting}!\n\n*Mobotech Mobile Care - Verification*\nThis is an automated background test message sent via your linked WhatsApp number. ❤️`;
+    const shop = await db.shops.getProfile();
+    const text = message || `${greeting}!\n\n*${getShopDetails(shop).name} - Verification*\nThis is an automated background test message sent via your linked WhatsApp number. ❤️`;
     const result = await sendBaileysMessage({ phone, message: text });
 
     res.json({ success: true, message: 'Message sent successfully in background!', data: result });
@@ -104,7 +106,7 @@ router.post('/send-invoice/:jobId', authenticateToken, async (req, res, next) =>
     const greeting = getDynamicGreeting();
     const customerName = (customer?.full_name || 'Customer').trim();
     const deviceName = `${job.device?.brand || ''} ${job.device?.model || 'Device'}`.trim();
-    const shopName = 'Demo Mobile Repair';
+    const shopName = getShopDetails(shop).name;
     const currSym = shop?.currency_symbol || '₹';
 
     const caption =
@@ -116,7 +118,8 @@ router.post('/send-invoice/:jobId', authenticateToken, async (req, res, next) =>
       `💰 *Total Amount:* ${currSym}${Number(invoice?.total_amount || job.total_amount || 0).toFixed(2)}\n` +
       `🔧 *Status:* ${job.status || 'COMPLETED'}\n\n` +
       `🧾 *Please find your official tax invoice PDF attached below.*\n\n` +
-      `Thank you for trusting *${shopName}*! ❤️`;
+      `Thank you for trusting *${shopName}*! ❤️` +
+      (getShopLinksText(shop) ? `\n\n${getShopLinksText(shop)}` : '');
 
     // 2. Dispatch automatically via Baileys in background
     const result = await sendBaileysMessage({
@@ -126,6 +129,8 @@ router.post('/send-invoice/:jobId', authenticateToken, async (req, res, next) =>
       documentFilename: filename,
       caption: caption,
     });
+
+    if (!result?.success) throw new AppError('WhatsApp provider rejected the invoice message.', 502, 'NOTIFICATION_SEND_FAILED');
 
     // 3. Log notification
     await db.notifications.log({

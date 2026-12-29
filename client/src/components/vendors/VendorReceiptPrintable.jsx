@@ -1,3 +1,5 @@
+import { ShopLinks } from '../common/ShopLinks';
+import { getShopDetails, getShopLogo, getShopLinksText } from '../../utils/shopProfile';
 import React, { useRef, useState } from 'react';
 import {
   Printer,
@@ -10,7 +12,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { copyTextToClipboard } from '../../utils/clipboard';
-import { formatIndianCurrency, formatInvoiceDate } from '../../utils/billFormatters';
+import { shopCurrencyFormatter, formatInvoiceDate } from '../../utils/billFormatters';
 import { getGreeting } from '../../utils/greeting';
 
 // Simple Barcode SVG
@@ -37,10 +39,13 @@ const SimpleBarcode = ({ value = 'VND-0001' }) => {
 
 export const VendorReceiptPrintable = ({
   transaction,
-  shop,
+  shop: profile,
   onClose,
   isPreview = false,
 }) => {
+  const shop = getShopDetails(profile);
+  const currencySymbol = shop?.currency_symbol || '₹';
+  const formatIndianCurrency = shopCurrencyFormatter(shop);
   const [copied, setCopied] = useState(false);
   const printAreaRef = useRef(null);
 
@@ -68,21 +73,21 @@ export const VendorReceiptPrintable = ({
     const itemsText = mobiles
       .map(
         (m, idx) =>
-          `${idx + 1}. ${m.brand} ${m.model} [IMEI: ${m.imei || 'N/A'}] - ${m.repair_problem} (Est/Cost: ₹${
+          `${idx + 1}. ${m.brand} ${m.model} [IMEI: ${m.imei || 'N/A'}] - ${m.repair_problem} (Est/Cost: ${currencySymbol}${
             m.actual_cost || m.estimated_cost || 0
           })`
       )
       .join('\n');
 
     const summary =
-      `*${shop?.name || 'Mobotech mobile care'}*\n` +
+      `*${getShopDetails(shop).name}*\n` +
       `*Vendor Transaction Receipt: ${transaction.txn_number}*\n` +
       `Type: ${titleBadge}\n` +
       `Date: ${formatInvoiceDate(transaction.txn_date || transaction.created_at)}\n` +
       `Vendor: ${vendor.name} (${vendor.shop_name || 'N/A'}) - Phone: ${vendor.mobile || 'N/A'}\n\n` +
       `*Mobiles List (${mobiles.length}):*\n${itemsText}\n\n` +
-      `*Total Cost:* ₹${parseFloat(transaction.total_cost || 0).toFixed(2)}\n` +
-      `*Paid Amount:* ₹${parseFloat(transaction.paid_amount || 0).toFixed(2)}\n` +
+      `*Total Cost:* ${currencySymbol}${parseFloat(transaction.total_cost || 0).toFixed(2)}\n` +
+      `*Paid Amount:* ${currencySymbol}${parseFloat(transaction.paid_amount || 0).toFixed(2)}\n` +
       `*Notes:* ${transaction.notes || 'None'}`;
 
     await copyTextToClipboard(summary);
@@ -101,7 +106,7 @@ export const VendorReceiptPrintable = ({
     const itemsText = mobiles
       .map(
         (m, idx) =>
-          `• *${m.brand} ${m.model}* [IMEI: ${m.imei || 'N/A'}]\n  Problem: ${m.repair_problem}\n  Cost: ₹${
+          `• *${m.brand} ${m.model}* [IMEI: ${m.imei || 'N/A'}]\n  Problem: ${m.repair_problem}\n  Cost: ${currencySymbol}${
             m.actual_cost || m.estimated_cost || 0
           } | Status: ${m.current_status}`
       )
@@ -110,16 +115,17 @@ export const VendorReceiptPrintable = ({
 
     const msg = encodeURIComponent(
       `${getGreeting()} *${vendor.name || 'Vendor'}*!\n\n` +
-        `📋 *${titleBadge}* - *${shop?.name || 'Mobotech mobile care'}*\n\n` +
+        `📋 *${titleBadge}* - *${getShopDetails(shop).name}*\n\n` +
         `🆔 *Transaction #:* ${transaction.txn_number}\n` +
         `📅 *Date:* ${formatInvoiceDate(transaction.txn_date || transaction.created_at)}\n\n` +
         `Here is the itemized summary of ${mobiles.length} mobile(s):\n\n` +
         `${itemsText}\n\n` +
-        `💰 *Total Charges:* ₹${parseFloat(transaction.total_cost || 0).toFixed(2)}\n` +
-        `💳 *Paid Amount:* ₹${parseFloat(transaction.paid_amount || 0).toFixed(2)}\n` +
+        `💰 *Total Charges:* ${currencySymbol}${parseFloat(transaction.total_cost || 0).toFixed(2)}\n` +
+        `💳 *Paid Amount:* ${currencySymbol}${parseFloat(transaction.paid_amount || 0).toFixed(2)}\n` +
         (transaction.notes ? `📝 *Notes:* ${transaction.notes}\n\n` : '\n') +
         `Please verify and confirm upon receipt.\n\n` +
-        `*${shop?.name || 'Mobotech mobile care'}* ❤️`
+        `*${getShopDetails(shop).name}* ❤️` +
+        (getShopLinksText(shop) ? `\n\n${getShopLinksText(shop)}` : '')
     );
 
     const intlPhone = rawPhone.startsWith('91') ? rawPhone : `91${rawPhone}`;
@@ -192,17 +198,19 @@ export const VendorReceiptPrintable = ({
         {/* Header Section */}
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b-2 border-slate-800 pb-4">
           <div className="flex-1">
+            {getShopLogo(shop) && <img src={getShopLogo(shop)} alt={shop.name} className="max-h-12 max-w-[180px] object-contain mb-2" />}
             <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-tight uppercase">
-              {shop?.name || 'Mobotech mobile care'}
+              {getShopDetails(shop).name}
             </h1>
             <p className="text-xs text-slate-600 font-semibold mt-0.5">
-              {shop?.tagline || 'Professional Smartphone, Tablet & Chip-Level Repair Lab'}
+              {getShopDetails(shop).tagline}
             </p>
             <div className="text-[11px] text-slate-600 mt-1.5 space-y-0.5">
-              <p>{shop?.address || 'Surat, Gujarat, India'}</p>
+              <p>{shop.address}</p>
+              <ShopLinks shop={shop} />
               <p>
-                Phone: <span className="font-mono font-semibold">{shop?.phone || '080000 24439'}</span> | Email:{' '}
-                {shop?.email || 'support@mobotech.com'}
+                Phone: <span className="font-mono font-semibold">{getShopDetails(shop).phone}</span> | Email:{' '}
+                {getShopDetails(shop).email}
               </p>
               {shop?.tax_number && (
                 <p className="font-mono text-[10px] font-bold text-slate-800">
@@ -310,7 +318,7 @@ export const VendorReceiptPrintable = ({
                   <th className="py-2 px-3 border-r border-slate-300">Reported Problem</th>
                   <th className="py-2 px-3 border-r border-slate-300">Condition / Acc.</th>
                   <th className="py-2 px-3 text-center border-r border-slate-300">Status</th>
-                  <th className="py-2 px-3 text-right">Amount (₹)</th>
+                  <th className="py-2 px-3 text-right">Amount ({currencySymbol})</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 text-[11px]">
@@ -406,7 +414,7 @@ export const VendorReceiptPrintable = ({
             <div>
               <div className="border-t border-dashed border-slate-400 mx-auto w-48 mb-1"></div>
               <p className="font-bold text-slate-900">Authorized Signature</p>
-              <p className="text-[10px] text-slate-500">{shop?.name || 'Mobotech mobile care'}</p>
+              <p className="text-[10px] text-slate-500">{getShopDetails(shop).name}</p>
             </div>
 
             <div>

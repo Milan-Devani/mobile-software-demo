@@ -1,3 +1,4 @@
+import { getShopDetails, getShopLinksText } from '../utils/shopProfile.js';
 import { db } from "../db/db.js";
 import { env } from "../config/env.js";
 import { sendBrevoEmail } from "./brevoEmailService.js";
@@ -45,25 +46,6 @@ export const getDynamicGreeting = () => {
   return "🌙 Hello";
 };
 
-// Derive a shareable Instagram profile URL from the stored QR value (link/handle),
-// returning an empty string when the stored value is a direct image (QR png/jpg/etc).
-const getInstagramProfileLink = (raw) => {
-  if (!raw) return "";
-  const value = String(raw).trim();
-  if (!value) return "";
-  const pathWithoutQuery = value.split("?")[0].toLowerCase();
-  const isDirectImage =
-    value.startsWith("data:image/") ||
-    value.includes("/uploads/") ||
-    value.includes("/api/upload") ||
-    /\.(png|jpe?g|webp|svg|gif|bmp)$/i.test(pathWithoutQuery);
-  if (isDirectImage) return "";
-  if (value.startsWith("@"))
-    return `https://www.instagram.com/${value.slice(1)}/`;
-  if (value.startsWith("http://") || value.startsWith("https://")) return value;
-  return `https://${value}`;
-};
-
 export const dispatchNotification = async ({
   job,
   customer,
@@ -82,14 +64,8 @@ export const dispatchNotification = async ({
   ).filter((ch) => ch !== "SMS");
 
   const shop = await db.shops.getProfile();
-  const isDemoDocument = type === "JOB_CREATED" || type === "INVOICE_GENERATED";
-  const shopName = isDemoDocument ? "Demo Mobile Repair" : (shop?.name || "Mobotech mobile care");
-  const shopPhone = isDemoDocument ? "Demo number" : (shop?.phone || "080000 24439");
-  const shopAddress =
-    isDemoDocument ? "Demo address, Example City" : (shop?.address ||
-    "Central Bazar, G-119, Varachha Main Rd, Mini Bazar, Kodiyar Nagar, Surat, Gujarat 395006");
+  const { name: shopName, phone: shopPhone, address: shopAddress } = getShopDetails(shop);
   const currSym = shop?.currency_symbol || "₹";
-  const instagramLink = isDemoDocument ? "" : getInstagramProfileLink(shop?.instagram_qr_url);
 
   // Resolve accurate live frontend URL (never relative, never asterisk)
   const resolveFrontendBase = () => {
@@ -117,12 +93,12 @@ export const dispatchNotification = async ({
       return env.CLIENT_URL.replace(/\/+$/, "");
     }
     return env.NODE_ENV === "production"
-      ? "https://mobile-software-v2.vercel.app"
+      ? ""
       : "http://localhost:5173";
   };
 
   const clientBaseUrl = resolveFrontendBase();
-  const approvalUrl = `${clientBaseUrl}/repair/${job.job_number}/approval?token=${job.approval_token}`;
+  const approvalUrl = clientBaseUrl ? `${clientBaseUrl}/repair/${job.job_number}/approval?token=${job.approval_token}` : "";
 
   const greeting = getDynamicGreeting();
   const customerName = (customer.full_name || "Customer").trim();
@@ -704,11 +680,10 @@ export const dispatchNotification = async ({
       emailHtml = `<p>${greeting}, <strong>${customerName}</strong>!</p><p>Your repair job #${job.job_number} status is now: <strong>${job.status}</strong>.</p>`;
   }
 
-  // Append Instagram profile link when configured (derived from the stored link/handle)
-  if (instagramLink) {
-    whatsappMessage = `${whatsappMessage}\n\n📸 *Follow us on Instagram:*\n${instagramLink}`;
-    plainMessage = `${plainMessage}\n\nFollow us on Instagram: ${instagramLink}`;
-    emailHtml = `${emailHtml}<p style="margin:16px 0 0; font-size:12px; color:#64748b;">📸 Follow us on Instagram: <a href="${instagramLink}" style="color:#E1306C;">${instagramLink}</a></p>`;
+  const shopLinksText = getShopLinksText(shop);
+  if (shopLinksText) {
+    whatsappMessage = `${whatsappMessage}\n\n${shopLinksText}`;
+    plainMessage = `${plainMessage}\n\n${shopLinksText}`;
   }
 
   const results = [];
@@ -894,10 +869,9 @@ export const dispatchNotification = async ({
  */
 export const dispatchSaleInvoiceNotification = async ({ sale, shop }) => {
   if (!sale) return { success: false, error: "Missing sale data" };
+  const currSym = shop?.currency_symbol || "₹";
 
-  const shopName = shop?.name || "Mobotech mobile care";
-  const shopPhone = shop?.phone || "080000 24439";
-  const shopAddress = shop?.address || "Surat, Gujarat";
+  const { name: shopName, phone: shopPhone, address: shopAddress } = getShopDetails(shop);
 
   const customerPhone = (sale.customer_phone || "").trim();
   const customerEmail = (sale.customer_email || "").trim();
@@ -950,7 +924,7 @@ export const dispatchSaleInvoiceNotification = async ({ sale, shop }) => {
   const itemsListText = (sale.items || [])
     .map(
       (it) =>
-        `• ${it.name}${it.imei ? ` (${it.imei})` : ""}${it.warranty ? ` [Warranty: ${it.warranty}]` : ""} x${it.quantity} - ₹${Number(it.total).toFixed(2)}`,
+        `• ${it.name}${it.imei ? ` (${it.imei})` : ""}${it.warranty ? ` [Warranty: ${it.warranty}]` : ""} x${it.quantity} - ${currSym}${Number(it.total).toFixed(2)}`,
     )
     .join("\n");
 
@@ -963,18 +937,19 @@ export const dispatchSaleInvoiceNotification = async ({ sale, shop }) => {
     `📅 *Date:* ${sale.invoice_date}\n\n` +
     `🛒 *Items Purchased:*\n${itemsListText}\n\n` +
     `💰 *Payment Details:*\n` +
-    `• Subtotal: ₹${Number(sale.subtotal).toFixed(2)}\n` +
+    `• Subtotal: ${currSym}${Number(sale.subtotal).toFixed(2)}\n` +
     (sale.discount_amount > 0
-      ? `• Discount: -₹${Number(sale.discount_amount).toFixed(2)}\n`
+      ? `• Discount: -${currSym}${Number(sale.discount_amount).toFixed(2)}\n`
       : "") +
     (sale.gst_enabled
-      ? `• GST (${sale.gst_rate}%): +₹${Number(sale.total_tax).toFixed(2)}\n`
+      ? `• GST (${sale.gst_rate}%): +${currSym}${Number(sale.total_tax).toFixed(2)}\n`
       : "") +
-    `• Total Paid: ₹${Number(sale.total_amount).toFixed(2)}\n` +
+    `• Total Paid: ${currSym}${Number(sale.total_amount).toFixed(2)}\n` +
     `• Payment Mode: ${sale.payment_mode || "CASH"}\n\n` +
     `📄 *Your official PDF bill is attached below.*\n\n` +
     `We appreciate your business and look forward to serving you again! ❤️\n\n` +
-    `*${shopName}*`;
+    `*${shopName}*` +
+    (getShopLinksText(shop) ? `\n\n${getShopLinksText(shop)}` : '');
 
   const emailSubject = `[${shopName}] Tax Invoice / Bill #${sale.invoice_number}`;
 
@@ -1026,8 +1001,8 @@ export const dispatchSaleInvoiceNotification = async ({ sale, shop }) => {
                 ${it.warranty ? `<div style="font-size: 11px; color: #0284c7; font-weight: 500;">Warranty: ${it.warranty}</div>` : ""}
               </td>
               <td style="padding: 10px; text-align: center; font-family: monospace;">${it.quantity}</td>
-              <td style="padding: 10px; text-align: right; font-family: monospace;">₹${Number(it.rate || 0).toFixed(2)}</td>
-              <td style="padding: 10px; text-align: right; font-family: monospace; font-weight: bold; color: #0f172a;">₹${Number(it.total || 0).toFixed(2)}</td>
+              <td style="padding: 10px; text-align: right; font-family: monospace;">${currSym}${Number(it.rate || 0).toFixed(2)}</td>
+              <td style="padding: 10px; text-align: right; font-family: monospace; font-weight: bold; color: #0f172a;">${currSym}${Number(it.total || 0).toFixed(2)}</td>
             </tr>
           `,
             )
@@ -1039,14 +1014,14 @@ export const dispatchSaleInvoiceNotification = async ({ sale, shop }) => {
         <table style="width: 260px; margin-left: auto; border-collapse: collapse; font-size: 13px;">
           <tr>
             <td style="padding: 4px 8px; color: #64748b;">Subtotal:</td>
-            <td style="padding: 4px 8px; text-align: right; font-family: monospace; font-weight: bold;">₹${Number(sale.subtotal).toFixed(2)}</td>
+            <td style="padding: 4px 8px; text-align: right; font-family: monospace; font-weight: bold;">${currSym}${Number(sale.subtotal).toFixed(2)}</td>
           </tr>
           ${
             sale.discount_amount > 0
               ? `
           <tr>
             <td style="padding: 4px 8px; color: #10b981;">Discount:</td>
-            <td style="padding: 4px 8px; text-align: right; font-family: monospace; font-weight: bold; color: #10b981;">-₹${Number(sale.discount_amount).toFixed(2)}</td>
+            <td style="padding: 4px 8px; text-align: right; font-family: monospace; font-weight: bold; color: #10b981;">-${currSym}${Number(sale.discount_amount).toFixed(2)}</td>
           </tr>`
               : ""
           }
@@ -1055,13 +1030,13 @@ export const dispatchSaleInvoiceNotification = async ({ sale, shop }) => {
               ? `
           <tr>
             <td style="padding: 4px 8px; color: #64748b;">GST (${sale.gst_rate}%):</td>
-            <td style="padding: 4px 8px; text-align: right; font-family: monospace; font-weight: bold;">+₹${Number(sale.total_tax).toFixed(2)}</td>
+            <td style="padding: 4px 8px; text-align: right; font-family: monospace; font-weight: bold;">+${currSym}${Number(sale.total_tax).toFixed(2)}</td>
           </tr>`
               : ""
           }
           <tr style="border-top: 2px solid #0f172a;">
             <td style="padding: 8px; font-weight: bold; font-size: 15px; color: #0f172a;">Grand Total:</td>
-            <td style="padding: 8px; text-align: right; font-weight: bold; font-size: 16px; color: #10b981; font-family: monospace;">₹${Number(sale.total_amount).toFixed(2)}</td>
+            <td style="padding: 8px; text-align: right; font-weight: bold; font-size: 16px; color: #10b981; font-family: monospace;">${currSym}${Number(sale.total_amount).toFixed(2)}</td>
           </tr>
         </table>
       </div>
@@ -1128,7 +1103,7 @@ export const dispatchSaleInvoiceNotification = async ({ sale, shop }) => {
             phone: customerPhone,
             message: plainMessage,
             documentBuffer: pdfBuffer,
-            documentFilename: `Invoice_${sale.invoice_no_seq || sale.invoice_number}.pdf`,
+            documentFilename: `Invoice_${sale.invoice_number || sale.invoice_no_seq}.pdf`,
             caption: plainMessage,
           });
         } else {
@@ -1146,7 +1121,7 @@ export const dispatchSaleInvoiceNotification = async ({ sale, shop }) => {
           phone: customerPhone,
           message: plainMessage,
           mediaUrl: salePdfPublicUrl,
-          documentFilename: `Invoice_${sale.invoice_no_seq || sale.invoice_number}.pdf`,
+          documentFilename: `Invoice_${sale.invoice_number || sale.invoice_no_seq}.pdf`,
         });
         results.whatsapp = true;
         console.log(
@@ -1166,7 +1141,7 @@ export const dispatchSaleInvoiceNotification = async ({ sale, shop }) => {
           phone: customerPhone,
           message: plainMessage,
           mediaUrl: salePdfPublicUrl,
-          documentFilename: `Invoice_${sale.invoice_no_seq || sale.invoice_number}.pdf`,
+          documentFilename: `Invoice_${sale.invoice_number || sale.invoice_no_seq}.pdf`,
         });
         results.whatsapp = true;
         console.log(

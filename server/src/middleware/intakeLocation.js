@@ -1,6 +1,6 @@
 import { AppError } from './errorHandler.js';
 
-// Mobotech mobile care, G-119 Central Bazar. Google Maps CID 6737188469515781907.
+// Legacy shop geofence retained for existing intake QR codes.
 const shopLocations = new Map([
   ['a0000000-0000-0000-0000-000000000001', { latitude: 21.210229, longitude: 72.8497953, radius: 50 }],
 ]);
@@ -19,7 +19,7 @@ export function requireIntakeLocation(req, res, next) {
     Math.cos(radians(shop.latitude)) * Math.cos(radians(latitude)) * Math.sin(radians(longitude - shop.longitude) / 2) ** 2;
   const distance = 2 * 6371000 * Math.asin(Math.sqrt(Math.min(1, a)));
   if (distance - accuracy > shop.radius) {
-    return next(new AppError('This repair QR only works at the shop. Go to the Mobotech counter at G-119, Central Bazar, and try again.', 403, 'INTAKE_LOCATION_OUTSIDE'));
+    return next(new AppError('This repair QR only works at the shop. Go to the shop counter and try again.', 403, 'INTAKE_LOCATION_OUTSIDE'));
   }
   if (distance + accuracy > shop.radius) {
     return next(new AppError('Your location is too approximate to confirm you are at the shop. Enable precise location and try again near the counter.', 403, 'INTAKE_LOCATION_IMPRECISE'));

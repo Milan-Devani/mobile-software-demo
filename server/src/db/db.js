@@ -5,6 +5,8 @@ import { setupVendorRepo } from './vendorRepo.js';
 import { setupGoogleBusinessRepo } from './googleBusinessRepo.js';
 import { setupExpenseRepo } from './expenseRepo.js';
 import { AppError } from '../middleware/errorHandler.js';
+import { getShopDetails } from '../utils/shopProfile.js';
+import { formatDocumentNumber, getYearlyDocumentSequence, reserveDocumentSequence } from '../utils/documentNumbers.js';
 
 // In-memory synchronized mirror of Supabase PostgreSQL tables
 let localDb = null;
@@ -160,6 +162,34 @@ export const safeSupabaseUpsert = async (table, data, onConflict = 'id') => {
 const tableSyncedAt = new Map();
 const tableSyncRequests = new Map();
 let reservedPartSequence = 0;
+const reservedJobSequences = new Map();
+const reservedInvoiceSequences = new Map();
+const invoiceWrites = new Map();
+
+async function serializeInvoice(jobId, write) {
+  const previous = invoiceWrites.get(jobId) || Promise.resolve();
+  const pending = previous.catch(() => {}).then(write);
+  invoiceWrites.set(jobId, pending);
+  try { return await pending; }
+  finally { if (invoiceWrites.get(jobId) === pending) invoiceWrites.delete(jobId); }
+}
+
+async function insertNumberedRecord(table, record, numberField, allocate) {
+  if (!isSupabaseConfigured()) return;
+  const payload = { ...sanitizeRecord(record) };
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const { data, error } = await getSupabase().from(table).insert(payload).select();
+    if (!error && data?.length) return;
+    const missing = error?.message?.match(/Could not find the '([^']+)' column/i)?.[1];
+    if (missing && missing !== numberField) { delete payload[missing]; continue; }
+    if (error?.code === '23505' && `${error.message || ''} ${error.details || ''}`.includes(numberField)) {
+      record[numberField] = payload[numberField] = await allocate();
+      continue;
+    }
+    throw new AppError('The document could not be saved. Refresh and retry.', 503, 'DATABASE_WRITE_UNCONFIRMED');
+  }
+  throw new AppError('A unique document number could not be saved. Refresh and retry.', 503, 'DATABASE_WRITE_UNCONFIRMED');
+}
 
 const SYNC_TABLES = [
   'shops', 'roles', 'users', 'customers', 'devices', 'parts', 'repair_jobs',
@@ -281,6 +311,8 @@ export const initDb = async () => {
   tableSyncedAt.clear();
   tableSyncRequests.clear();
   reservedPartSequence = 0;
+  reservedJobSequences.clear();
+  reservedInvoiceSequences.clear();
   localDb = await createInitialSeedData();
   // Never use published demo credentials with a configured database, even if
   // its users table is empty or a database request fails.
@@ -391,19 +423,21 @@ export const parseWarrantyDays = (val) => {
   return num;
 };
 
-// Next Job Number generator: format mobo-YYYY-0001
-export const generateNextJobNumber = async () => {
+// Use current shop branding for new jobs, continuing the year's existing sequence.
+export const generateNextJobNumber = async ({ reserve = false } = {}) => {
   const currentYear = new Date().getFullYear();
-  const prefix = `mobo-${currentYear}-`;
+  const shop = await db.shops.getProfile();
   let highestSeq = 0;
 
   // 1. Check local engine records
   const localNumbers = (localDb?.repair_jobs || [])
-    .map(j => j.job_number)
-    .filter(num => num && num.startsWith(prefix));
+    .map(j => j.job_number);
+  for (const entry of localDb?.recycle_bin || []) {
+    if (entry.entity_type === 'job') localNumbers.push(entry.data?.job?.job_number);
+  }
 
   for (const num of localNumbers) {
-    const seq = parseInt(num.replace(prefix, ''), 10) || 0;
+    const seq = getYearlyDocumentSequence(num, currentYear);
     if (seq > highestSeq) highestSeq = seq;
   }
 
@@ -411,16 +445,11 @@ export const generateNextJobNumber = async () => {
   if (isSupabaseConfigured()) {
     try {
       const supabase = getSupabase();
-      const { data } = await supabase
-        .from('repair_jobs')
-        .select('job_number')
-        .like('job_number', `${prefix}%`)
-        .order('job_number', { ascending: false })
-        .limit(20);
+      const { data } = await selectAllRows(supabase, 'repair_jobs', 'id, job_number');
 
       if (data && data.length > 0) {
         for (const row of data) {
-          const seq = parseInt((row.job_number || '').replace(prefix, ''), 10) || 0;
+          const seq = getYearlyDocumentSequence(row.job_number, currentYear);
           if (seq > highestSeq) highestSeq = seq;
         }
       }
@@ -429,22 +458,28 @@ export const generateNextJobNumber = async () => {
     }
   }
 
-  return `${prefix}${String(highestSeq + 1).padStart(4, '0')}`;
+  let next = Math.max(highestSeq, reservedJobSequences.get(currentYear) || 0) + 1;
+  if (reserve && isSupabaseConfigured()) next = await reserveDocumentSequence(getSupabase(), 'job', currentYear, next);
+  if (reserve) reservedJobSequences.set(currentYear, next);
+  return formatDocumentNumber(shop, 'job', currentYear, next);
 };
 
-// Next Invoice Number generator: format INV-YYYY-000001
-export const generateNextInvoiceNumber = async () => {
+// Issued invoice numbers are retained; only newly issued numbers use current branding.
+export const generateNextInvoiceNumber = async ({ reserve = false } = {}) => {
   const currentYear = new Date().getFullYear();
-  const prefix = `INV-${currentYear}-`;
+  const shop = await db.shops.getProfile();
   let highestSeq = 0;
 
   // 1. Check local engine records
-  const localInvoices = (localDb?.invoices || [])
-    .map(inv => inv.invoice_number)
-    .filter(num => num && num.startsWith(prefix));
+  const localInvoices = [
+    ...(localDb?.invoices || []).map(inv => inv.invoice_number),
+    ...(localDb?.sales || []).map(sale => sale.invoice_number),
+    ...(localDb?.recycle_bin || []).filter(entry => entry.entity_type === 'sale').map(entry => entry.data?.sale?.invoice_number),
+    ...(localDb?.recycle_bin || []).flatMap(entry => [entry.data?.invoice?.invoice_number, ...(entry.data?.invoices || []).map(invoice => invoice.invoice_number)]),
+  ];
 
   for (const num of localInvoices) {
-    const seq = parseInt(num.replace(prefix, ''), 10) || 0;
+    const seq = getYearlyDocumentSequence(num, currentYear);
     if (seq > highestSeq) highestSeq = seq;
   }
 
@@ -452,16 +487,15 @@ export const generateNextInvoiceNumber = async () => {
   if (isSupabaseConfigured()) {
     try {
       const supabase = getSupabase();
-      const { data } = await supabase
-        .from('invoices')
-        .select('invoice_number')
-        .like('invoice_number', `${prefix}%`)
-        .order('invoice_number', { ascending: false })
-        .limit(20);
+      const results = await Promise.all([
+        selectAllRows(supabase, 'invoices', 'id, invoice_number'),
+        selectAllRows(supabase, 'sales', 'id, invoice_number'),
+      ]);
+      const data = results.flatMap(result => result.data || []);
 
       if (data && data.length > 0) {
         for (const row of data) {
-          const seq = parseInt((row.invoice_number || '').replace(prefix, ''), 10) || 0;
+          const seq = getYearlyDocumentSequence(row.invoice_number, currentYear);
           if (seq > highestSeq) highestSeq = seq;
         }
       }
@@ -470,14 +504,17 @@ export const generateNextInvoiceNumber = async () => {
     }
   }
 
-  return `${prefix}${String(highestSeq + 1).padStart(6, '0')}`;
+  let next = Math.max(highestSeq, reservedInvoiceSequences.get(currentYear) || 0) + 1;
+  if (reserve && isSupabaseConfigured()) next = await reserveDocumentSequence(getSupabase(), 'invoice', currentYear, next);
+  if (reserve) reservedInvoiceSequences.set(currentYear, next);
+  return formatDocumentNumber(shop, 'invoice', currentYear, next);
 };
 
 // Next Sales Invoice Number generator
-export const generateNextSaleInvoiceNumber = async ({ preview = false } = {}) => {
+export const generateNextSaleInvoiceNumber = async ({ preview = false, minimumSequence = 1 } = {}) => {
   await ensureFreshSync(2000, SALE_NUMBER_TABLES);
   const currentYear = new Date().getFullYear();
-  const prefix = `INV-${currentYear}-`;
+  const shop = await db.shops.getProfile();
   let highestSeq = 0;
   const usedNumbers = new Set();
 
@@ -485,6 +522,8 @@ export const generateNextSaleInvoiceNumber = async ({ preview = false } = {}) =>
     if (rawNumber) {
       usedNumbers.add(String(rawNumber).trim().toLowerCase());
     }
+    const dated = String(rawNumber || '').match(/-(\d{4})-\d+$/);
+    if (dated && Number(dated[1]) !== currentYear) return;
     const seq = extractInvoiceSeq(rawNumber, explicitSeq);
     if (seq > highestSeq) {
       highestSeq = seq;
@@ -503,6 +542,8 @@ export const generateNextSaleInvoiceNumber = async ({ preview = false } = {}) =>
     if (rb.entity_type === 'sale' && rb.data?.sale) {
       recordSeq(rb.data.sale.invoice_number, rb.data.sale.invoice_no_seq);
     }
+    if (rb.data?.invoice) recordSeq(rb.data.invoice.invoice_number);
+    for (const invoice of rb.data?.invoices || []) recordSeq(invoice.invoice_number);
   }
 
   if (!preview && isSupabaseConfigured()) {
@@ -525,16 +566,20 @@ export const generateNextSaleInvoiceNumber = async ({ preview = false } = {}) =>
     }
   }
 
-  let nextSeq = highestSeq + 1;
+  let nextSeq = Math.max(highestSeq, reservedInvoiceSequences.get(currentYear) || 0, minimumSequence - 1) + 1;
   while (
     usedNumbers.has(String(nextSeq).toLowerCase()) ||
-    usedNumbers.has(`${prefix}${String(nextSeq).padStart(6, '0')}`.toLowerCase())
+    usedNumbers.has(formatDocumentNumber(shop, 'invoice', currentYear, nextSeq).toLowerCase())
   ) {
     nextSeq++;
   }
 
+  if (!preview) {
+    if (isSupabaseConfigured()) nextSeq = await reserveDocumentSequence(getSupabase(), 'invoice', currentYear, nextSeq);
+    reservedInvoiceSequences.set(currentYear, nextSeq);
+  }
   return {
-    fullNumber: `${prefix}${String(nextSeq).padStart(6, '0')}`,
+    fullNumber: formatDocumentNumber(shop, 'invoice', currentYear, nextSeq),
     seqNumber: nextSeq,
     shortNumber: String(nextSeq)
   };
@@ -763,7 +808,10 @@ export const db = {
       if (isSupabaseConfigured()) {
         try {
           const { data, error } = await getSupabase().from('shops').select('*').eq('id', shopId).maybeSingle();
-          if (!error && data) return { ...data };
+          if (!error && data) {
+            const primary = await db.shops.getProfile();
+            return primary?.id === data.id ? primary : { ...data };
+          }
         } catch (_) {}
       }
       const localMatch = (localDb.shops || []).find((s) => s.id === shopId);
@@ -784,15 +832,15 @@ export const db = {
       const nowIso = new Date().toISOString();
       const newShop = {
         id: shopData.id || uuidv4(),
-        name: shopData.name || 'Mobotech Branch',
-        tagline: shopData.tagline || 'Professional Smartphone & Tablet Repair Services',
+        name: shopData.name || '',
+        tagline: shopData.tagline || '',
         logo_url: shopData.logo_url || '',
-        phone: shopData.phone || '080000 24439',
-        email: shopData.email || 'support@mobotech.com',
-        address: shopData.address || 'Surat, Gujarat',
-        city: shopData.city || 'Surat',
-        state: shopData.state || 'Gujarat',
-        postal_code: shopData.postal_code || '395006',
+        phone: shopData.phone || '',
+        email: shopData.email || '',
+        address: shopData.address || '',
+        city: shopData.city || '',
+        state: shopData.state || '',
+        postal_code: shopData.postal_code || '',
         country: shopData.country || 'India',
         tax_number: shopData.tax_number || '',
         website: shopData.website || '',
@@ -838,27 +886,20 @@ export const db = {
       return profile;
     },
     updateProfile: async (updates) => {
-      const { instagram_qr_url, logo_url_dark, ...validShopUpdates } = updates;
-
+      const extraFields = ['instagram_qr_url', 'logo_url_dark', 'instagram_url', 'facebook_url', 'bank_details', 'google_review_url'];
+      const validShopUpdates = { ...updates };
       const currentExtra = (await db.settings.get('shop_profile_extra')) || {};
       const extraUpdates = {};
-      if (instagram_qr_url !== undefined) extraUpdates.instagram_qr_url = instagram_qr_url;
-      if (logo_url_dark !== undefined) extraUpdates.logo_url_dark = logo_url_dark;
-      if (Object.keys(extraUpdates).length > 0) {
-        await db.settings.set(
-          'shop_profile_extra',
-          { ...currentExtra, ...extraUpdates },
-          'Shop profile extra fields (Instagram QR, dark theme logo)'
-        );
+      for (const field of extraFields) {
+        delete validShopUpdates[field];
+        if (updates[field] !== undefined) extraUpdates[field] = updates[field];
       }
-
-      if (localDb.shops && localDb.shops[0]) {
-        localDb.shops[0] = { ...localDb.shops[0], ...updates, updated_at: new Date().toISOString() };
-      }
-
+      let savedProfile = localDb.shops?.[0] || null;
+      let previousStoredProfile = null;
       if (isSupabaseConfigured()) {
-        const current = (await getSupabase().from('shops').select('id').limit(1).single()).data;
-        if (!current) return null;
+        const current = (await getSupabase().from('shops').select('*').limit(1).single()).data;
+        if (!current) throw new AppError('Shop profile not found.', 404, 'SHOP_NOT_FOUND');
+        previousStoredProfile = current;
 
         const allowedCols = new Set([
           'name',
@@ -894,16 +935,28 @@ export const db = {
           .single();
         if (error) throw error;
 
-        return {
-          ...data,
-          instagram_qr_url:
-            instagram_qr_url !== undefined
-              ? instagram_qr_url
-              : (localDb.shops?.[0]?.instagram_qr_url || ''),
-        };
+        savedProfile = data;
       }
-
-      return (localDb.shops && localDb.shops[0]) || null;
+      if (!savedProfile) throw new AppError('Shop profile not found.', 404, 'SHOP_NOT_FOUND');
+      const savedExtra = { ...currentExtra, ...extraUpdates };
+      if (Object.keys(extraUpdates).length > 0) {
+        try {
+          await db.settings.set('shop_profile_extra', savedExtra, 'Shop logos, social links, QR and bank details');
+        } catch (error) {
+          if (previousStoredProfile) {
+            const rollback = {};
+            for (const key of Object.keys(validShopUpdates)) {
+              if (Object.hasOwn(previousStoredProfile, key) && !['id', 'created_at'].includes(key)) rollback[key] = previousStoredProfile[key];
+            }
+            const result = await getSupabase().from('shops').update(rollback).eq('id', previousStoredProfile.id).select().single();
+            if (result.error) throw new AppError('The profile was only partially saved. Refresh to check the saved details before retrying.', 503, 'SHOP_PROFILE_PARTIAL_SAVE');
+          }
+          throw error;
+        }
+      }
+      const profile = { ...savedProfile, ...validShopUpdates, ...savedExtra, updated_at: new Date().toISOString() };
+      if (localDb.shops?.[0]) localDb.shops[0] = profile;
+      return profile;
     },
   },
 
@@ -1395,7 +1448,7 @@ export const db = {
     },
 
     create: async ({ jobData, userId }) => {
-      const jobNumber = await generateNextJobNumber();
+      const jobNumber = await generateNextJobNumber({ reserve: true });
       const approvalToken = uuidv4();
       const shop = (localDb.shops && localDb.shops[0]) || {};
 
@@ -1440,6 +1493,7 @@ export const db = {
         updated_at: new Date().toISOString()
       };
 
+      await insertNumberedRecord('repair_jobs', newJob, 'job_number', () => generateNextJobNumber({ reserve: true }));
       localDb.repair_jobs.push(newJob);
 
       // Create initial timeline event
@@ -1449,7 +1503,7 @@ export const db = {
         from_status: null,
         to_status: 'RECEIVED',
         action_title: 'Device Received & Job Sheet Created',
-        notes: `Device accepted into shop service. Assigned Job #${jobNumber}. Customer complaint: "${jobData.customer_complaint}".`,
+        notes: `Device accepted into shop service. Assigned Job #${newJob.job_number}. Customer complaint: "${jobData.customer_complaint}".`,
         performed_by_user_id: userId,
         created_at: new Date().toISOString()
       });
@@ -1492,7 +1546,6 @@ export const db = {
       saveLocalDb();
 
       // Persist to Supabase PostgreSQL
-      await safeSupabaseInsert('repair_jobs', newJob);
       const firstHistory = (localDb.job_status_history || []).find(h => h.job_id === newJob.id);
       if (firstHistory) await safeSupabaseInsert('job_status_history', firstHistory);
       const testsToInsert = (localDb.repair_tests || []).filter(t => t.job_id === newJob.id);
@@ -2523,7 +2576,7 @@ export const db = {
       const items = (localDb.invoice_items || []).filter(item => item.invoice_id === inv.id);
       return { ...inv, items };
     },
-    createOrUpdateForJob: async ({ jobId, warrantyDays = 90, notes = '', userId }) => {
+    createOrUpdateForJob: async ({ jobId, warrantyDays = 90, notes = '', userId }) => serializeInvoice(jobId, async () => {
       const job = (localDb.repair_jobs || []).find(j => j.id === jobId);
       if (!job) throw new Error('Job not found');
 
@@ -2532,7 +2585,8 @@ export const db = {
       const shop = (localDb.shops && localDb.shops[0]) || {};
 
       let invoice = (localDb.invoices || []).find(i => i.job_id === jobId);
-      const invoiceNumber = invoice ? invoice.invoice_number : await generateNextInvoiceNumber();
+      const isNewInvoice = !invoice;
+      const invoiceNumber = invoice ? invoice.invoice_number : await generateNextInvoiceNumber({ reserve: true });
 
       const laborAmount = est ? est.labor_charge : 0;
       const partsAmount = est ? est.parts_subtotal : 0;
@@ -2586,12 +2640,13 @@ export const db = {
           balance_due: balanceDue,
           payment_status: balanceDue === 0 ? 'PAID' : (paidAmount > 0 ? 'PARTIAL' : 'UNPAID'),
           warranty_period: `${warrantyDays} Days Hardware Warranty`,
-          notes: notes || 'Thank you for choosing Mobotech mobile care for your mobile device repair!',
+          notes: notes || `Thank you for choosing ${getShopDetails(shop).name} for your mobile device repair!`,
           pdf_url: null,
           issued_by_user_id: userId,
           issued_at: new Date().toISOString(),
           created_at: new Date().toISOString()
         };
+        await insertNumberedRecord('invoices', invoice, 'invoice_number', () => generateNextInvoiceNumber({ reserve: true }));
         localDb.invoices.push(invoice);
       }
 
@@ -2631,7 +2686,7 @@ export const db = {
       saveLocalDb();
 
       if (isSupabaseConfigured()) {
-        await safeSupabaseUpsert('invoices', invoice, 'id');
+        if (!isNewInvoice) await safeSupabaseUpsert('invoices', invoice, 'id');
         try {
           const supabase = getSupabase();
           await supabase.from('invoice_items').delete().eq('invoice_id', invoice.id);
@@ -2642,7 +2697,7 @@ export const db = {
       }
 
       return { ...invoice, items: invoiceItems };
-    }
+    })
   },
 
 
@@ -2746,7 +2801,10 @@ export const db = {
       const rawInvNum = saleData.invoice_number ? String(saleData.invoice_number).trim() : '';
       const callerUsedShortFormat = rawInvNum && /^#?\d+$/.test(rawInvNum);
       let resolvedSeq = extractInvoiceSeq(rawInvNum, saleData.invoice_no_seq) || null;
-      let resolvedInvNum = rawInvNum;
+      const shop = await db.shops.getProfile();
+      let resolvedInvNum = callerUsedShortFormat && resolvedSeq
+        ? formatDocumentNumber(shop, 'invoice', new Date().getFullYear(), resolvedSeq)
+        : (callerUsedShortFormat ? '' : rawInvNum);
 
       const isCollision = (invStr, seqVal) =>
         localDb.sales.some(
@@ -2755,10 +2813,10 @@ export const db = {
             (seqVal && extractInvoiceSeq(s.invoice_number, s.invoice_no_seq) === seqVal)
         );
 
-      if (!resolvedInvNum || isCollision(resolvedInvNum, resolvedSeq)) {
-        const nextNo = await generateNextSaleInvoiceNumber();
+      if (!resolvedInvNum || callerUsedShortFormat || /-\d{4}-\d+$/.test(rawInvNum) || isCollision(resolvedInvNum, resolvedSeq)) {
+        const nextNo = await generateNextSaleInvoiceNumber({ minimumSequence: callerUsedShortFormat ? (resolvedSeq || 1) : 1 });
         resolvedSeq = nextNo.seqNumber;
-        resolvedInvNum = callerUsedShortFormat ? nextNo.shortNumber : nextNo.fullNumber;
+        resolvedInvNum = nextNo.fullNumber;
       }
 
       const newSale = {
@@ -2810,9 +2868,7 @@ export const db = {
               const bumpSeq = Math.max(nextNo.seqNumber, (newSale.invoice_no_seq || 0) + 1);
               const currentYear = new Date().getFullYear();
               newSale.invoice_no_seq = bumpSeq;
-              newSale.invoice_number = callerUsedShortFormat
-                ? String(bumpSeq)
-                : `INV-${currentYear}-${String(bumpSeq).padStart(6, '0')}`;
+              newSale.invoice_number = formatDocumentNumber(shop, 'invoice', currentYear, bumpSeq);
               continue;
             }
             break;
@@ -3019,6 +3075,20 @@ export const db = {
       return setting ? setting.value : null;
     },
     set: async (key, value, description) => {
+      // Branding must not replace cached settings on a rejected write.
+      if (key === 'shop_profile_extra') {
+        const existing = (localDb.settings || []).find(setting => setting.key === key);
+        const setting = { ...existing, key, value, description: description || existing?.description || '', updated_at: new Date().toISOString() };
+        if (isSupabaseConfigured()) {
+          const { data, error } = await getSupabase().from('settings')
+            .upsert(setting, { onConflict: 'key' }).select().single();
+          if (error) throw error;
+          if (!data) throw new AppError('Shop details could not be saved. Refresh and retry.', 503, 'DATABASE_WRITE_UNCONFIRMED');
+        }
+        if (existing) Object.assign(existing, setting);
+        else (localDb.settings ||= []).push(setting);
+        return setting;
+      }
       let setting = (localDb.settings || []).find(s => s.key === key);
       if (setting) {
         setting.value = value;
@@ -3663,12 +3733,13 @@ export const db = {
   // GOOGLE REVIEW ASSISTANT SETTINGS
   reviewSettings: {
     get: async () => {
+      const extras = (await db.settings.get('shop_profile_extra')) || {};
+      const profileLink = Object.hasOwn(extras, 'google_review_url') ? { google_review_url: extras.google_review_url } : {};
       await ensureFreshSync(5000);
       const defaultSettings = {
         id: 'e0000000-0000-0000-0000-000000000001',
-                google_review_url: 'https://g.page/r/CROHWMY3TX9dEBM/review',
-        review_dialog_url: 'https://g.page/r/CROHWMY3TX9dEBM/review',
-        review_dialog_url: 'https://g.page/r/CROHWMY3TX9dEBM/review',
+        google_review_url: '',
+        review_dialog_url: '',
         is_enabled: true,
         invitation_channel: 'WHATSAPP',
         invitation_message: 'Thank you for choosing {shop_name}! We hope your repair experience was good. We would appreciate your honest feedback. Please share your experience here:\n{review_link}',
@@ -3684,7 +3755,7 @@ export const db = {
             .limit(1)
             .maybeSingle();
           if (!error && data) {
-            return { ...defaultSettings, ...data };
+            return { ...defaultSettings, ...data, ...profileLink };
           }
         } catch (_) {}
       }
@@ -3693,15 +3764,15 @@ export const db = {
       try {
         const custom = await db.settings.get('google_review_settings');
         if (custom && typeof custom === 'object') {
-          return { ...defaultSettings, ...custom };
+          return { ...defaultSettings, ...custom, ...profileLink };
         }
       } catch (_) {}
 
       if (localDb.review_settings && localDb.review_settings.length > 0) {
-        return { ...defaultSettings, ...localDb.review_settings[0] };
+        return { ...defaultSettings, ...localDb.review_settings[0], ...profileLink };
       }
 
-      return defaultSettings;
+      return { ...defaultSettings, ...profileLink };
     },
 
     update: async (updates) => {
@@ -3718,6 +3789,10 @@ export const db = {
 
       // Mirror to settings key for permanent persistence
       await db.settings.set('google_review_settings', updated, 'Google Review Assistant Configuration');
+      if (updates.google_review_url !== undefined) {
+        const extras = (await db.settings.get('shop_profile_extra')) || {};
+        await db.settings.set('shop_profile_extra', { ...extras, google_review_url: updates.google_review_url }, 'Shop logos, links and bank details');
+      }
 
       if (isSupabaseConfigured()) {
         try {

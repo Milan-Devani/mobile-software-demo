@@ -1,4 +1,4 @@
-// Mobotech mobile care Server - Supabase Connected
+// Mobile Repair Management Server - Supabase Connected
 import express from 'express';
 
 // Prevent transient background socket/network errors (e.g. Baileys WS, SMTP, DNS) from crashing the HTTP server
@@ -111,7 +111,7 @@ app.use('/api', async (req, res, next) => {
 app.get('/', (req, res) => {
   res.status(200).json({
     success: true,
-    name: 'Mobotech Mobile Care API',
+    name: 'Mobile Repair Management API',
     status: 'online',
     timestamp: new Date().toISOString(),
   });

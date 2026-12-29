@@ -1,3 +1,4 @@
+import { getShopDetails, getShopLinksText } from '../../utils/shopProfile';
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -21,7 +22,7 @@ import { SpatialDateFilter } from '../../components/common/SpatialDateFilter';
 import { VendorReceiptPrintable } from '../../components/vendors/VendorReceiptPrintable';
 import { vendorService } from '../../services/vendorService';
 import { settingsService } from '../../services/settingsService';
-import { formatIndianCurrency, formatInvoiceDate } from '../../utils/billFormatters';
+import { shopCurrencyFormatter, formatInvoiceDate } from '../../utils/billFormatters';
 import { useDebounce } from '../../hooks/useDebounce';
 import { getGreeting } from '../../utils/greeting';
 
@@ -51,6 +52,8 @@ export const VendorTransactionsList = () => {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [shopProfile, setShopProfile] = useState(null);
+  const currencySymbol = shopProfile?.currency_symbol || '₹';
+  const formatIndianCurrency = shopCurrencyFormatter(shopProfile);
 
   const [searchInput, setSearchInput] = useState(currentSearch);
   const debouncedSearch = useDebounce(searchInput, 400);
@@ -162,13 +165,14 @@ export const VendorTransactionsList = () => {
     const msg = encodeURIComponent(
       `${getGreeting()} *${vendor.name || 'Vendor'}*!\n\n` +
         `📋 *Vendor Transaction Receipt #${txn.txn_number}*\n` +
-        `*${shopProfile?.name || 'Mobotech mobile care'}*\n\n` +
+        `*${getShopDetails(shopProfile).name}*\n\n` +
         `📅 *Date:* ${formatInvoiceDate(txn.txn_date || txn.created_at)}\n` +
         `🔄 *Type:* ${txn.txn_type.replace(/_/g, ' ')}\n\n` +
         `*Items Handled:*\n${itemsText}\n\n` +
-        `💰 *Total Charges:* ₹${parseFloat(txn.total_cost || 0).toFixed(2)}\n` +
-        `💳 *Paid:* ₹${parseFloat(txn.paid_amount || 0).toFixed(2)}\n\n` +
-        `*${shopProfile?.name || 'Mobotech mobile care'}* ❤️`
+        `💰 *Total Charges:* ${currencySymbol}${parseFloat(txn.total_cost || 0).toFixed(2)}\n` +
+        `💳 *Paid:* ${currencySymbol}${parseFloat(txn.paid_amount || 0).toFixed(2)}\n\n` +
+        `*${getShopDetails(shopProfile).name}* ❤️` +
+        (getShopLinksText(shopProfile) ? `\n\n${getShopLinksText(shopProfile)}` : '')
     );
 
     const intlPhone = rawPhone.startsWith('91') ? rawPhone : `91${rawPhone}`;
