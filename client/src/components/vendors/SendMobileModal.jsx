@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Modal } from '../common/Modal';
-import { Button } from '../common/Button';
+import { Button, SubmitForm } from '../common/Button';
 import { SpatialSelect } from '../common/SpatialSelect';
 import { vendorService } from '../../services/vendorService';
 
@@ -160,7 +160,7 @@ export const SendMobileModal = ({
       onSuccess?.(res);
       onClose();
     } catch (err) {
-      console.error("Failed to send mobile to vendor:");
+      console.error('Failed to send mobile to vendor:', err);
       toast.error(err.message || 'Failed to dispatch mobile to vendor');
     } finally {
       setSubmitting(false);
@@ -177,7 +177,7 @@ export const SendMobileModal = ({
       subtitle="Outsource mobile to an outside repair lab or specialist"
       size="lg"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <SubmitForm onSubmit={handleSubmit} className="space-y-4">
         {/* Step 1: Select Vendor */}
         <div className="p-3.5 rounded-xl bg-[var(--spatial-bg-card-subtle)] border border-[var(--spatial-border)] space-y-2.5">
           <div className="flex items-center justify-between">
@@ -469,6 +469,7 @@ export const SendMobileModal = ({
             Cancel
           </Button>
           <Button
+            loadingText="Saving…"
             type="submit"
             variant="primary"
             icon={ArrowUpRight}
@@ -477,7 +478,7 @@ export const SendMobileModal = ({
             Dispatch to Vendor
           </Button>
         </div>
-      </form>
+      </SubmitForm>
     </Modal>
   );
 };

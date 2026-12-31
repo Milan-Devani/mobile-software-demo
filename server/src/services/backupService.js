@@ -1,4 +1,3 @@
-import { safeErrorDetails, developmentLog } from '../utils/operationalLog.js';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -124,7 +123,7 @@ async function dumpUsingPgDump(connectionUrl, outputPath, timeoutMs) {
  * Queries all tables in the public schema and generates standard SQL DDL and INSERT statements.
  */
 async function dumpUsingPgClient(connectionUrl, outputPath) {
-  developmentLog("🔄 pg_dump binary not found. Generating logical SQL dump via direct PostgreSQL connection...");
+  console.log('🔄 pg_dump binary not found. Generating logical SQL dump via direct PostgreSQL connection...');
   const client = new PgClient({ connectionString: connectionUrl, ssl: { rejectUnauthorized: false } });
   await client.connect();
 
@@ -220,7 +219,7 @@ async function dumpUsingPgClient(connectionUrl, outputPath) {
  * Fallback logical dump using Supabase JavaScript client when direct connection string is not provided.
  */
 async function dumpUsingSupabaseClient(outputPath) {
-  developmentLog("ℹ️ DATABASE_URL not configured. Exporting logical table records via Supabase API...");
+  console.log('ℹ️ DATABASE_URL not configured. Exporting logical table records via Supabase API...');
   const supabase = getSupabase();
   if (!supabase) throw new Error('Supabase client is not configured.');
 
@@ -366,15 +365,15 @@ export async function cleanupExpiredBackups(retentionDays = env.BACKUP_RETENTION
           await deleteBackupFile(b.id, accountIndex);
           deletedCount++;
         } catch (err) {
-          console.warn("[Backup] Expired backup deletion failed", safeErrorDetails(err));
+          console.warn(`⚠️ Failed to delete expired backup [${b.id}] "${b.name}" from Account ${accountIndex}: ${err.message}`);
         }
       }
     }
 
-    developmentLog("[Backup] Retention cleanup completed");
+    console.log(`✅ Retention cleanup completed for Account ${accountIndex}. Deleted: ${deletedCount}, Retained: ${sorted.length - deletedCount}`);
     return { deletedCount, preservedCount: sorted.length - deletedCount };
   } catch (err) {
-    console.warn("[Backup] Retention cleanup failed", safeErrorDetails(err));
+    console.warn(`⚠️ Retention cleanup encountered an error for Account ${accountIndex}: ${err.message}`);
     return { deletedCount: 0, error: err.message };
   }
 }
@@ -418,7 +417,7 @@ export async function cleanupLocalBackups(backupsDir, retentionDays = env.BACKUP
     }
     return { deletedCount, preservedCount: backupFiles.length - deletedCount };
   } catch (err) {
-    console.warn("⚠️ Local backup retention cleanup error:", safeErrorDetails(err));
+    console.warn('⚠️ Local backup retention cleanup error:', err.message);
     return { deletedCount: 0 };
   }
 }
@@ -466,7 +465,7 @@ export async function runBackup({ backupType = 'MANUAL', userId = null } = {}) {
     try {
       await appendStorageAssetsToDump(rawSqlPath);
     } catch (assetErr) {
-      console.warn("⚠️ Asset bundling warning (continuing with database dump):", safeErrorDetails(assetErr));
+      console.warn('⚠️ Asset bundling warning (continuing with database dump):', assetErr.message);
     }
 
     const finalStats = await fs.promises.stat(rawSqlPath);
@@ -496,11 +495,11 @@ export async function runBackup({ backupType = 'MANUAL', userId = null } = {}) {
         } else {
           driveWarning1 = `Google Drive Account 1 upload failed (${gErr.message}). Backup safely stored locally on server.`;
         }
-        console.warn('[Backup] Primary Drive upload failed; local backup retained', safeErrorDetails(gErr));
+        console.warn(`⚠️ ${driveWarning1}`);
       }
     } else {
       driveWarning1 = 'Google Drive Account 1 credentials are not configured. Backup safely stored locally on server.';
-      console.warn('[Backup] Primary Drive credentials missing; local backup retained');
+      console.warn(`⚠️ ${driveWarning1}`);
     }
 
     // 6b. Upload plain SQL archive to secondary Google Drive (Account 2 - Secondary / Redundant)
@@ -516,7 +515,7 @@ export async function runBackup({ backupType = 'MANUAL', userId = null } = {}) {
         } else {
           driveWarning2 = `Google Drive Account 2 upload failed (${gErr2.message}).`;
         }
-        console.warn('[Backup] Secondary Drive upload failed; local backup retained', safeErrorDetails(gErr2));
+        console.warn(`⚠️ ${driveWarning2}`);
       }
     }
 
@@ -553,7 +552,7 @@ export async function runBackup({ backupType = 'MANUAL', userId = null } = {}) {
     return completedLog;
   } catch (err) {
     const durationMs = Date.now() - startTime;
-    console.error("[Backup] Backup failed", safeErrorDetails(err));
+    console.error(`❌ Backup failed after ${(durationMs / 1000).toFixed(2)}s:`, err.message);
 
     // Clean up temporary files on failure
     if (fs.existsSync(rawSqlPath)) {

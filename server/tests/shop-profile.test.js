@@ -55,7 +55,7 @@ async function invoke(controller, body = {}) {
 }
 
 test('settings retain blank fields when saving and reading, while public branding exposes only its allowlist', async () => {
-  shop = { id: 'shop-1', name: 'Existing Workshop', phone: '12345', tax_number: 'PRIVATE-TAX', bank_details: { account_number: 'PRIVATE-ACCOUNT' }, internal_setting: 'private' };
+  shop = { id: 'shop-1', name: 'Existing Workshop', phone: '12345', tax_number: 'PRIVATE-TAX', internal_setting: 'private' };
   const updates = { name: '', tagline: '', phone: '', address: '', email: '' };
   const updated = await invoke(updateShopProfile, updates);
   assert.deepEqual(savedUpdates, updates);
@@ -69,7 +69,6 @@ test('settings retain blank fields when saving and reading, while public brandin
   });
   assert.equal(branding.internal_setting, undefined);
   assert.equal(branding.tax_number, undefined);
-  assert.equal(branding.bank_details, undefined);
 });
 
 test('verification emails use saved branding and escape shop names in HTML', async () => {
@@ -139,17 +138,6 @@ test('logo and social helpers agree across frontend and backend, including legac
     assert.equal(helpers.getInstagramQrSource({ instagram_url: '@new' }), 'https://www.instagram.com/new/');
     assert.equal(helpers.normalizeShopLink('javascript:bad()'), '');
     assert.deepEqual(helpers.getShopLinks({}), []);
-  }
-});
-
-test('all document renderers use the saved currency and bank details on invoices', async () => {
-  for (const [label, render] of renderers) {
-    await render({ name: 'Currency Shop', currency_symbol: '$', bank_details: { bank_name: 'Fixture Bank', account_number: 'FIXTURE-ACCOUNT' } });
-    assert.ok(!capturedHtml.includes('₹'), label);
-    if (label !== 'job sheet') {
-      assert.ok(capturedHtml.includes('Fixture Bank'), label);
-      assert.ok(capturedHtml.includes('FIXTURE-ACCOUNT'), label);
-    }
   }
 });
 

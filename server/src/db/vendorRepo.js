@@ -1,4 +1,3 @@
-import { safeErrorDetails } from '../utils/operationalLog.js';
 import { v4 as uuidv4 } from 'uuid';
 import { getSupabase, isSupabaseConfigured } from '../config/supabase.js';
 
@@ -240,6 +239,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
       associatedMobileIds = associatedMobiles.map((m) => m.id);
     }
 
+    if (vendorsToDelete.some(v => v.khata)) throw new Error('Archive this account in Dealer Khata.');
     if (vendorsToDelete.length === 0) return 0;
 
     // Active mobiles check if !force
@@ -275,7 +275,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
         }
       }
     } catch (recycleErr) {
-      console.warn("Recycle bin vendor archive error:", safeErrorDetails(recycleErr));
+      console.warn('Recycle bin vendor archive error:', recycleErr);
     }
 
     // 2. Cascading delete directly in Supabase in exact foreign-key order
@@ -290,7 +290,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
         await safeDelete('vendor_transactions', ids, 'vendor_id');
         await safeDelete('vendors', ids, 'id');
       } catch (sbErr) {
-        console.warn("Supabase vendor cascade delete notice:", safeErrorDetails(sbErr));
+        console.warn('Supabase vendor cascade delete notice:', sbErr.message);
       }
     }
 
@@ -338,6 +338,9 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
         ensureCollections();
         const db = getLocalDb();
 
+        if (db?.vendors?.some(v => v.id === vendor_id && v.khata) || db?.repair_jobs?.some(j => j.id === repair_job_id && (j.khata_vendor_id || j.khata_out_id))) {
+          throw new Error('Send this device through Dealer Khata.');
+        }
         const record = {
           id: uuidv4(),
           vendor_id,
@@ -529,6 +532,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
         }
 
         if (!existing) throw new Error('Vendor device record not found.');
+        if (existing.khata) throw new Error('Receive this device through Dealer Khata.');
 
         const nowIso = new Date().toISOString();
         const today = nowIso.split('T')[0];
@@ -685,7 +689,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
 
             return { vendors: hydrated, total: count || hydrated.length };
           } catch (err) {
-            console.warn("⚠️ Supabase vendors.list fallback to local:", safeErrorDetails(err));
+            console.warn('⚠️ Supabase vendors.list fallback to local:', err.message);
           }
         }
 
@@ -804,7 +808,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
               mobiles_currently_at_shop: b2bPendingAtShop.length,
             };
           } catch (err) {
-            console.warn("⚠️ Supabase vendors.findById fallback to local:", safeErrorDetails(err));
+            console.warn('⚠️ Supabase vendors.findById fallback to local:', err.message);
           }
         }
 
@@ -905,6 +909,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
       update: async (id, updates) => {
         ensureCollections();
         const db = getLocalDb();
+        if ('khata' in updates || db?.vendors?.some(v => v.id === id && v.khata)) throw new Error('Edit this account in Dealer Khata.');
         let updatedRecord = null;
 
         if (db) {
@@ -993,7 +998,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
               dashboard: buildVendorDashboardSummary(mList),
             };
           } catch (err) {
-            console.warn("⚠️ Supabase vendors.getStats fallback to local:", safeErrorDetails(err));
+            console.warn('⚠️ Supabase vendors.getStats fallback to local:', err.message);
           }
         }
 
@@ -1124,7 +1129,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
 
             return { transactions: hydrated, total: count || hydrated.length };
           } catch (err) {
-            console.warn("⚠️ Supabase vendor_transactions.list fallback to local:", safeErrorDetails(err));
+            console.warn('⚠️ Supabase vendor_transactions.list fallback to local:', err.message);
           }
         }
 
@@ -1230,6 +1235,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
           vendor = (db.vendors || []).find((v) => v.id === vendor_id);
         }
         if (!vendor) throw new Error('Selected vendor not found.');
+        if (vendor.khata) throw new Error('Use Dealer Khata for this account.');
 
         if (!Array.isArray(mobiles) || mobiles.length === 0) {
           throw new Error('Please add at least one mobile to send.');
@@ -1396,6 +1402,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
           vendor = (db.vendors || []).find((v) => v.id === vendor_id);
         }
         if (!vendor) throw new Error('Selected vendor not found.');
+        if (vendor.khata) throw new Error('Use Dealer Khata for this account.');
 
         if (!Array.isArray(received_items) || received_items.length === 0) {
           throw new Error('Please select at least one mobile to receive.');
@@ -1421,6 +1428,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
             existing = (db.vendor_mobiles || []).find((m) => m.id === item.mobile_id);
           }
           if (!existing) continue;
+          if (existing.khata) throw new Error('Use Dealer Khata for this mobile.');
 
           const cost = parseFloat(item.actual_cost) || 0;
           totalActualCost += cost;
@@ -1593,6 +1601,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
           vendor = (db.vendors || []).find((v) => v.id === vendor_id);
         }
         if (!vendor) throw new Error('Selected vendor not found.');
+        if (vendor.khata) throw new Error('Use Dealer Khata for this account.');
 
         if (!Array.isArray(mobiles) || mobiles.length === 0) {
           throw new Error('Please add at least one mobile.');
@@ -1759,6 +1768,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
           vendor = (db.vendors || []).find((v) => v.id === vendor_id);
         }
         if (!vendor) throw new Error('Selected vendor not found.');
+        if (vendor.khata) throw new Error('Use Dealer Khata for this account.');
 
         if (!Array.isArray(return_items) || return_items.length === 0) {
           throw new Error('Please select at least one mobile to return.');
@@ -1784,6 +1794,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
             existing = (db.vendor_mobiles || []).find((m) => m.id === item.mobile_id);
           }
           if (!existing) continue;
+          if (existing.khata) throw new Error('Use Dealer Khata for this mobile.');
 
           const charge = parseFloat(item.actual_charge) || 0;
           totalCharges += charge;
@@ -2073,7 +2084,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
 
             return { mobiles: hydrated, total: count || hydrated.length };
           } catch (err) {
-            console.warn("⚠️ Supabase vendor_mobiles.list fallback to local:", safeErrorDetails(err));
+            console.warn('⚠️ Supabase vendor_mobiles.list fallback to local:', err.message);
           }
         }
 
@@ -2248,7 +2259,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
               status_history: history || [],
             };
           } catch (err) {
-            console.warn("⚠️ Supabase vendor_mobiles.findById fallback to local:", safeErrorDetails(err));
+            console.warn('⚠️ Supabase vendor_mobiles.findById fallback to local:', err.message);
           }
         }
 
@@ -2288,6 +2299,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
           existing = (db.vendor_mobiles || []).find((m) => m.id === id);
         }
         if (!existing) throw new Error('Mobile record not found.');
+        if (existing.khata) throw new Error('Use Dealer Khata for this mobile.');
 
         const oldStatus = existing.current_status;
         const updated = {
@@ -2341,6 +2353,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
           existing = (db.vendor_mobiles || []).find((m) => m.id === id);
         }
         if (!existing) throw new Error('Mobile record not found.');
+        if (existing.khata) throw new Error('Use Dealer Khata for this mobile.');
 
         const oldPaymentStatus = existing.payment_status || 'PENDING';
         const updated = {
@@ -2395,6 +2408,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
         if (selected.length === 0 && db) {
           selected = (db.vendor_mobiles || []).filter((mobile) => idSet.has(mobile.id));
         }
+        if (selected.some(m => m.khata)) throw new Error('Dealer Khata records must remain in history.');
         if (selected.length === 0) return 0;
 
         // Archive into Recycle Bin
@@ -2415,7 +2429,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
             }
           }
         } catch (recycleErr) {
-          console.warn("Recycle bin vendor mobile archive error:", safeErrorDetails(recycleErr));
+          console.warn('Recycle bin vendor mobile archive error:', recycleErr);
         }
 
         // Delete from Supabase in FK dependency order
@@ -2424,7 +2438,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
             await safeDelete('vendor_status_history', ids, 'vendor_mobile_id');
             await safeDelete('vendor_mobiles', ids, 'id');
           } catch (sbErr) {
-            console.warn("Supabase vendor mobile delete notice:", safeErrorDetails(sbErr));
+            console.warn('Supabase vendor mobile delete notice:', sbErr.message);
           }
         }
 
@@ -2465,7 +2479,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
             vendor = vData;
             entries = lData || [];
           } catch (err) {
-            console.warn("⚠️ Supabase getVendorStatement fallback to local:", safeErrorDetails(err));
+            console.warn('⚠️ Supabase getVendorStatement fallback to local:', err.message);
           }
         }
 
@@ -2542,6 +2556,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
           vendor = (db.vendors || []).find((v) => v.id === vendor_id);
         }
         if (!vendor) throw new Error('Vendor not found.');
+        if (vendor.khata) throw new Error('Record this payment in Dealer Khata.');
 
         const numAmount = parseFloat(amount);
         if (!numAmount || numAmount <= 0) {
@@ -2636,7 +2651,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
 
             return { payments: hydrated, total: count || hydrated.length };
           } catch (err) {
-            console.warn("⚠️ Supabase vendor_payments.list fallback to local:", safeErrorDetails(err));
+            console.warn('⚠️ Supabase vendor_payments.list fallback to local:', err.message);
           }
         }
 
@@ -2730,7 +2745,7 @@ export const setupVendorRepo = (getLocalDb, saveLocalDb, supabaseHelpers = {}, g
             payments = pData || [];
             vendors = vData || [];
           } catch (err) {
-            console.warn("⚠️ Supabase vendor_reports.getSummary fallback to local:", safeErrorDetails(err));
+            console.warn('⚠️ Supabase vendor_reports.getSummary fallback to local:', err.message);
           }
         }
 

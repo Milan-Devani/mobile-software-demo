@@ -1,4 +1,3 @@
-import { safeErrorDetails } from '../utils/operationalLog.js';
 import { google } from 'googleapis';
 import fs from 'fs';
 import { env } from '../config/env.js';
@@ -65,7 +64,7 @@ async function withRetry(fn, maxRetries = 3, initialDelayMs = 1000) {
       }
 
       const delay = initialDelayMs * Math.pow(2, attempt - 1);
-      console.warn("[Drive] Transient API failure; retrying", safeErrorDetails(err));
+      console.warn(`⚠️ Google Drive API transient error (attempt ${attempt}/${maxRetries}): ${err.message}. Retrying in ${delay}ms...`);
       await new Promise((resolve) => setTimeout(resolve, delay));
     }
   }
@@ -91,7 +90,7 @@ export async function getOrCreateBackupFolder(drive, accountIndex = 1) {
         return configuredId;
       }
     } catch (err) {
-      console.warn("[Drive] Configured folder unavailable; searching by name", safeErrorDetails(err));
+      console.warn(`⚠️ Configured GOOGLE_DRIVE_FOLDER_ID${Number(accountIndex) === 2 ? '_2' : ''} "${configuredId}" could not be accessed (${err.message}). Searching by name...`);
     }
   }
 

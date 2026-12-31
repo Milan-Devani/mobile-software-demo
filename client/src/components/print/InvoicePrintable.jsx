@@ -1,5 +1,4 @@
 import { ShopLinks } from '../common/ShopLinks';
-import { ShopBankDetails } from '../common/ShopBankDetails';
 import { getShopDetails, DEMO_SHOP, getShopLogo, getShopLinksText } from '../../utils/shopProfile';
 import { getAllWarrantyClaims } from "../../utils/warrantyUtils";
 import React, { useRef, useState, useEffect } from "react";
@@ -374,8 +373,11 @@ export const InvoicePrintable = ({ invoice, job, shop: profile }) => {
       throw new Error(
         `Server returned ${response?.status || "no response"} (${contentType || "unknown type"})`,
       );
-    } catch {
-      console.warn("Backend vector PDF unavailable, falling back to browser print:");
+    } catch (netErr) {
+      console.warn(
+        "Backend vector PDF unavailable, falling back to browser print:",
+        netErr.message,
+      );
       toast.dismiss(toastId);
       toast(
         "Server PDF unavailable — opening browser Print / Save as PDF instead.",
@@ -571,7 +573,7 @@ export const InvoicePrintable = ({ invoice, job, shop: profile }) => {
         }
         throw new Error(data?.message || "Failed to dispatch via WhatsApp");
       } catch (err) {
-        console.warn("Background WhatsApp send failed:");
+        console.warn("Background WhatsApp send failed:", err.message);
         toast.error(
           `Auto-send issue: ${err.message}. Opening WhatsApp Web...`,
           { id: toastId },
@@ -623,7 +625,6 @@ export const InvoicePrintable = ({ invoice, job, shop: profile }) => {
     }
 
     if (waStatus?.isConnected) {
-      setIsSendingWa(true);
       const toastId = toast.loading(
         "Sending invoice to alternate WhatsApp in background...",
       );
@@ -650,10 +651,8 @@ export const InvoicePrintable = ({ invoice, job, shop: profile }) => {
           toast.success(`Sent to alternate WhatsApp!`, { id: toastId });
           return;
         }
-      } catch {
-        console.warn("Alternate WhatsApp background send failed:");
-      } finally {
-        setIsSendingWa(false);
+      } catch (err) {
+        console.warn("Alternate WhatsApp background send failed:", err);
       }
     }
 
@@ -858,6 +857,7 @@ export const InvoicePrintable = ({ invoice, job, shop: profile }) => {
 
           <div className="flex items-center flex-wrap gap-2">
             <Button
+              loadingText="Downloading…"
               onClick={handleDownloadPdf}
               icon={Download}
               size="sm"
@@ -879,6 +879,7 @@ export const InvoicePrintable = ({ invoice, job, shop: profile }) => {
             </Button>
 
             <button
+              aria-busy={isSendingWa}
               onClick={handleShareWhatsAppPrimary}
               disabled={isSendingWa}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors disabled:opacity-50"
@@ -929,16 +930,20 @@ export const InvoicePrintable = ({ invoice, job, shop: profile }) => {
             </button>
 
             {cust.alternate_phone && (
-              <button
+              <Button
+                variant="unstyled"
+                loadingText="Sending…"
                 onClick={handleShareWhatsAppAlternate}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-lg text-xs font-medium transition-colors"
                 title="Send update to alternate number"
               >
                 <span>Alt WP</span>
-              </button>
+              </Button>
             )}
 
-            <button
+            <Button
+              variant="unstyled"
+              loadingText="Copying…"
               onClick={handleCopyDetails}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-medium transition-colors"
             >
@@ -948,7 +953,7 @@ export const InvoicePrintable = ({ invoice, job, shop: profile }) => {
                 <Copy className="w-3.5 h-3.5 text-slate-500" />
               )}
               <span>{copied ? "Copied" : "Copy"}</span>
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -1015,7 +1020,6 @@ export const InvoicePrintable = ({ invoice, job, shop: profile }) => {
                 <div>{[shopAddress, shopCity, shopState, shopPostal].filter(Boolean).join(', ')}</div>
                 <div>Phone: {shopPhone} • Email: {shopEmail}</div>
                 <ShopLinks shop={shop} />
-                <ShopBankDetails details={shop.bank_details} />
               </div>
 
               {/* Main Outer Table */}
@@ -1332,7 +1336,7 @@ export const InvoicePrintable = ({ invoice, job, shop: profile }) => {
                                 fontWeight: 700,
                               }}
                             >
-                              100% Free Rework ({currencySymbol}0 Due)
+                              100% Free Rework (₹0 Due)
                             </span>
                           </div>
                           <table
@@ -1728,7 +1732,7 @@ export const InvoicePrintable = ({ invoice, job, shop: profile }) => {
                         <b
                           style={{ fontFamily: "monospace", fontSize: "12px" }}
                         >
-                          {dev.passcode || "789654"}
+                          {job.khata_vendor_id || cond.intake_source === 'DEALER' ? 'Private' : dev.passcode || "789654"}
                         </b>
                       </div>
                     </div>

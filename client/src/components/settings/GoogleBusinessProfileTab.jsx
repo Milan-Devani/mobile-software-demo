@@ -19,7 +19,7 @@ import Swal from 'sweetalert2';
 import { googleBusinessService } from '../../services/googleBusinessService';
 import { useDebounce } from '../../hooks/useDebounce';
 import { Card, EmptyState, TableSkeleton } from '../common/Card';
-import { Button } from '../common/Button';
+import { Button, SubmitForm } from '../common/Button';
 import { Modal } from '../common/Modal';
 import { SpatialSelect } from '../common/SpatialSelect';
 import { SpatialPagination } from '../common/SpatialPagination';
@@ -353,7 +353,7 @@ export const GoogleBusinessProfileTab = () => {
         setReplyDraftInput(updated.generated_reply);
         setActiveReview(updated);
         toast.success('Fresh Gemini reply draft ready!');
-        fetchReviews(true);
+        await fetchReviews(true);
       }
     } catch (err) {
       toast.error(err.message || 'Failed to generate AI draft.');
@@ -420,7 +420,7 @@ export const GoogleBusinessProfileTab = () => {
             </div>
           </div>
           {canManage && (
-            <Button size="sm" variant="primary" onClick={handleConnectGoogle} loading={isConnecting}>
+            <Button loadingText="Connecting…" size="sm" variant="primary" onClick={handleConnectGoogle} loading={isConnecting}>
               Reconnect Google Account
             </Button>
           )}
@@ -489,6 +489,7 @@ export const GoogleBusinessProfileTab = () => {
               <div className="flex items-center gap-2 flex-wrap">
                 {hasAnyToken && (
                   <Button
+                    loadingText="Disconnecting…"
                     type="button"
                     variant="outline"
                     size="sm"
@@ -501,6 +502,7 @@ export const GoogleBusinessProfileTab = () => {
                   </Button>
                 )}
                 <Button
+                  loadingText="Connecting…"
                   type="button"
                   variant="primary"
                   size="sm"
@@ -555,13 +557,14 @@ export const GoogleBusinessProfileTab = () => {
                     Select Business Location ({availableLocations.length})
                   </label>
                   <button
+                    aria-busy={isFetchingLocations}
                     type="button"
                     onClick={handleRefreshLocations}
                     disabled={isFetchingLocations}
                     className="text-[11px] font-semibold text-sky-400 hover:text-sky-300 flex items-center gap-1 cursor-pointer shrink-0"
                   >
                     <RefreshCw className={`w-3 h-3 ${isFetchingLocations ? 'animate-spin' : ''}`} />
-                    <span>Refresh</span>
+                    <span>{isFetchingLocations ? 'Refreshing…' : 'Refresh'}</span>
                   </button>
                 </div>
 
@@ -583,6 +586,7 @@ export const GoogleBusinessProfileTab = () => {
                         />
                       </div>
                       <Button
+                        loadingText="Confirming…"
                         type="button"
                         size="sm"
                         variant="primary"
@@ -662,6 +666,7 @@ export const GoogleBusinessProfileTab = () => {
                     Runs automatically on the server (even when browser is closed). Clicking this checks immediately.
                   </span>
                   <Button
+                    loadingText="Syncing…"
                     type="button"
                     size="sm"
                     variant="secondary"
@@ -684,7 +689,7 @@ export const GoogleBusinessProfileTab = () => {
           title="Gemini AI Automatic Reply Settings"
           subtitle="Remains disabled until explicitly enabled by the shop owner"
         >
-          <form onSubmit={handleSaveConfig} className="space-y-3.5 text-xs">
+          <SubmitForm onSubmit={handleSaveConfig} className="space-y-3.5 text-xs">
             <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-[var(--spatial-bg-card-subtle)] border border-[var(--spatial-border)]">
               <div className="min-w-0">
                 <p className="font-bold text-[var(--spatial-text-title)]">Enable Automatic AI Replies</p>
@@ -773,13 +778,13 @@ export const GoogleBusinessProfileTab = () => {
 
             {canManage && (
               <div className="flex justify-end pt-1">
-                <Button type="submit" size="sm" variant="primary" loading={isSavingConfig} className="flex items-center gap-1.5">
+                <Button loadingText="Saving…" type="submit" size="sm" variant="primary" loading={isSavingConfig} className="flex items-center gap-1.5">
                   <Save className="w-3.5 h-3.5" />
                   <span>Save Preferences</span>
                 </Button>
               </div>
             )}
-          </form>
+          </SubmitForm>
         </Card>
       </div>
 
@@ -899,7 +904,7 @@ export const GoogleBusinessProfileTab = () => {
                           {badgeLabel}
                         </span>
                         {canManage && canRetry && (
-                          <Button type="button" size="sm" variant="outline" loading={retryingId === rev.id} onClick={() => handleRetryReview(rev.id)} className="text-xs py-1 px-2.5">
+                          <Button loadingText="Retrying…" type="button" size="sm" variant="outline" loading={retryingId === rev.id} onClick={() => handleRetryReview(rev.id)} className="text-xs py-1 px-2.5">
                             Retry
                           </Button>
                         )}
@@ -974,7 +979,7 @@ export const GoogleBusinessProfileTab = () => {
           title={`Approve & Publish Google Reply — ${activeReview.reviewer_display_name || 'Customer'}`}
           maxWidth="max-w-xl"
         >
-          <form onSubmit={handleApproveAndPublish} className="space-y-4 text-xs">
+          <SubmitForm onSubmit={handleApproveAndPublish} className="space-y-4 text-xs">
             <div className="p-3.5 rounded-2xl bg-[var(--spatial-bg-card-subtle)] border border-[var(--spatial-border)] space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="font-bold text-[var(--spatial-text-title)]">
@@ -1007,6 +1012,7 @@ export const GoogleBusinessProfileTab = () => {
                   Owner Reply to Publish on Google
                 </label>
                 <button
+                  aria-busy={isGeneratingDraft}
                   type="button"
                   onClick={handleRegenerateDraft}
                   disabled={isGeneratingDraft}
@@ -1035,6 +1041,7 @@ export const GoogleBusinessProfileTab = () => {
                 Cancel
               </Button>
               <Button
+                loadingText="Publishing…"
                 type="submit"
                 size="sm"
                 variant="primary"
@@ -1045,7 +1052,7 @@ export const GoogleBusinessProfileTab = () => {
                 <span>Approve & Publish Reply</span>
               </Button>
             </div>
-          </form>
+          </SubmitForm>
         </Modal>
       )}
     </div>

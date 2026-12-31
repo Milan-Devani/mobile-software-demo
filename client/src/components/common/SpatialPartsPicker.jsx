@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { Package, ChevronDown, Search, X, Boxes } from 'lucide-react';
+import { Package, ChevronDown, Search, X, Boxes, Loader2 } from 'lucide-react';
 import { formatIndianCurrency } from '../../utils/billFormatters';
 
 const PAGE_SIZE = 50;
@@ -7,6 +7,8 @@ const PAGE_SIZE = 50;
 export const SpatialPartsPicker = ({
   parts = [],
   loadParts,
+  deviceModel,
+  deviceBrand,
   onSelect,
   placeholder = '+ From Inventory...',
   buttonClassName = '',
@@ -32,7 +34,7 @@ export const SpatialPartsPicker = ({
     if (!isOpen || !loadParts || search !== debouncedSearch) return;
     let active = true;
     const offset = (page - 1) * PAGE_SIZE;
-    loadParts({ search: debouncedSearch.trim(), limit: PAGE_SIZE, offset })
+    loadParts({ search: debouncedSearch.trim(), limit: PAGE_SIZE, offset, deviceModel, deviceBrand })
       .then(result => {
         if (!active) return;
         const rows = result?.parts || (Array.isArray(result) ? result : []);
@@ -42,7 +44,7 @@ export const SpatialPartsPicker = ({
         if (active) setRemoteResult({ search, page, error: true });
       });
     return () => { active = false; };
-  }, [isOpen, loadParts, search, debouncedSearch, page, retry]);
+  }, [isOpen, loadParts, search, debouncedSearch, page, retry, deviceModel, deviceBrand]);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -101,7 +103,8 @@ export const SpatialPartsPicker = ({
       const matchName = (p.name || '').toLowerCase().includes(q);
       const matchBrand = (p.brand || '').toLowerCase().includes(q);
       const matchSku = (p.sku || '').toLowerCase().includes(q);
-      const matchCompat = (p.model_compatibility || '').toLowerCase().includes(q);
+      const matchCompat = [p.compatible_models, p.model_compatibility, p.variant_color, p.variant_quality]
+        .join(' ').toLowerCase().includes(q);
       return matchName || matchBrand || matchSku || matchCompat;
     });
   }, [parts, debouncedSearch]);
@@ -147,7 +150,7 @@ export const SpatialPartsPicker = ({
             <input
               ref={searchInputRef}
               type="text"
-              placeholder="Search parts by name, brand, SKU..."
+              placeholder="Search name, model, color, brand, SKU..."
               value={search}
               onChange={(e) => updateSearch(e.target.value)}
               className="w-full pl-8 pr-7 py-2 text-xs spatial-input rounded-xl text-[var(--spatial-text-title)] placeholder:text-[var(--spatial-text-muted)] focus:outline-none"
@@ -171,7 +174,10 @@ export const SpatialPartsPicker = ({
           {/* Parts List */}
           <div className="max-h-[300px] overflow-y-scroll space-y-1 pr-0.5">
             {loadParts && !currentResult ? (
-              <div role="status" className="p-3 text-xs text-[var(--spatial-text-muted)]">Loading inventory…</div>
+              <div role="status" className="flex items-center gap-2 p-3 text-xs text-[var(--spatial-text-muted)]">
+                <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin" />
+                Loading inventory…
+              </div>
             ) : currentResult?.error ? (
               <div role="alert" className="p-3 text-xs">
                 Unable to load inventory.{' '}
@@ -183,7 +189,7 @@ export const SpatialPartsPicker = ({
               </div>
             ) : (
               visibleParts.map((part) => {
-                const stockQty = part.quantity !== undefined ? part.quantity : (part.stock_quantity ?? 0);
+                const stockQty = part.stock_quantity ?? part.quantity ?? 0;
                 const price = Number(part.selling_price || part.cost_price || 0);
 
                 return (
@@ -194,8 +200,16 @@ export const SpatialPartsPicker = ({
                     className="w-full text-left p-2.5 rounded-xl hover:bg-[var(--spatial-bg-card-hover)] border border-transparent transition-all flex items-center justify-between gap-3 group cursor-pointer active:scale-[0.985]"
                   >
                     <div className="min-w-0 flex-1">
+                      {part.compatibility && (
+                        <span className="text-[10px] font-bold text-[var(--spatial-primary)]">
+                          {part.compatibility === 'model' ? 'Fits ' + deviceModel : 'Universal'}
+                        </span>
+                      )}
                       <div className="text-xs font-semibold text-[var(--spatial-text-title)] truncate tracking-tight">
                         {part.name}
+                      </div>
+                      <div className="text-[11px] break-words text-[var(--spatial-text-body)]">
+                        {[part.compatible_models || part.model_compatibility, part.variant_color, part.variant_quality].filter(Boolean).join(' · ')}
                       </div>
                       <div className="flex items-center gap-2 text-[11px] text-[var(--spatial-text-muted)] mt-0.5 font-normal">
                         {part.brand && <span>{part.brand}</span>}

@@ -1,3 +1,4 @@
+import { Button } from '../common/Button';
 import React, { useEffect, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
@@ -14,6 +15,7 @@ import {
   Trash2,
   Star,
   ChevronsRight,
+  BookOpen,
   Wallet,
 } from 'lucide-react';
 import { preloadSidebarPage } from '../../routes/sidebarPageLoaders';
@@ -44,18 +46,14 @@ export const Sidebar = ({ isOpen, onClose, collapsed = false, onToggleCollapse }
   }, [dispatch]);
 
   const { isDark } = useTheme();
-  const [failedLogoUrls, setFailedLogoUrls] = useState([]);
-  const logoCandidates = { ...shop };
-  for (const field of ['logo_url', 'logo_url_dark', 'logo']) {
-    if (failedLogoUrls.includes(logoCandidates[field]?.trim())) logoCandidates[field] = '';
-  }
-  const logoUrl = getShopLogo(logoCandidates, { dark: isDark });
-  const hasLogo = Boolean(logoUrl);
+  const [failedLogoUrl, setFailedLogoUrl] = useState(null);
+  const logoUrl = getShopLogo(shop, { dark: isDark });
+  const hasLogo = Boolean(logoUrl) && failedLogoUrl !== logoUrl;
 
   const handleLogout = async () => {
     // sweetalert2 is loaded on demand so it stays out of the initial bundle.
     const { default: Swal } = await import('sweetalert2');
-    Swal.fire({
+    return Swal.fire({
       title: 'Sign out?',
       text: 'You will need to enter your credentials to log in again.',
       icon: 'question',
@@ -75,6 +73,7 @@ export const Sidebar = ({ isOpen, onClose, collapsed = false, onToggleCollapse }
     { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard, roles: ['admin', 'developer', 'technician', 'staff'] },
     { label: 'Repair Jobs', path: '/jobs', icon: Wrench, roles: ['admin', 'developer', 'technician', 'staff'] },
     { label: 'Sell / Invoicing', path: '/sales', icon: Receipt, roles: ['admin', 'developer', 'technician', 'staff'] },
+    { label: 'Dealer Khata', path: '/khata', icon: BookOpen, roles: ['admin', 'developer', 'technician', 'staff'] },
     // { label: 'Vendor Management', path: '/vendors', icon: Building2, roles: ['admin', 'developer', 'technician', 'staff'] },
     { label: 'Customers', path: '/customers', icon: Users, roles: ['admin', 'developer', 'technician', 'staff'] },
     { label: 'Parts & Stock', path: '/parts', icon: Package, roles: ['admin', 'developer', 'technician', 'staff'] },
@@ -112,7 +111,7 @@ export const Sidebar = ({ isOpen, onClose, collapsed = false, onToggleCollapse }
                 src={logoUrl}
                 alt={shop?.name || 'Shop Logo'}
                 className={collapsed ? 'w-10 h-10 object-contain' : 'w-full h-12 object-contain'}
-                onError={() => setFailedLogoUrls(previous => [...previous, logoUrl])}
+                onError={() => setFailedLogoUrl(logoUrl)}
               />
             ) : (
               <>
@@ -203,13 +202,14 @@ export const Sidebar = ({ isOpen, onClose, collapsed = false, onToggleCollapse }
               )}
             </div>
             {!collapsed && (
-              <button
+              <Button
+                variant="unstyled"
                 onClick={handleLogout}
                 title="Sign out"
                 className="p-1.5 text-[var(--spatial-text-muted)] hover:text-rose-500 hover:bg-rose-500/10 rounded-lg transition-colors active:scale-95"
               >
                 <LogOut className="w-4 h-4 stroke-[2]" />
-              </button>
+              </Button>
             )}
           </div>
 

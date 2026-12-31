@@ -150,7 +150,7 @@ export const BackupManagementTab = () => {
       return;
     }
 
-    Swal.fire({
+    return Swal.fire({
       title: "Start Database Backup?",
       text: "A full logical SQL dump (.sql) of your Supabase database will be created and uploaded to your Google Drive backup folder.",
       icon: "question",
@@ -172,7 +172,7 @@ export const BackupManagementTab = () => {
           const res = await backupService.triggerBackup();
           toast.success(res?.message || "Backup initiated in background");
           setStatus((prev) => ({ ...prev, isRunning: true }));
-          fetchStatusAndHistory(true);
+          await fetchStatusAndHistory(true);
         } catch (err) {
           toast.error(
             err.response?.data?.message ||
@@ -329,7 +329,7 @@ export const BackupManagementTab = () => {
         await fetchStatusAndHistory(true);
       } catch (err) {
         toast.dismiss("restore-db");
-        console.error("Restore error:");
+        console.error("Restore error:", err);
         const errMsg =
           err.response?.data?.message ||
           err.message ||
@@ -451,7 +451,7 @@ export const BackupManagementTab = () => {
         await fetchStatusAndHistory(true);
       } catch (err) {
         toast.dismiss("restore-db");
-        console.error("Restore error:");
+        console.error("Restore error:", err);
         Swal.fire({
           title: "❌ Restore Failed",
           text:
@@ -714,7 +714,7 @@ export const BackupManagementTab = () => {
             : `${accountLabel} connected successfully! Future backups will sync automatically.`,
           { id: "gdrive-connect" },
         );
-        fetchStatusAndHistory(true);
+        await fetchStatusAndHistory(true);
       }
     } catch (err) {
       toast.error(
@@ -785,7 +785,7 @@ export const BackupManagementTab = () => {
         );
         await fetchStatusAndHistory(true);
       } catch (err) {
-        console.error("Wipe data error:");
+        console.error("Wipe data error:", err);
         toast.error(
           err.response?.data?.message || err.message || "Failed to wipe data.",
         );
@@ -841,6 +841,7 @@ export const BackupManagementTab = () => {
         <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
           {isRunning && (
             <Button
+              loadingText="Resetting…"
               variant="danger"
               size="sm"
               icon={XCircle}
@@ -853,6 +854,7 @@ export const BackupManagementTab = () => {
           )}
 
           <Button
+            loadingText="Refreshing…"
             variant="secondary"
             size="sm"
             icon={RefreshCw}
@@ -895,6 +897,7 @@ export const BackupManagementTab = () => {
             </div>
           </div>
           <Button
+            loadingText="Connecting…"
             variant="secondary"
             size="sm"
             icon={RefreshCw}
@@ -922,6 +925,7 @@ export const BackupManagementTab = () => {
             </div>
           </div>
           <Button
+            loadingText="Connecting…"
             variant="secondary"
             size="sm"
             icon={RefreshCw}
@@ -1004,7 +1008,9 @@ export const BackupManagementTab = () => {
             {status?.retentionDays || 30} days.
           </p>
           <div className="pt-1">
-            <button
+            <Button
+              variant="unstyled"
+              loadingText="Connecting…"
               type="button"
               onClick={() => handleConnectGoogleDrive(1)}
               className="text-[11px] text-sky-600 dark:text-sky-400 hover:text-sky-500 font-semibold inline-flex items-center gap-1 hover:underline cursor-pointer"
@@ -1015,7 +1021,7 @@ export const BackupManagementTab = () => {
                   ? "Reconnect Account 1"
                   : "Re-link Account 1"}
               </span>
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -1070,7 +1076,9 @@ export const BackupManagementTab = () => {
               identical encrypted archives.
             </p>
             <div className="pt-1">
-              <button
+              <Button
+                variant="unstyled"
+                loadingText="Connecting…"
                 type="button"
                 onClick={() => handleConnectGoogleDrive(2)}
                 className="text-[11px] text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 font-semibold inline-flex items-center gap-1 hover:underline cursor-pointer"
@@ -1081,7 +1089,7 @@ export const BackupManagementTab = () => {
                     ? "Re-link Account 2"
                     : "+ Connect Account 2"}
                 </span>
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -1131,6 +1139,7 @@ export const BackupManagementTab = () => {
             latest.status === "COMPLETED" &&
             (latest.filename || latest.file_name) && (
               <Button
+                loadingText="Downloading…"
                 variant="secondary"
                 size="sm"
                 icon={Download}
@@ -1188,14 +1197,16 @@ export const BackupManagementTab = () => {
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" /> In
                     Progress
                   </span>
-                  <button
+                  <Button
+                    variant="unstyled"
+                    loadingText="Clearing…"
                     type="button"
                     onClick={handleCancelRunningJob}
                     className="text-[10px] px-2 py-0.5 rounded bg-rose-500/15 text-rose-500 hover:bg-rose-500/25 border border-rose-500/30 font-semibold cursor-pointer"
                     title="Click to reset stuck running status"
                   >
                     Clear Stuck Status
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 <span
@@ -1231,7 +1242,6 @@ export const BackupManagementTab = () => {
                   icon={Trash2}
                   onClick={handleBulkDelete}
                   disabled={isDeleting}
-                  loading={isDeleting}
                   loadingText="Deleting..."
                   className="bg-rose-600 hover:bg-rose-700 text-white text-xs px-3 py-1 shadow-sm"
                 >
@@ -1255,7 +1265,7 @@ export const BackupManagementTab = () => {
             title="No Backups Recorded"
             description="Trigger your first manual backup or wait for the scheduled daily backup run."
             action={
-              <Button size="sm" variant="primary" onClick={handleTriggerBackup}>
+              <Button loadingText="Starting backup…" size="sm" variant="primary" onClick={handleTriggerBackup} disabled={isTriggering || isRunning}>
                 Start First Backup
               </Button>
             }
@@ -1392,7 +1402,9 @@ export const BackupManagementTab = () => {
                         {b.status === "COMPLETED" &&
                           (b.filename || b.file_name) && (
                             <>
-                              <button
+                              <Button
+                                variant="unstyled"
+                                loadingText="Downloading…"
                                 type="button"
                                 onClick={() =>
                                   handleDownloadBackup(
@@ -1404,9 +1416,11 @@ export const BackupManagementTab = () => {
                               >
                                 <Download className="w-3 h-3" />
                                 <span>Download</span>
-                              </button>
+                              </Button>
                               {(b.drive_file_id || b.drive_file_id_2) && (
-                                <button
+                                <Button
+                                  variant="unstyled"
+                                  loadingText="Restoring…"
                                   type="button"
                                   onClick={() => handleRestoreFromHistory(b)}
                                   disabled={isRestoring}
@@ -1415,11 +1429,12 @@ export const BackupManagementTab = () => {
                                 >
                                   <RotateCcw className="w-3 h-3" />
                                   <span>Restore</span>
-                                </button>
+                                </Button>
                               )}
                             </>
                           )}
-                        <button
+                        <Button
+                          variant="unstyled"
                           type="button"
                           onClick={() => handleDeleteSingle(b)}
                           disabled={isDeleting}
@@ -1427,7 +1442,7 @@ export const BackupManagementTab = () => {
                           title="Delete backup record and archive files"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        </Button>
                       </div>
                     </td>
                   </tr>
@@ -1571,7 +1586,6 @@ export const BackupManagementTab = () => {
                 icon={RotateCcw}
                 onClick={handleRestoreUploadedFile}
                 disabled={!selectedFile || isRestoring}
-                loading={isRestoring}
                 loadingText="Restoring Database..."
                 className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white border-none shadow-md shadow-amber-950/20 px-4 py-2 text-xs font-semibold"
               >
@@ -1593,7 +1607,9 @@ export const BackupManagementTab = () => {
               <span className="font-bold text-[var(--spatial-text-title)] text-xs">
                 Safe Database Restoration & Disaster Recovery:
               </span>
-              <button
+              <Button
+                variant="unstyled"
+                loadingText="Copying…"
                 type="button"
                 onClick={copyRestoreCommand}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[var(--spatial-bg-card-subtle)] text-[var(--spatial-text-title)] border border-[var(--spatial-border)] hover:bg-[var(--spatial-bg-card-hover)] transition-all cursor-pointer"
@@ -1609,7 +1625,7 @@ export const BackupManagementTab = () => {
                     <span>Copy Command</span>
                   </>
                 )}
-              </button>
+              </Button>
             </div>
             <p className="text-xs text-[var(--spatial-text-muted)] leading-relaxed">
               To restore a backup safely without risking unintentional

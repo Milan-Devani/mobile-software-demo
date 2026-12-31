@@ -1,4 +1,3 @@
-import { safeErrorDetails } from '../utils/operationalLog.js';
 import puppeteer from 'puppeteer-core';
 
 // On a small Render instance, launching multiple copies of Chromium can use
@@ -73,9 +72,7 @@ export function convertHtmlToPdfWithBrowser(executablePath, html) {
           await context.close();
         }
       } catch (error) {
-        console.warn('[PDF] Render attempt failed', {
-          attempt, stage, durationMs: Date.now() - start, ...safeErrorDetails(error),
-        });
+        console.warn(`[PDF] Attempt ${attempt} failed during ${stage} after ${Date.now() - start}ms: ${error.name} ${error.code || ''}`);
         await closeBrowser();
         if (attempt === 2) throw error;
       } finally {

@@ -1,5 +1,37 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { createContext, useContext, useState, useRef, useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
+
+const FormBusy = createContext(false);
+
+// Guard the submit event itself so Enter and external submit buttons use the same lock.
+export function SubmitForm({ onSubmit, ...props }) {
+  const pending = useRef(false);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (event) => {
+    if (pending.current) {
+      event.preventDefault();
+      return;
+    }
+    pending.current = true;
+    try {
+      const result = onSubmit(event);
+      if (result && typeof result.then === 'function') {
+        setBusy(true);
+        await result;
+      }
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  };
+
+  return (
+    <FormBusy.Provider value={busy}>
+      <form {...props} onSubmit={submit} aria-busy={busy} />
+    </FormBusy.Provider>
+  );
+}
 
 export const Button = ({
   children,
@@ -8,6 +40,7 @@ export const Button = ({
   size = 'md', // sm, md, lg
   loading = false,
   loadingText,
+  cooldownMs = variant === 'unstyled' ? 0 : 300,
   disabled = false,
   icon: Icon,
   className = '',
@@ -30,7 +63,8 @@ export const Button = ({
     };
   }, []);
 
-  const isBusy = loading || internalLoading;
+  const formBusy = useContext(FormBusy);
+  const isBusy = Boolean(loading || internalLoading || (type === 'submit' && formBusy));
   const isDisabled = disabled || isBusy;
 
   const handleClick = async (e) => {
@@ -69,12 +103,39 @@ export const Button = ({
       }
     } finally {
       // Cooldown to prevent ghost clicks or rapid touch bounces
-      cooldownRef.current = setTimeout(() => {
+      if (cooldownMs > 0 && isMountedRef.current) {
+        cooldownRef.current = setTimeout(() => {
+          isLockedRef.current = false;
+          cooldownRef.current = null;
+        }, cooldownMs);
+      } else {
         isLockedRef.current = false;
-        cooldownRef.current = null;
-      }, 300);
+      }
     }
   };
+
+  const spinner = <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin shrink-0" />;
+
+  // Preserve custom toolbar, table and icon button markup and classes when idle.
+  if (variant === 'unstyled') {
+    return (
+      <button
+        {...props}
+        type={type}
+        className={className}
+        disabled={isDisabled}
+        onClick={handleClick}
+        aria-busy={isBusy}
+      >
+        {isBusy ? (
+          <>
+            {spinner}
+            <span className={loadingText ? undefined : 'sr-only'}>{loadingText || 'Working…'}</span>
+          </>
+        ) : children}
+      </button>
+    );
+  }
 
   const baseClasses = 'inline-flex items-center justify-center font-medium rounded-xl transition-all duration-140 ease-out focus:outline-none focus:ring-2 focus:ring-[#0071e3]/30 dark:focus:ring-[#0a84ff]/40 disabled:opacity-45 disabled:cursor-not-allowed select-none active:scale-[0.98] cursor-pointer';
 
@@ -103,7 +164,7 @@ export const Button = ({
       {...props}
     >
       {isBusy ? (
-        <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+        spinner
       ) : Icon ? (
         <Icon className="w-4 h-4 shrink-0" />
       ) : null}

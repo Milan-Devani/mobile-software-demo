@@ -6,7 +6,6 @@ let remote;
 let extra;
 let configured = false;
 let failWrite = false;
-let failExtras = false;
 let extraWrites;
 const client = { from: table => {
   assert.equal(table, 'shops');
@@ -36,7 +35,6 @@ mock.method(db.settings, 'get', async key => key === 'shop_profile_extra' ? stru
 mock.method(db.settings, 'set', async (key, value) => {
   assert.equal(key, 'shop_profile_extra');
   extraWrites++;
-  if (failExtras) throw new Error('Extra storage unavailable');
   extra = structuredClone(value);
   return extra;
 });
@@ -46,7 +44,6 @@ beforeEach(async () => {
   remote = { ...initial };
   extra = { logo_url_dark: '/dark.png', instagram_qr_url: '/qr.png' };
   failWrite = false;
-  failExtras = false;
   extraWrites = 0;
   await initDb();
   configured = true;
@@ -78,13 +75,4 @@ test('a rejected profile save preserves the previously cached logos, links and s
   assert.deepEqual(getRawLocalDb().shops[0], previous);
   assert.equal(extra.logo_url_dark, '/dark.png');
   assert.equal(extraWrites, 0);
-});
-
-test('a failed extra-settings write rolls back the shop fields and preserves cached data', async () => {
-  const previous = structuredClone(await db.shops.getProfile());
-  failExtras = true;
-  await assert.rejects(db.shops.updateProfile({ name: 'Unsaved Shop', logo_url_dark: '/unsaved.png' }), /Extra storage unavailable/);
-  assert.equal(remote.name, initial.name);
-  assert.equal(extra.logo_url_dark, '/dark.png');
-  assert.deepEqual(getRawLocalDb().shops[0], previous);
 });

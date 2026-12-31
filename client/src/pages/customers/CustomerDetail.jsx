@@ -35,7 +35,7 @@ export const CustomerDetail = () => {
   const [jobPageSize, setJobPageSize] = useState(10);
 
   const handleDeleteCustomer = () => {
-    Swal.fire({
+    return Swal.fire({
       title: `Delete Customer ${data?.customer?.full_name}?`,
       text: 'Are you sure you want to permanently delete this customer? All their registered devices, repair job sheets, quotes, and payment records will also be removed.',
       icon: 'warning',
@@ -149,6 +149,7 @@ export const CustomerDetail = () => {
             Edit Customer
           </Button>
           <Button
+            loadingText="Deleting…"
             variant="ghost"
             className="text-rose-500 hover:bg-rose-500/10 hover:text-rose-600"
             icon={Trash2}

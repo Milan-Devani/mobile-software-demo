@@ -16,7 +16,7 @@ import {
   Info,
 } from 'lucide-react';
 import VendorNavTabs from '../../components/vendors/VendorNavTabs';
-import { Button } from '../../components/common/Button';
+import { Button, SubmitForm } from '../../components/common/Button';
 import { Modal } from '../../components/common/Modal';
 import { vendorService } from '../../services/vendorService';
 import { errorDialog } from '../../utils/dialogs';
@@ -79,8 +79,8 @@ export default function VendorPendingRepairs() {
     try {
       const res = await vendorService.getVendors({ limit: 1000 });
       setVendors(res?.data?.vendors || res?.vendors || []);
-    } catch {
-      console.error("Failed to load vendors");
+    } catch (err) {
+      console.error('Failed to load vendors', err);
     }
   };
 
@@ -118,8 +118,8 @@ export default function VendorPendingRepairs() {
       setMobiles(items);
       setTotalMobiles(total);
       setStatusCounts(payload.status_counts || {});
-    } catch {
-      console.error("Failed to load vendor mobiles");
+    } catch (err) {
+      console.error('Failed to load vendor mobiles', err);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -243,13 +243,14 @@ export default function VendorPendingRepairs() {
 
         <div className="flex items-center gap-2">
           <button
+            aria-busy={refreshing}
             onClick={fetchMobiles}
             disabled={refreshing}
             className="p-2.5 rounded-xl bg-[var(--spatial-bg-card)] hover:bg-[var(--spatial-bg-card-subtle)] text-[var(--spatial-text-body)] border border-[var(--spatial-border)] transition-all active:scale-95 flex items-center gap-2 text-sm cursor-pointer"
             title="Refresh List"
           >
             <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin text-apple-blue' : ''}`} />
-            <span className="hidden sm:inline">Refresh</span>
+            <span className="sr-only sm:not-sr-only">{refreshing ? 'Refreshing…' : 'Refresh'}</span>
           </button>
 
           <Button
@@ -583,7 +584,7 @@ export default function VendorPendingRepairs() {
         }
         maxWidth="max-w-md"
       >
-        <form onSubmit={handleSaveStatus} className="space-y-4">
+        <SubmitForm onSubmit={handleSaveStatus} className="space-y-4">
           <div>
             <label className="block text-xs font-bold text-[var(--spatial-text-title)] uppercase mb-1.5">
               New Status <span className="text-rose-500">*</span>
@@ -633,6 +634,7 @@ export default function VendorPendingRepairs() {
               Cancel
             </Button>
             <Button
+              loadingText="Updating…"
               type="submit"
               variant="primary"
               size="sm"
@@ -642,7 +644,7 @@ export default function VendorPendingRepairs() {
               Save Status
             </Button>
           </div>
-        </form>
+        </SubmitForm>
       </Modal>
 
       {/* Status History Timeline Modal */}

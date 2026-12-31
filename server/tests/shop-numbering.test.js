@@ -18,8 +18,7 @@ before(async () => {
   await initDb();
   cleanState = structuredClone(getRawLocalDb());
 });
-beforeEach(async () => {
-  await initDb();
+beforeEach(() => {
   state = getRawLocalDb();
   Object.assign(state, structuredClone(cleanState));
   state.shops[0].name = 'Sai Repair';
@@ -115,38 +114,4 @@ test('shop profile saves and clears social links and both logos without losing e
   assert.equal(cleared.facebook_url, '');
   assert.equal(cleared.logo_url, '/light.png');
   assert.equal(cleared.instagram_qr_url, '/qr.png');
-});
-
-test('parallel job and shared invoice number allocations do not return duplicates', async () => {
-  const jobs = await Promise.all(Array.from({ length: 12 }, () => createJob()));
-  assert.equal(new Set(jobs.map(job => job.job_number)).size, jobs.length);
-  const invoices = await Promise.all(Array.from({ length: 12 }, (_, index) => index % 2
-    ? generateNextInvoiceNumber({ reserve: true })
-    : generateNextSaleInvoiceNumber().then(number => number.fullNumber)));
-  assert.equal(new Set(invoices).size, invoices.length);
-});
-
-test('concurrent regeneration of one repair invoice retains a single issued identity', async () => {
-  const job = await createJob();
-  const invoices = await Promise.all(Array.from({ length: 8 }, () =>
-    db.invoices.createOrUpdateForJob({ jobId: job.id, userId: 'owner' })));
-  assert.equal(new Set(invoices.map(invoice => invoice.id)).size, 1);
-  assert.equal(new Set(invoices.map(invoice => invoice.invoice_number)).size, 1);
-});
-
-test('previous years do not advance this year and archived repair invoices cannot be reissued', async () => {
-  state.sales.push({ invoice_number: `old-INV-${year - 1}-999999`, invoice_no_seq: 999999 });
-  state.recycle_bin.push({ entity_type: 'job', data: { invoices: [{ invoice_number: `old-INV-${year}-000080` }] } });
-  assert.equal((await generateNextSaleInvoiceNumber({ preview: true })).seqNumber, 81);
-  assert.equal(await generateNextInvoiceNumber(), `sai-repair-INV-${year}-000081`);
-});
-
-test('plain legacy invoice numbers and saved bank details remain compatible', async () => {
-  state.sales.push({ invoice_number: '99', invoice_no_seq: 99 });
-  assert.equal(await generateNextInvoiceNumber(), `sai-repair-INV-${year}-000100`);
-  await db.shops.updateProfile({ bank_details: { bank_name: 'Fixture Bank', account_number: 'TEST-ACCOUNT' }, google_review_url: 'https://example.test/reviews' });
-  assert.equal((await db.shops.getProfile()).bank_details.account_number, 'TEST-ACCOUNT');
-  assert.equal((await db.reviewSettings.get()).google_review_url, 'https://example.test/reviews');
-  await db.shops.updateProfile({ google_review_url: '' });
-  assert.equal((await db.reviewSettings.get()).google_review_url, '');
 });

@@ -34,7 +34,7 @@ export const CustomerIntakeQr = () => {
   const localOnly = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
   return (
     <>
-      <Button variant="outline" icon={QrCode} onClick={() => { setDetails(null); setError(''); setOpen(true); }} className="w-full sm:w-auto shrink-0">Customer intake QR</Button>
+      <Button variant="outline" icon={QrCode} loading={open && !details && !error} loadingText="Generating QR…" onClick={() => { setDetails(null); setError(''); setOpen(true); }} className="w-full sm:w-auto shrink-0">Customer intake QR</Button>
       <Modal isOpen={open} onClose={() => setOpen(false)} title="Customer repair intake QR" subtitle="Display this at your counter for customers to scan." maxWidth="max-w-lg">
         {!details && !error && <LoadingSpinner label="Preparing your shop QR code..." />}
         {error && <div className="space-y-4"><p role="alert" className="text-sm text-rose-500">{error}</p><Button onClick={() => { setDetails(null); setError(''); setAttempt(value => value + 1); }}>Try again</Button></div>}
@@ -50,7 +50,7 @@ export const CustomerIntakeQr = () => {
             <input id="customer-intake-url" readOnly value={details.url} onFocus={event => event.target.select()} className="spatial-input w-full min-w-0 rounded-xl px-3 py-2.5 text-xs" />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <Button variant="outline" icon={Copy} onClick={async () => {
+            <Button loadingText="Copying…" variant="outline" icon={Copy} onClick={async () => {
               if (await copyTextToClipboard(details.url)) toast.success('Customer form link copied');
               else toast.error('Select and copy the link above.');
             }}>Copy link</Button>

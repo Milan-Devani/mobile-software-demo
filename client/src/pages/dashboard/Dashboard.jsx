@@ -1,4 +1,3 @@
-import { useSelector } from 'react-redux';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -29,7 +28,6 @@ import { SpatialDateFilter } from '../../components/common/SpatialDateFilter';
 import { BulkActionBar } from '../../components/common/BulkActionBar';
 
 export const Dashboard = () => {
-  const currencySymbol = useSelector(state => state.settings.shop?.currency_symbol) || '₹';
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -55,7 +53,7 @@ export const Dashboard = () => {
       const res = await dashboardService.getStats(params);
       setData(res);
     } catch (err) {
-      console.error("Failed to load dashboard:");
+      console.error('Failed to load dashboard:', err);
       setFetchError(err.message || 'Failed to load dashboard metrics');
       toast.error('Failed to load dashboard statistics');
     } finally {
@@ -109,9 +107,9 @@ export const Dashboard = () => {
       }
       setJobRows(rows);
       setJobsTotal(total);
-    } catch {
+    } catch (err) {
       if (requestId === jobsRequestIdRef.current) {
-        console.error("Failed to load repair jobs:");
+        console.error('Failed to load repair jobs:', err);
       }
     } finally {
       if (requestId === jobsRequestIdRef.current) setJobsLoading(false);
@@ -198,7 +196,7 @@ export const Dashboard = () => {
   };
 
   const handleSingleDelete = (job) => {
-    Swal.fire({
+    return Swal.fire({
       title: `Delete Job Sheet #${job.job_number}?`,
       text: 'This will delete the job, diagnostics, invoice, and all associated service history.',
       icon: 'warning',
@@ -212,8 +210,7 @@ export const Dashboard = () => {
           await jobService.deleteJob(job.id);
           toast.success(`Job #${job.job_number} deleted successfully`);
           setSelectedIds((prev) => prev.filter((id) => id !== job.id));
-          fetchStats();
-          fetchJobsPage();
+          await Promise.all([fetchStats(), fetchJobsPage()]);
         } catch (err) {
           toast.error(err.message || 'Failed to delete job');
         }
@@ -223,7 +220,7 @@ export const Dashboard = () => {
 
   const handleBulkDelete = () => {
     if (selectedIds.length === 0) return;
-    Swal.fire({
+    return Swal.fire({
       title: `Delete ${selectedIds.length} Job Sheet(s)?`,
       text: 'All selected repair jobs, diagnostics, estimates, and invoices will be permanently deleted.',
       icon: 'warning',
@@ -237,8 +234,7 @@ export const Dashboard = () => {
           const res = await jobService.bulkDeleteJobs(selectedIds);
           toast.success(res.message || `Deleted ${selectedIds.length} jobs`);
           setSelectedIds([]);
-          fetchStats();
-          fetchJobsPage();
+          await Promise.all([fetchStats(), fetchJobsPage()]);
         } catch (err) {
           toast.error(err.message || 'Failed to delete jobs');
         }
@@ -248,7 +244,7 @@ export const Dashboard = () => {
 
   const handleBulkStatusUpdate = () => {
     if (selectedIds.length === 0) return;
-    Swal.fire({
+    return Swal.fire({
       title: `Update Status for ${selectedIds.length} Jobs`,
       input: 'select',
       inputOptions: {
@@ -277,8 +273,7 @@ export const Dashboard = () => {
           const res = await jobService.bulkUpdateStatus(selectedIds, result.value);
           toast.success(res.message || `Updated status for ${selectedIds.length} jobs`);
           setSelectedIds([]);
-          fetchStats();
-          fetchJobsPage();
+          await Promise.all([fetchStats(), fetchJobsPage()]);
         } catch (err) {
           toast.error(err.message || 'Failed to update job status');
         }
@@ -399,10 +394,10 @@ export const Dashboard = () => {
           </div>
           <div className="mt-3">
             <p className="text-2xl sm:text-3xl font-semibold tracking-tight text-rose-500 dark:text-rose-400 tabular-nums">
-              {currencySymbol}{Number(summary.pending_payments || 0).toLocaleString()}
+              ₹{Number(summary.pending_payments || 0).toLocaleString()}
             </p>
             <div className="flex items-center gap-1.5 mt-1.5 text-[11px] sm:text-xs text-[var(--spatial-text-muted)]">
-              Today's revenue: <strong className="text-[var(--spatial-text-title)] font-semibold tabular-nums">{currencySymbol}{Number(summary.today_revenue || 0).toLocaleString()}</strong>
+              Today's revenue: <strong className="text-[var(--spatial-text-title)] font-semibold tabular-nums">₹{Number(summary.today_revenue || 0).toLocaleString()}</strong>
             </div>
           </div>
         </div>
@@ -417,7 +412,7 @@ export const Dashboard = () => {
           </div>
           <div className="mt-3">
             <p className="text-2xl sm:text-3xl font-semibold tracking-tight text-emerald-600 dark:text-emerald-400 tabular-nums">
-              {currencySymbol}{Number(summary.total_revenue || 0).toLocaleString()}
+              ₹{Number(summary.total_revenue || 0).toLocaleString()}
             </p>
             <div className="flex items-center gap-1.5 mt-1.5 text-[11px] sm:text-xs text-[var(--spatial-text-muted)]">
               Total collected (jobs + sales)
@@ -435,7 +430,7 @@ export const Dashboard = () => {
           </div>
           <div className="mt-3">
             <p className="text-2xl sm:text-3xl font-semibold tracking-tight text-sky-600 dark:text-sky-400 tabular-nums">
-              {currencySymbol}{Number(summary.repair_balance || 0).toLocaleString()}
+              ₹{Number(summary.repair_balance || 0).toLocaleString()}
             </p>
             <div className="flex items-center gap-1.5 mt-1.5 text-[11px] sm:text-xs text-[var(--spatial-text-muted)]">
               Collected from repair jobs
@@ -453,7 +448,7 @@ export const Dashboard = () => {
           </div>
           <div className="mt-3">
             <p className="text-2xl sm:text-3xl font-semibold tracking-tight text-violet-600 dark:text-violet-400 tabular-nums">
-              {currencySymbol}{Number(summary.sales_balance || 0).toLocaleString()}
+              ₹{Number(summary.sales_balance || 0).toLocaleString()}
             </p>
             <div className="flex items-center gap-1.5 mt-1.5 text-[11px] sm:text-xs text-[var(--spatial-text-muted)]">
               Collected from sales invoices
@@ -627,13 +622,13 @@ export const Dashboard = () => {
                           <Badge status={job.status} />
                         </td>
                         <td className="px-5 py-3.5 text-right font-medium text-[var(--spatial-text-title)] whitespace-nowrap tabular-nums">
-                          {currencySymbol}{Number(job.total_amount || 0).toLocaleString()}
+                          ₹{Number(job.total_amount || 0).toLocaleString()}
                         </td>
                         <td className="px-5 py-3.5 text-right font-medium whitespace-nowrap tabular-nums">
                           {job.balance_due > 0 ? (
-                            <span className="text-rose-500 dark:text-rose-400 font-semibold">{currencySymbol}{Number(job.balance_due).toLocaleString()}</span>
+                            <span className="text-rose-500 dark:text-rose-400 font-semibold">₹{Number(job.balance_due).toLocaleString()}</span>
                           ) : (
-                            <span className="text-emerald-600 dark:text-emerald-400">{currencySymbol}0</span>
+                            <span className="text-emerald-600 dark:text-emerald-400">₹0</span>
                           )}
                         </td>
                         <td className="px-5 py-3.5 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
@@ -645,13 +640,14 @@ export const Dashboard = () => {
                             >
                               <Eye className="w-4 h-4" />
                             </button>
-                            <button
+                            <Button
+                              variant="unstyled"
                               onClick={() => handleSingleDelete(job)}
                               className="p-1.5 text-[var(--spatial-text-muted)] hover:text-rose-500 hover:bg-rose-500/10 rounded-lg transition-all active:scale-95"
                               title="Delete Job"
                             >
                               <Trash2 className="w-4 h-4" />
-                            </button>
+                            </Button>
                           </div>
                         </td>
                       </tr>

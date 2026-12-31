@@ -25,7 +25,7 @@ import { useDebounce } from '../../hooks/useDebounce';
 import { reviewService } from '../../services/reviewService';
 import { copyTextToClipboard } from '../../utils/clipboard';
 import { Card, EmptyState, TableSkeleton } from '../../components/common/Card';
-import { Button } from '../../components/common/Button';
+import { Button, SubmitForm } from '../../components/common/Button';
 import { Modal } from '../../components/common/Modal';
 import { SpatialPagination } from '../../components/common/SpatialPagination';
 import { SpatialSelect } from '../../components/common/SpatialSelect';
@@ -70,6 +70,7 @@ export const GoogleReviewsManagement = () => {
 
   // Request Details Modal State
   const [selectedRequest, setSelectedRequest] = useState(null);
+  const [retrying, setRetrying] = useState({});
   const [copiedId, setCopiedId] = useState(null);
 
   // Fetch Requests & Dashboard Stats
@@ -128,7 +129,7 @@ export const GoogleReviewsManagement = () => {
       });
       toast.success('Review Assistant settings saved successfully.');
       setIsSettingsOpen(false);
-      fetchData();
+      await fetchData();
     } catch (err) {
       toast.error(err.message || 'Failed to update settings.');
     } finally {
@@ -137,12 +138,16 @@ export const GoogleReviewsManagement = () => {
   };
 
   const handleRetry = async (requestId) => {
+    if (retrying[requestId]) return;
+    setRetrying(previous => ({ ...previous, [requestId]: true }));
     try {
       const res = await reviewService.retryRequest(requestId);
       toast.success(res.message || 'Invitation resent successfully!');
-      fetchData();
+      await fetchData();
     } catch (err) {
       toast.error(err.message || 'Failed to retry invitation.');
+    } finally {
+      setRetrying(previous => ({ ...previous, [requestId]: false }));
     }
   };
 
@@ -161,7 +166,7 @@ export const GoogleReviewsManagement = () => {
       try {
         await reviewService.revokeRequest(requestId);
         toast.success('Invitation link revoked.');
-        fetchData();
+        await fetchData();
       } catch (err) {
         toast.error(err.message || 'Failed to revoke link.');
       }
@@ -201,6 +206,7 @@ export const GoogleReviewsManagement = () => {
           {activeView === 'invitations' && (
             <>
               <Button
+                loadingText="Refreshing…"
                 variant="secondary"
                 size="sm"
                 onClick={fetchData}
@@ -212,6 +218,7 @@ export const GoogleReviewsManagement = () => {
               </Button>
 
               <Button
+                loadingText="Loading…"
                 variant="primary"
                 size="sm"
                 onClick={handleOpenSettings}
@@ -519,7 +526,8 @@ export const GoogleReviewsManagement = () => {
                       >
                         <div className="flex items-center justify-end gap-1.5">
                           {/* Copy Link */}
-                          <button
+                          <Button
+                            variant="unstyled"
                             type="button"
                             onClick={() => handleCopyLink(req.unique_token, req.id)}
                             className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
@@ -530,30 +538,33 @@ export const GoogleReviewsManagement = () => {
                             ) : (
                               <Copy className="w-3.5 h-3.5" />
                             )}
-                          </button>
+                          </Button>
 
                           {/* Retry */}
                           {req.invitation_status !== 'REVOKED' && (
-                            <button
+                            <Button
+                              variant="unstyled"
                               type="button"
+                              loading={retrying[req.id]}
                               onClick={() => handleRetry(req.id)}
                               className="p-1.5 rounded-lg text-sky-400 hover:text-sky-300 hover:bg-sky-500/10 transition-colors cursor-pointer"
                               title="Resend Invitation Message"
                             >
                               <Send className="w-3.5 h-3.5" />
-                            </button>
+                            </Button>
                           )}
 
                           {/* Revoke */}
                           {req.invitation_status !== 'REVOKED' && (
-                            <button
+                            <Button
+                              variant="unstyled"
                               type="button"
                               onClick={() => handleRevoke(req.id)}
                               className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
                               title="Revoke Review Link"
                             >
                               <ShieldAlert className="w-3.5 h-3.5" />
-                            </button>
+                            </Button>
                           )}
                         </div>
                       </td>
@@ -585,7 +596,7 @@ export const GoogleReviewsManagement = () => {
         title="Google Review Assistant Configuration"
         maxWidth="max-w-2xl"
       >
-        <form onSubmit={handleSaveSettings} className="space-y-4">
+        <SubmitForm onSubmit={handleSaveSettings} className="space-y-4">
           {/* Enable Toggle */}
           <div className="flex items-center justify-between p-3.5 rounded-2xl bg-[var(--spatial-bg-card-subtle)] border border-[var(--spatial-border)]">
             <div>
@@ -725,6 +736,7 @@ export const GoogleReviewsManagement = () => {
               Cancel
             </Button>
             <Button
+              loadingText="Saving…"
               type="submit"
               variant="primary"
               size="sm"
@@ -735,7 +747,7 @@ export const GoogleReviewsManagement = () => {
               <span>{savingSettings ? 'Saving...' : 'Save Settings'}</span>
             </Button>
           </div>
-        </form>
+        </SubmitForm>
       </Modal>
 
       {/* Request Details Drawer/Modal */}
@@ -818,7 +830,9 @@ export const GoogleReviewsManagement = () => {
                     <Sparkles className="w-3 h-3" />
                     Review Text Drafted ({selectedRequest.ai_provider || 'AI'}):
                   </span>
-                  <button
+                  <Button
+                    variant="unstyled"
+                    loadingText="Copying…"
                     type="button"
                     onClick={async () => {
                       await copyTextToClipboard(
@@ -830,7 +844,7 @@ export const GoogleReviewsManagement = () => {
                   >
                     <Copy className="w-3 h-3" />
                     <span>Copy</span>
-                  </button>
+                  </Button>
                 </div>
                 <p className="text-slate-200 leading-relaxed pt-1">
                   {selectedRequest.edited_review || selectedRequest.generated_review}
@@ -873,6 +887,7 @@ export const GoogleReviewsManagement = () => {
             {/* Modal Actions */}
             <div className="flex items-center justify-between pt-2">
               <Button
+                loadingText="Copying…"
                 variant="secondary"
                 size="sm"
                 onClick={() =>
@@ -887,11 +902,14 @@ export const GoogleReviewsManagement = () => {
               <div className="flex items-center gap-2">
                 {selectedRequest.invitation_status !== 'REVOKED' && (
                   <Button
+                    loadingText="Sending…"
                     variant="primary"
                     size="sm"
+                    disabled={retrying[selectedRequest.id]}
                     onClick={() => {
-                      handleRetry(selectedRequest.id);
+                      const pending = handleRetry(selectedRequest.id);
                       setSelectedRequest(null);
+                      return pending;
                     }}
                     className="flex items-center gap-1.5"
                   >

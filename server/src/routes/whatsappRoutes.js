@@ -1,4 +1,3 @@
-import { safeErrorDetails } from '../utils/operationalLog.js';
 import express from 'express';
 import {
   initBaileys,
@@ -26,7 +25,7 @@ router.get('/status', authenticateToken, async (req, res, next) => {
     // If disconnected, trigger background initialization without blocking response
     if (status.status === 'DISCONNECTED') {
       initBaileys(false).catch((err) => {
-        console.warn("Background Baileys init warning:", safeErrorDetails(err));
+        console.warn('Background Baileys init warning:', err.message);
       });
     }
     res.json({ success: true, data: status });

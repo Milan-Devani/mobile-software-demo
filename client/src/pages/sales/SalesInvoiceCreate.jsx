@@ -26,11 +26,12 @@ import {
   isValidDateOfBirth,
   DATE_OF_BIRTH_ERROR,
 } from "../../components/customers/DateOfBirthField";
+import { partLabel } from "../../utils/partVariants";
 import { partsService } from "../../services/partsService";
 import { settingsService } from "../../services/settingsService";
 import { salesService } from "../../services/salesService";
 import { SameToSameBillPrintable } from "../../components/sales/SameToSameBillPrintable";
-import { shopCurrencyFormatter, formatInvoiceDate } from "../../utils/billFormatters";
+import { formatIndianCurrency, formatInvoiceDate } from "../../utils/billFormatters";
 import {
   MAX_CURRENCY_AMOUNT,
   PHONE_NUMBER_LENGTH,
@@ -49,8 +50,6 @@ export const SalesInvoiceCreate = () => {
 
   // Shop & Inventory
   const [shopProfile, setShopProfile] = useState(null);
-  const currencySymbol = shopProfile?.currency_symbol || '₹';
-  const formatIndianCurrency = shopCurrencyFormatter(shopProfile);
   const [availableParts, setAvailableParts] = useState([]);
   const [customers, setCustomers] = useState([]);
 
@@ -145,7 +144,7 @@ export const SalesInvoiceCreate = () => {
           await Promise.allSettled([
             settingsService.getSettings(),
             salesService.getNextInvoiceNumber(),
-            partsService.getParts({ limit: 150 }),
+            partsService.getParts({ limit: 1 }),
             customerService.getCustomers({ limit: 200 }),
           ]);
 
@@ -169,8 +168,8 @@ export const SalesInvoiceCreate = () => {
           setCustomers(custList);
           // Left unselected initially so user can choose or enter customer
         }
-      } catch {
-        console.error("Failed to init billing engine:");
+      } catch (err) {
+        console.error("Failed to init billing engine:", err);
       } finally {
         setLoadingInit(false);
       }
@@ -454,30 +453,30 @@ export const SalesInvoiceCreate = () => {
 
     const availableStock = Number(part.stock_quantity ?? part.quantity ?? 0);
     if (availableStock <= 0) {
-      toast.error(`"${part.name}" is out of stock. Available: ${availableStock}`);
+      toast.error(`"${partLabel(part)}" is out of stock. Available: ${availableStock}`);
       return;
     }
 
     // Check if this part is already in the bill and calculate total needed quantity
-    const existingIdx = items.findIndex(
-      (it) => it.part_id === part.id || it.item_name === part.name
-    );
-    const existingQty = existingIdx >= 0 ? Math.max(1, parseInt(items[existingIdx].quantity, 10) || 1) : 0;
+    const existingQty = items
+      .filter(it => it.part_id === part.id)
+      .reduce((sum, it) => sum + Math.max(1, parseInt(it.quantity, 10) || 1), 0);
     const newQty = existingQty + 1;
 
     if (newQty > availableStock) {
       toast.error(
-        `Not enough stock for "${part.name}". Available: ${availableStock}, Already in bill: ${existingQty}, Requested: ${newQty}`
+        `Not enough stock for "${partLabel(part)}". Available: ${availableStock}, Already in bill: ${existingQty}, Requested: ${newQty}`
       );
       return;
     }
 
+    setAvailableParts(prev => [...prev.filter(p => p.id !== part.id), part]);
     setItems((prev) => {
       // Check if last row is empty, fill it
       const lastIdx = prev.length - 1;
       const newItem = {
         id: `part-${Date.now()}`,
-        item_name: part.name,
+        item_name: partLabel(part),
         description: [
           part.imei ? `IMEI: ${part.imei}` : "",
           part.serial_number ? `SN: ${part.serial_number}` : "",
@@ -506,7 +505,7 @@ export const SalesInvoiceCreate = () => {
       return [...prev, newItem];
     });
 
-    toast.success(`Added "${part.name}" from inventory!`);
+    toast.success(`Added "${partLabel(part)}" from inventory!`);
   };
 
   // Totals Calculations
@@ -585,14 +584,17 @@ export const SalesInvoiceCreate = () => {
       stockMap.set(p.id, Number(p.stock_quantity ?? p.quantity ?? 0));
     });
     const stockErrors = [];
-    validItems.forEach((it) => {
-      if (it.part_id && stockMap.has(it.part_id)) {
-        const avail = stockMap.get(it.part_id);
-        const qty = parseInt(it.quantity, 10) || 1;
+    const requested = new Map();
+    for (const it of validItems) {
+      if (it.part_id) requested.set(it.part_id, (requested.get(it.part_id) || 0) + (parseInt(it.quantity, 10) || 1));
+    }
+    requested.forEach((qty, partId) => {
+      if (stockMap.has(partId)) {
+        const avail = stockMap.get(partId);
         if (qty > avail) {
-          const part = availableParts.find((p) => p.id === it.part_id);
+          const part = availableParts.find((p) => p.id === partId);
           stockErrors.push(
-            `"${part?.name || it.item_name}" exceeds stock (Available: ${avail}, Requested: ${qty})`
+            `"${partLabel(part)}" exceeds stock (Available: ${avail}, Requested: ${qty})`
           );
         }
       }
@@ -651,7 +653,7 @@ export const SalesInvoiceCreate = () => {
         }
       }
     } catch (err) {
-      console.error("Failed to save sales bill:");
+      console.error("Failed to save sales bill:", err);
       toast.error(
         err.response?.data?.message || err.message || "Failed to save bill",
       );
@@ -1116,6 +1118,7 @@ export const SalesInvoiceCreate = () => {
                 <div className="flex flex-col sm:flex-row sm:justify-end pt-1">
                   {matchedCustomers.length === 0 && (
                     <Button
+                      loadingText="Registering…"
                       type="button"
                       variant="outline"
                       size="sm"
@@ -1267,7 +1270,7 @@ export const SalesInvoiceCreate = () => {
                     onChange={() => setDiscountType("AMOUNT")}
                     className="w-4 h-4 text-sky-500 border-[var(--spatial-border)] focus:ring-sky-500 cursor-pointer"
                   />
-                  <span>Amount ({currencySymbol})</span>
+                  <span>Amount (₹)</span>
                 </label>
                 <label className="inline-flex items-center gap-1.5 cursor-pointer text-[var(--spatial-text-body)] hover:text-sky-500 transition-colors">
                   <input
@@ -1287,7 +1290,7 @@ export const SalesInvoiceCreate = () => {
               <div className="relative">
                 {discountType === "AMOUNT" ? (
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--spatial-text-muted)] font-mono text-sm">
-                    {currencySymbol}
+                    ₹
                   </span>
                 ) : (
                   <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--spatial-text-muted)] font-mono text-sm font-bold">
@@ -1446,19 +1449,25 @@ export const SalesInvoiceCreate = () => {
               {/* Quick Pick From Inventory with custom Spatial Parts Picker */}
               {availableParts.length > 0 && (
                 <SpatialPartsPicker
-                  parts={availableParts}
+                  loadParts={partsService.getParts}
                   onSelect={handleSelectFromInventoryPart}
                   placeholder="+ From Inventory..."
                 />
               )}
             </div>
 
+            {availableParts.length > 0 && (
+              <p className="text-xs text-[var(--spatial-text-muted)]">
+                Use From Inventory to deduct stock for the exact model, color and quality.
+              </p>
+            )}
+
             {/* Column Headers for desktop (With Warranty Input Field) */}
             <div className="hidden lg:grid lg:grid-cols-12 gap-3 px-3.5 py-2.5 bg-[var(--spatial-table-header-bg)] rounded-xl text-xs font-bold text-[var(--spatial-text-muted)] uppercase tracking-wider border border-[var(--spatial-border)]">
               <div className="col-span-5">Item / Phone / Part Name</div>
               <div className="col-span-2">Warranty</div>
               <div className="col-span-1 text-center">Qty</div>
-              <div className="col-span-2 text-right pr-2">Price ({currencySymbol})</div>
+              <div className="col-span-2 text-right pr-2">Price (₹)</div>
               <div className="col-span-2 text-right pr-2">Total</div>
             </div>
 
@@ -1533,11 +1542,11 @@ export const SalesInvoiceCreate = () => {
                       {/* 4. Price Input */}
                       <div className="sm:col-span-1 lg:col-span-2">
                         <label className="block lg:hidden text-xs font-semibold text-[var(--spatial-text-muted)] mb-1">
-                          Price ({currencySymbol})
+                          Price (₹)
                         </label>
                         <div className="relative">
                           <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--spatial-text-muted)] text-xs font-mono font-bold">
-                            {currencySymbol}
+                            ₹
                           </span>
                           <input
                             type="number"
@@ -1680,17 +1689,20 @@ export const SalesInvoiceCreate = () => {
               </Button>
 
               <Button
+                loadingText="Saving…"
                 type="button"
                 variant="secondary"
                 size="md"
                 icon={Save}
-                loading={isSubmitting}
+                disabled={isSubmitting}
                 onClick={() => handleSaveBill(false)}
               >
                 Save Bill Only
               </Button>
 
-              <button
+              <Button
+                variant="unstyled"
+                loadingText="Saving…"
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => handleSaveBill(true)}
@@ -1698,7 +1710,7 @@ export const SalesInvoiceCreate = () => {
               >
                 <Printer className="w-4 h-4" />
                 Save & Print Bill
-              </button>
+              </Button>
             </div>
           </div>
         </Card>

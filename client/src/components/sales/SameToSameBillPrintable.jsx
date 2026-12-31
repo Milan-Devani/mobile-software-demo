@@ -1,5 +1,5 @@
+import { Button } from '../common/Button';
 import { ShopLinks } from '../common/ShopLinks';
-import { ShopBankDetails } from '../common/ShopBankDetails';
 import { getShopDetails, getShopLogo, getShopLinksText, getInstagramQrSource } from '../../utils/shopProfile';
 import React, { useState, useEffect, useRef } from "react";
 import QRCode from "qrcode";
@@ -7,7 +7,7 @@ import { Printer, Share2, Copy, Check } from "lucide-react";
 import toast from "react-hot-toast";
 import { copyTextToClipboard } from '../../utils/clipboard';
 import {
-  shopCurrencyFormatter,
+  formatIndianCurrency,
   numberToIndianWords,
   formatInvoiceDate,
   cleanWarrantyText,
@@ -26,7 +26,6 @@ export const SameToSameBillPrintable = ({
   const printRef = useRef(null);
 
   const shopData = getShopDetails(shop);
-  const formatIndianCurrency = shopCurrencyFormatter(shopData);
   const configuredTerms = sale?.terms_conditions || shopData.terms_conditions;
 
   const invoiceNumber = sale?.invoice_number || sale?.invoice_no_seq || "Pending";
@@ -94,9 +93,8 @@ export const SameToSameBillPrintable = ({
   const totalInWords = sale?.total_in_words || numberToIndianWords(grandTotal);
 
   // Generate scannable QR code if instagram_qr_url is an Instagram link/handle, or use direct image
-  const instagramQrSource = getInstagramQrSource(shopData);
   useEffect(() => {
-    const raw = instagramQrSource;
+    const raw = getInstagramQrSource(shopData);
     if (!raw) {
       setInstagramQrDataUrl("");
       return;
@@ -130,11 +128,11 @@ export const SameToSameBillPrintable = ({
       },
     })
       .then((dataUrl) => setInstagramQrDataUrl(dataUrl))
-      .catch((_err) => {
-        console.error("Failed to generate Instagram QR for invoice:");
+      .catch((err) => {
+        console.error("Failed to generate Instagram QR for invoice:", err);
         setInstagramQrDataUrl("");
       });
-  }, [instagramQrSource]);
+  }, [shopData.instagram_qr_url, shopData.instagram_url]);
 
   const handlePrint = () => {
     if (onPrint) {
@@ -169,7 +167,9 @@ export const SameToSameBillPrintable = ({
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <button
+            <Button
+              variant="unstyled"
+              loadingText="Copying…"
               onClick={handleCopyLink}
               type="button"
               className="bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5 cursor-pointer transition-colors"
@@ -180,16 +180,18 @@ export const SameToSameBillPrintable = ({
                 <Copy className="w-3.5 h-3.5" />
               )}
               {copied ? "Copied" : "Copy"}
-            </button>
+            </Button>
             {onShareWhatsApp && (
-              <button
+              <Button
+                variant="unstyled"
+                loadingText="Sharing…"
                 onClick={onShareWhatsApp}
                 type="button"
                 className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
               >
                 <Share2 className="w-3.5 h-3.5" />
                 WhatsApp
-              </button>
+              </Button>
             )}
             <button
               onClick={handlePrint}
@@ -269,7 +271,6 @@ export const SameToSameBillPrintable = ({
                 {shopData.phone}
               </p>
               <ShopLinks shop={shopData} className="text-[9px]" />
-              <ShopBankDetails details={sale?.bank_details ?? shopData.bank_details} />
             </div>
           </div>
 

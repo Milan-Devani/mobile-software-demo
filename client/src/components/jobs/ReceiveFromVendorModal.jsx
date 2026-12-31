@@ -1,3 +1,4 @@
+import { SubmitForm } from '../common/Button';
 import React, { useState } from 'react';
 import { PackageCheck, Loader2, AlertTriangle } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -56,7 +57,7 @@ export const ReceiveFromVendorModal = ({
 
   return (
     <Modal isOpen={open} onClose={onClose} title="Receive Back from Partner" maxWidth="max-w-md">
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <SubmitForm onSubmit={handleSubmit} className="space-y-4">
         <div className="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
           <PackageCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
           <p className="text-[11.5px] text-[var(--spatial-text-body)] leading-relaxed">
@@ -151,6 +152,7 @@ export const ReceiveFromVendorModal = ({
             Cancel
           </button>
           <button
+            aria-busy={submitting}
             type="submit"
             disabled={submitting}
             className="spatial-btn-primary px-3.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-60 active:scale-[0.98]"
@@ -159,7 +161,7 @@ export const ReceiveFromVendorModal = ({
             {submitting ? 'Receiving…' : isBulk ? `Receive ${ids.length}` : 'Mark Received'}
           </button>
         </div>
-      </form>
+      </SubmitForm>
     </Modal>
   );
 };

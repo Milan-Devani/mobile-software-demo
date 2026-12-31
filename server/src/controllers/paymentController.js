@@ -1,4 +1,3 @@
-import { safeErrorDetails } from '../utils/operationalLog.js';
 import { db } from '../db/db.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { dispatchNotification } from '../services/notificationService.js';
@@ -83,7 +82,7 @@ export const recordPayment = async (req, res, next) => {
         paymentAmount: parsedAmount,
         paymentMethod: payment_method,
       },
-    }).catch(err => console.error("Payment notification error:", safeErrorDetails(err)));
+    }).catch(err => console.error('Payment notification error:', err));
 
     res.status(201).json({
       success: true,

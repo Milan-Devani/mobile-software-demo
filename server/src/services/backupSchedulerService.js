@@ -1,4 +1,3 @@
-import { safeErrorDetails, developmentLog } from '../utils/operationalLog.js';
 /**
  * Automated Daily Database Backup Scheduler (In-App — Render Free-Tier Friendly)
  * ------------------------------------------------------------------
@@ -142,7 +141,7 @@ const writeTracker = async (tracker) => {
       'Daily automatic database backup tracker (auto-managed, resets daily in IST)',
     );
   } catch (err) {
-    console.warn("[AutoBackup] ⚠️ Could not persist backup tracker:", safeErrorDetails(err));
+    console.warn('[AutoBackup] ⚠️ Could not persist backup tracker:', err.message);
   }
 };
 
@@ -279,7 +278,9 @@ export const runScheduledBackupTick = async ({ now = new Date(), ignoreWindow = 
       instanceId: INSTANCE_ID,
     });
 
-    developmentLog("[AutoBackup] Starting scheduled backup");
+    console.log(
+      `[AutoBackup] ⏰ Starting daily scheduled database backup for ${today.dateKey} (${cfg.timeLabel}, attempt ${prevAttempts + 1}/${MAX_ATTEMPTS_PER_DAY})...`,
+    );
 
     const result = await runBackup({
       backupType: 'SCHEDULED',
@@ -299,7 +300,9 @@ export const runScheduledBackupTick = async ({ now = new Date(), ignoreWindow = 
       instanceId: INSTANCE_ID,
     });
 
-    developmentLog("[AutoBackup] Scheduled backup completed");
+    console.log(
+      `[AutoBackup] ✅ Daily scheduled backup completed for ${today.dateKey}: ${result?.filename || 'done'}`,
+    );
 
     return {
       skipped: false,
@@ -309,7 +312,7 @@ export const runScheduledBackupTick = async ({ now = new Date(), ignoreWindow = 
     };
   } catch (err) {
     const isConcurrencyLock = /currently running/i.test(err?.message || '');
-    console.warn("[AutoBackup] Scheduled backup attempt failed", safeErrorDetails(err));
+    console.warn(`[AutoBackup] ⚠️ Scheduled backup attempt failed (${today.dateKey}):`, err.message);
 
     if (!isConcurrencyLock) {
       const current = await readTracker();
@@ -368,7 +371,7 @@ export const startBackupScheduler = () => {
   if (schedulerStarted) return;
   const cfg = getBackupScheduleConfig();
   if (!cfg.enabled) {
-    developmentLog("💾 Automatic daily backup scheduler disabled (AUTO_BACKUP_ENABLED=false)");
+    console.log('💾 Automatic daily backup scheduler disabled (AUTO_BACKUP_ENABLED=false)');
     return;
   }
   if (env.NODE_ENV === 'test') return;
@@ -377,11 +380,13 @@ export const startBackupScheduler = () => {
 
   const tick = () =>
     runScheduledBackupTick().catch((err) =>
-      console.warn("[AutoBackup] ⚠️ Scheduled backup tick error:", safeErrorDetails(err)),
+      console.warn('[AutoBackup] ⚠️ Scheduled backup tick error:', err.message),
     );
 
   setTimeout(tick, FIRST_TICK_DELAY_MS);
   setInterval(tick, TICK_INTERVAL_MS);
-  developmentLog("[AutoBackup] Scheduler started");
+  console.log(
+    `💾 Automatic daily backup scheduler started (daily at ${cfg.timeLabel}, checks every 5 min, auto catch-up enabled)`,
+  );
 };
 

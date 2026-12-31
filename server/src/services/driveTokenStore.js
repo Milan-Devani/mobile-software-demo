@@ -1,4 +1,3 @@
-import { safeErrorDetails } from '../utils/operationalLog.js';
 // Central store for Google Drive OAuth refresh tokens.
 //
 // Google OAuth refresh tokens are dynamic secrets: they change whenever the
@@ -30,7 +29,7 @@ export async function saveDriveRefreshToken(accountIndex, refreshToken) {
       `Google Drive OAuth refresh token (Account ${label})`,
     );
   } catch (err) {
-    console.warn("[Drive] Could not persist refresh token", safeErrorDetails(err));
+    console.warn(`⚠️ Failed to persist Google Drive refresh token (Account ${label}) to DB:`, err.message);
   }
 }
 
@@ -51,7 +50,7 @@ export async function saveDriveAccountEmail(accountIndex, email) {
       `Connected Google Drive email (Account ${label})`,
     );
   } catch (err) {
-    console.warn("[Drive] Could not persist connected account", safeErrorDetails(err));
+    console.warn(`⚠️ Failed to persist Google Drive email (Account ${label}) to DB:`, err.message);
   }
 }
 
@@ -84,6 +83,6 @@ export async function hydrateDriveTokensFromDb() {
       if (typeof t2 === 'string' && t2.trim()) env.GOOGLE_REFRESH_TOKEN_2 = t2.trim();
     }
   } catch (err) {
-    console.warn("⚠️ Could not hydrate Google Drive refresh tokens from DB:", safeErrorDetails(err));
+    console.warn('⚠️ Could not hydrate Google Drive refresh tokens from DB:', err.message);
   }
 }

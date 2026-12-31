@@ -137,7 +137,7 @@ export const PaymentsList = () => {
         await paymentService.deletePayment(payment.id);
         toast.success(`Payment ${payment.payment_number} deleted`);
         setSelectedIds((prev) => prev.filter((id) => id !== payment.id));
-        fetchPayments();
+        await fetchPayments();
       } catch (err) {
         toast.error(err.message || 'Failed to delete payment');
       }
@@ -167,7 +167,7 @@ export const PaymentsList = () => {
         const res = await paymentService.bulkDeletePayments(selectedIds);
         toast.success(res.message || `Deleted ${selectedIds.length} payments`);
         setSelectedIds([]);
-        fetchPayments();
+        await fetchPayments();
       } catch (err) {
         toast.error(err.message || 'Failed to delete selected payments');
       } finally {
@@ -192,6 +192,7 @@ export const PaymentsList = () => {
         </div>
         <div className="flex items-center gap-2">
           <Button
+            loadingText="Refreshing…"
             variant="outline"
             icon={RefreshCw}
             size="sm"
@@ -420,14 +421,15 @@ export const PaymentsList = () => {
                               <ExternalLink className="w-3.5 h-3.5" />
                             </button>
                             {p.source !== 'SALE' && (
-                              <button
+                              <Button
+                                variant="unstyled"
                                 type="button"
                                 onClick={() => handleDeletePayment(p)}
                                 className="p-1 text-[var(--spatial-text-muted)] hover:text-rose-400 hover:bg-rose-500/10 rounded transition-colors"
                                 title="Delete Payment Record"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
-                              </button>
+                              </Button>
                             )}
                           </div>
                         </td>

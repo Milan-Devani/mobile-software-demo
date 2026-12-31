@@ -1,4 +1,5 @@
-import { db } from '../db/db.js';
+import { db, getRawLocalDb, ensureFreshSync } from '../db/db.js';
+import { account, khataCash } from '../services/khataLedger.js';
 
 export const getDashboardStats = async (req, res, next) => {
   try {
@@ -6,6 +7,7 @@ export const getDashboardStats = async (req, res, next) => {
     const [{ jobs }, { sales }] = await Promise.all([
       db.jobs.list({ limit: Infinity, hydrateLimit: 10, startDate, endDate }),
       db.sales.list({ limit: Infinity, startDate, endDate }),
+      ensureFreshSync(5000, ['vendors', 'vendor_ledger']),
     ]);
     const today = new Date().toISOString().slice(0, 10);
 
@@ -34,7 +36,7 @@ export const getDashboardStats = async (req, res, next) => {
         counts[j.status] += 1;
       }
 
-      if (j.balance_due && Number(j.balance_due) > 0 && !['CANCELLED', 'REJECTED'].includes(j.status)) {
+      if (!j.khata_vendor_id && j.balance_due && Number(j.balance_due) > 0 && !['CANCELLED', 'REJECTED'].includes(j.status)) {
         totalPendingPayments += Number(j.balance_due);
       }
 
@@ -46,6 +48,7 @@ export const getDashboardStats = async (req, res, next) => {
     // Calculate revenue from all completed payments
     // Look across job payments
     for (const j of jobs) {
+      if (j.khata_vendor_id) continue; // Already counted from the dealer receipt, including unallocated advances.
       if (Array.isArray(j.payments)) {
         for (const p of j.payments) {
           totalRevenue += Number(p.amount || 0);
@@ -56,6 +59,21 @@ export const getDashboardStats = async (req, res, next) => {
       } else {
         totalRevenue += Number(j.paid_amount || 0);
       }
+    }
+
+    const store = getRawLocalDb();
+    const shopId = req.user?.shop_id || store.shops?.[0]?.id;
+    for (const row of khataCash(store, shopId)) {
+      const day = row.entry_date.slice(0,10);
+      if (row.category !== 'Dealer receipt' || (startDate && day < startDate) || (endDate && day > endDate)) continue;
+      const signed = row.entry_type === 'GOT' ? row.amount : -row.amount;
+      totalRevenue += signed;
+      if (day === today) todayRevenue += signed;
+    }
+    for (const vendor of store.vendors || []) {
+      if (!vendor.khata || vendor.shop_id !== shopId) continue;
+      const rows = store.vendor_ledger.filter(row => row.vendor_id === vendor.id);
+      totalPendingPayments += Math.max(0, account(vendor, rows).receive / 100);
     }
 
     // Sales totals (sales invoices are collected in full at creation)

@@ -1,3 +1,4 @@
+import { Button } from '../../components/common/Button';
 import { getShopDetails, getShopLogo, applyShopDocumentBranding } from '../../utils/shopProfile';
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
@@ -166,6 +167,15 @@ export const CustomerReviewPage = () => {
   };
 
   const handleContinueToGoogle = async () => {
+    setRedirecting(true);
+    try {
+      await continueToGoogle();
+    } finally {
+      setRedirecting(false);
+    }
+  };
+
+  const continueToGoogle = async () => {
     // 1. Auto-copy review text across all devices & OS (Android, iOS, iPadOS, macOS, Windows)
     if (reviewText.trim()) {
       await copyTextToClipboard(reviewText.trim());
@@ -192,7 +202,6 @@ export const CustomerReviewPage = () => {
     }
 
     try {
-      setRedirecting(true);
       // Save feedback & mark redirected asynchronously
       const res = await reviewService.continueToGoogle(uniqueToken, {
         rating,
@@ -213,8 +222,6 @@ export const CustomerReviewPage = () => {
       } else {
         window.location.href = fallbackUrl;
       }
-    } finally {
-      setRedirecting(false);
     }
   };
 
@@ -463,7 +470,9 @@ export const CustomerReviewPage = () => {
               {/* Action Buttons */}
               <div className="flex items-center gap-1.5 shrink-0">
                 {reviewText.trim() && (
-                  <button
+                  <Button
+                    variant="unstyled"
+                    loadingText="Copying…"
                     type="button"
                     onClick={handleCopyReview}
                     className="h-7 sm:h-8 px-2.5 sm:px-3.5 rounded-full bg-white hover:bg-slate-50 text-slate-700 text-[11px] sm:text-[11.5px] font-semibold border border-slate-200 shadow-2xs transition-all active:scale-95 flex items-center justify-center gap-1 cursor-pointer shrink-0"
@@ -479,10 +488,11 @@ export const CustomerReviewPage = () => {
                         <span>Copy</span>
                       </>
                     )}
-                  </button>
+                  </Button>
                 )}
 
                 <button
+                  aria-busy={isGenerating}
                   type="button"
                   onClick={handleGenerateAiReview}
                   disabled={isGenerating}
@@ -528,6 +538,7 @@ export const CustomerReviewPage = () => {
         <div className="space-y-2.5 pt-0.5">
           {!shop.google_review_url && <p className="text-xs text-slate-500 text-center">The shop has not configured its Google review link yet.</p>}
           <button
+            aria-busy={redirecting}
             type="button"
             onClick={handleContinueToGoogle}
             disabled={redirecting || !shop.google_review_url}

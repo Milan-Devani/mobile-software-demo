@@ -26,10 +26,9 @@ import { invoiceService } from "../../services/invoiceService";
 import { formatDate } from "../../utils/dateFormatters";
 import { Card, EmptyState, TableSkeleton } from "../../components/common/Card";
 import { Badge } from "../../components/common/Badge";
-import { Button } from "../../components/common/Button";
+import { Button, SubmitForm } from "../../components/common/Button";
 import { SpatialPagination } from "../../components/common/SpatialPagination";
 import { BulkActionBar } from "../../components/common/BulkActionBar";
-import { SendToVendorModal } from "../../components/jobs/SendToVendorModal";
 import { ReceiveFromVendorModal } from "../../components/jobs/ReceiveFromVendorModal";
 import { SpatialSelect } from "../../components/common/SpatialSelect";
 import { SpatialDateFilter } from "../../components/common/SpatialDateFilter";
@@ -56,8 +55,6 @@ export const JobList = () => {
   const [selectedIds, setSelectedIds] = useState([]);
 
   // Send to Specialist Partner (migration 005) — additive, isolated state
-  const [isSendToVendorOpen, setIsSendToVendorOpen] = useState(false);
-  const [sendToVendorRows, setSendToVendorRows] = useState([]);
   const [isReceiveOpen, setIsReceiveOpen] = useState(false);
   const [receiveRows, setReceiveRows] = useState([]);
   const [vendorMap, setVendorMap] = useState({});
@@ -71,6 +68,7 @@ export const JobList = () => {
   const [directPhone, setDirectPhone] = useState("");
   const [isSendingDirect, setIsSendingDirect] = useState(false);
 
+  const jobType = searchParams.get("jobType") || "all";
   const currentStatus = searchParams.get("status") || "ALL";
   const currentSearch = searchParams.get("search") || "";
   const currentSort = searchParams.get("sortBy") || "created_at";
@@ -98,6 +96,7 @@ export const JobList = () => {
     try {
       setLoading(true);
       const params = {
+        jobType,
         limit: pageSize,
         offset: (page - 1) * pageSize,
         sortBy: currentSort,
@@ -138,6 +137,7 @@ export const JobList = () => {
   useEffect(() => {
     fetchJobs();
   }, [
+    jobType,
     currentStatus,
     currentSearch,
     currentSort,
@@ -243,7 +243,7 @@ export const JobList = () => {
 
   const handleBulkDelete = () => {
     if (selectedIds.length === 0) return;
-    Swal.fire({
+    return Swal.fire({
       title: `Delete ${selectedIds.length} Job Sheet(s)?`,
       text: "All selected repair jobs, diagnostics, estimates, and invoices will be permanently deleted.",
       icon: "warning",
@@ -257,7 +257,7 @@ export const JobList = () => {
           const res = await jobService.bulkDeleteJobs(selectedIds);
           toast.success(res.message || `Deleted ${selectedIds.length} jobs`);
           setSelectedIds([]);
-          fetchJobs();
+          await fetchJobs();
         } catch (err) {
           toast.error(err.message || "Failed to delete jobs");
         }
@@ -267,7 +267,7 @@ export const JobList = () => {
 
   const handleBulkStatusUpdate = () => {
     if (selectedIds.length === 0) return;
-    Swal.fire({
+    return Swal.fire({
       title: `Update Status for ${selectedIds.length} Jobs`,
       input: "select",
       inputOptions: {
@@ -301,7 +301,7 @@ export const JobList = () => {
             res.message || `Updated status for ${selectedIds.length} jobs`,
           );
           setSelectedIds([]);
-          fetchJobs();
+          await fetchJobs();
         } catch (err) {
           toast.error(err.message || "Failed to update job status");
         }
@@ -311,7 +311,7 @@ export const JobList = () => {
 
   const handleDeleteJob = (e, job) => {
     e.stopPropagation();
-    Swal.fire({
+    return Swal.fire({
       title: "Delete this Job Sheet?",
       text: `Are you sure you want to permanently delete Job #${job.job_number}? All diagnostic records, estimates, tests, invoices, and payments associated with this job will be removed.`,
       icon: "warning",
@@ -325,8 +325,9 @@ export const JobList = () => {
         try {
           await jobService.deleteJob(job.id);
           setSelectedIds((prev) => prev.filter((id) => id !== job.id));
-          fetchJobs();
+          const refresh = fetchJobs();
           toast.success(`Job #${job.job_number} deleted successfully.`);
+          await refresh;
         } catch (err) {
           toast.error(err.message || "Failed to delete job sheet");
         }
@@ -366,7 +367,7 @@ export const JobList = () => {
           target_status: "DIAGNOSING",
         });
         toast.success(res.message || "Job successfully reopened!");
-        fetchJobs();
+        await fetchJobs();
       } catch (err) {
         toast.error(err.message || "Failed to reopen job");
       }
@@ -547,6 +548,17 @@ export const JobList = () => {
           </form>
 
           <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--spatial-text-muted)]">
+            <div className="w-40">
+              <SpatialSelect value={jobType} options={[
+                { value: "all", label: "All job types" }, { value: "customer", label: "Customer jobs" },
+                { value: "dealer", label: "Dealer jobs" }, { value: "outside", label: "Outside repairs" },
+              ]} onChange={value => {
+                const params = new URLSearchParams(searchParams);
+                params.set("jobType", value);
+                params.set("page", "1");
+                setSearchParams(params);
+              }} />
+            </div>
             {/* Apple Themed Date Range Filter */}
             <SpatialDateFilter
               preset={currentDatePreset}
@@ -594,24 +606,14 @@ export const JobList = () => {
         deleteLabel={`Delete (${selectedIds.length})`}
         customActions={
           <>
-            {/* <button
-              type="button"
-              onClick={() => {
-                const rows = (jobs || []).filter((j) => selectedIds.includes(j.id));
-                setSendToVendorRows(rows.length > 0 ? rows : selectedIds.map((id) => ({ id })));
-                setIsSendToVendorOpen(true);
-              }}
-              className="px-3.5 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-[0.98] bg-violet-600 hover:bg-violet-700 text-white transition-all"
-            >
-              <Truck className="w-3.5 h-3.5 stroke-[2]" />
-              <span>Send to Partner ({selectedIds.length})</span>
-            </button> */}
+            <Button size="sm" icon={Truck} onClick={() => navigate("/khata?action=send&jobs=" + selectedIds.join(","))}>Send to Partner ({selectedIds.length})</Button>
             <button
               type="button"
               onClick={() => {
                 const rows = (jobs || []).filter((j) =>
                   selectedIds.includes(j.id),
                 );
+                if (rows.some(j => j.khata_out_id)) return navigate("/khata?action=back&jobs=" + selectedIds.join(","));
                 setReceiveRows(
                   rows.length > 0 ? rows : selectedIds.map((id) => ({ id })),
                 );
@@ -728,6 +730,7 @@ export const JobList = () => {
                         </td>
                         <td className="px-5 py-3.5 font-semibold text-[#0071e3] dark:text-[#0a84ff] whitespace-nowrap tracking-tight">
                           {job.job_number}
+                          {job.khata_vendor_id && <div className="text-[10px] tracking-wide text-teal-600 dark:text-teal-400">DEALER</div>}
                         </td>
                         <td className="px-5 py-3.5 whitespace-nowrap">
                           <span className="font-medium text-[var(--spatial-text-title)]">
@@ -905,7 +908,8 @@ export const JobList = () => {
                           <div className="flex items-center justify-center gap-1">
                             {/* Reopen Job Sheet */}
                             {["DELIVERED", "REJECTED"].includes(job.status) ? (
-                              <button
+                              <Button
+                                variant="unstyled"
                                 type="button"
                                 onClick={(e) => handleQuickReopen(e, job)}
                                 className="inline-flex items-center justify-center w-7 h-7 text-[var(--spatial-text-muted)] hover:text-amber-500 hover:bg-amber-500/10 rounded-lg transition-all active:scale-95 cursor-pointer"
@@ -916,13 +920,14 @@ export const JobList = () => {
                                 }
                               >
                                 <RotateCcw className="w-4 h-4" />
-                              </button>
+                              </Button>
                             ) : (
                               <div className="w-7 h-7 shrink-0" />
                             )}
 
                             {/* Resend Invoice to Customer Number */}
-                            <button
+                            <Button
+                              variant="unstyled"
                               type="button"
                               onClick={(e) =>
                                 handleResendCustomerInvoice(e, job)
@@ -936,7 +941,7 @@ export const JobList = () => {
                               }
                             >
                               <Send className="w-4 h-4" />
-                            </button>
+                            </Button>
 
                             {/* Record Payment / Open Payment Ledger */}
                             <button
@@ -963,14 +968,15 @@ export const JobList = () => {
                             </button>
 
                             {/* Delete Job Sheet */}
-                            <button
+                            <Button
+                              variant="unstyled"
                               type="button"
                               onClick={(e) => handleDeleteJob(e, job)}
                               className="inline-flex items-center justify-center w-7 h-7 text-[var(--spatial-text-muted)] hover:text-rose-500 hover:bg-rose-500/10 rounded-lg transition-all active:scale-95 cursor-pointer"
                               title="Delete Job Sheet"
                             >
                               <Trash2 className="w-4 h-4" />
-                            </button>
+                            </Button>
                           </div>
                         </td>
                       </tr>
@@ -1055,7 +1061,7 @@ export const JobList = () => {
               </div>
 
               {/* Form */}
-              <form
+              <SubmitForm
                 onSubmit={handleSendDirectInvoice}
                 className="mt-4 space-y-4"
               >
@@ -1132,6 +1138,7 @@ export const JobList = () => {
                       Cancel
                     </Button>
                     <Button
+                      loadingText="Sending…"
                       type="submit"
                       size="sm"
                       icon={Send}
@@ -1142,29 +1149,11 @@ export const JobList = () => {
                     </Button>
                   </div>
                 </div>
-              </form>
+              </SubmitForm>
             </div>
           </div>,
           document.body,
         )}
-
-      {/* Send to Specialist Partner Modal (migration 005) */}
-      {isSendToVendorOpen && (
-        <SendToVendorModal
-          open={isSendToVendorOpen}
-          onClose={() => setIsSendToVendorOpen(false)}
-          jobIds={sendToVendorRows.map((r) => r.id)}
-          jobLabel={
-            sendToVendorRows.length === 1
-              ? sendToVendorRows[0].job_number || ""
-              : `${sendToVendorRows.length} jobs`
-          }
-          onSuccess={() => {
-            setSelectedIds([]);
-            fetchJobs();
-          }}
-        />
-      )}
 
       {/* Receive Back from Specialist Partner Modal (migration 005) */}
       {isReceiveOpen && (

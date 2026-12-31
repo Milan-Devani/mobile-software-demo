@@ -58,6 +58,11 @@ lerna-debug.log*
 .vite/
 *.tmp
 *.temp
+/tmp/shop-profile-checks/
+/tmp/pdfs/toolkit-rerenders.png
+/output/pdf/demo-final-repair-invoice.pdf
+/output/pdf/demo-service-order.pdf
+/review-diff.txt
 
 # ==========================================
 # Operating System & IDE Files
@@ -89,40 +94,6 @@ server/chrome/
 server/backups/*.sql
 server/backups/*.enc
 
-# Keep general test fixtures local; include focused regression coverage.
+# Keep client and server tests local
 /client/tests/*
-!/client/tests/settings-roles.spec.js
-!/client/tests/shop-profile.spec.js
-!/client/tests/cleanup-print.spec.js
 /server/tests/*
-!/server/tests/document-notifications.test.js
-!/server/tests/message-provider-errors.test.js
-!/server/tests/auth-roles.test.js
-!/server/tests/demo-login.test.js
-!/server/tests/document-number-storage.test.js
-!/server/tests/review-branding.test.js
-!/server/tests/shop-assets-storage.test.js
-!/server/tests/shop-numbering.test.js
-!/server/tests/shop-profile.test.js
-!/server/tests/sync-scoping.test.js
-!/server/tests/check-shop-documents.js
-!/server/tests/cleanup-compatibility.test.js
-
-# Local Shop Profile comparison and generated verification artifacts
-/tmp/shop-profile-port/
-/tmp/shop-profile-checks/
-/tmp/compare_shop_profile.py
-/tmp/prepare_shop_profile_patch.py
-/tmp/apply_shop_profile_hunks.py
-/tmp/port_shop_profile_tests.py
-/tmp/finish_shop_currency.py
-/tmp/run_shop_profile_browser.mjs
-
-# Generated cleanup checks, demo output and browser artifacts
-/tmp/cleanup-review/
-/tmp/pdfs/toolkit-rerenders.png
-/output/pdf/demo-final-repair-invoice.pdf
-/output/pdf/demo-service-order.pdf
-/review-diff.txt
-/client/dist/
-/client/test-results/

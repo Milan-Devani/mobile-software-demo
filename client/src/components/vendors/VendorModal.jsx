@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Modal } from '../common/Modal';
-import { Button } from '../common/Button';
+import { Button, SubmitForm } from '../common/Button';
 import { SpatialSelect } from '../common/SpatialSelect';
 import { vendorService } from '../../services/vendorService';
 import {
@@ -58,8 +58,8 @@ export const VendorModal = ({
             const list = res?.data?.vendors || res?.vendors || [];
             setVendorPool(list);
           })
-          .catch((_err) =>
-            console.error("Failed to load vendors for duplicate detection")
+          .catch((err) =>
+            console.error('Failed to load vendors for duplicate detection', err)
           );
       }
     }
@@ -257,6 +257,7 @@ export const VendorModal = ({
             Cancel
           </Button>
           <Button
+            loadingText="Saving…"
             type="submit"
             form="vendor-form"
             variant="primary"
@@ -268,7 +269,7 @@ export const VendorModal = ({
         </div>
       }
     >
-      <form id="vendor-form" onSubmit={handleSubmit} className="space-y-3 sm:space-y-3.5">
+      <SubmitForm id="vendor-form" onSubmit={handleSubmit} className="space-y-3 sm:space-y-3.5">
         {/* Section 1: Contact & Shop Information */}
         <div className="p-3.5 sm:p-4 rounded-xl bg-[var(--spatial-bg-card-subtle)] border border-[var(--spatial-border)] space-y-3">
           <div className="flex items-center gap-2 pb-1 border-b border-[var(--spatial-border)] text-xs font-bold text-[var(--spatial-text-title)] uppercase tracking-wider">
@@ -665,7 +666,7 @@ export const VendorModal = ({
             </div>
           </div>
         )}
-      </form>
+      </SubmitForm>
     </Modal>
   );
 };

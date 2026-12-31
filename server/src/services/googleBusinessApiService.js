@@ -1,4 +1,3 @@
-import { safeErrorDetails, developmentLog } from '../utils/operationalLog.js';
 import { google } from 'googleapis';
 import axios from 'axios';
 import { env } from '../config/env.js';
@@ -34,11 +33,19 @@ export const __setTestGoogleApiMock = (mockObj) => {
  * Structured logger for Google Business Profile operations (never logs tokens or secrets).
  */
 export const logGbpEvent = (level, event, details = {}) => {
-  const label = typeof event === 'string' && /^[a-z0-9_.-]{1,80}$/i.test(event)
-    ? `[GBP] ${event}` : '[GBP] Operation';
-  if (level === 'error') console.error(label, safeErrorDetails(details));
-  else if (level === 'warn') console.warn(label, safeErrorDetails(details));
-  else developmentLog(label);
+  const safeDetails = { ...details };
+  delete safeDetails.accessToken;
+  delete safeDetails.refreshToken;
+  delete safeDetails.code;
+  const payload = JSON.stringify({
+    ts: new Date().toISOString(),
+    service: 'google-business-profile',
+    event,
+    ...safeDetails,
+  });
+  if (level === 'error') console.error(`❌ [GBP] ${payload}`);
+  else if (level === 'warn') console.warn(`⚠️ [GBP] ${payload}`);
+  else console.log(`🌐 [GBP] ${payload}`);
 };
 
 /**

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import toast from 'react-hot-toast';
 import { Modal } from '../common/Modal';
-import { Button } from '../common/Button';
+import { Button, SubmitForm } from '../common/Button';
 import { SpatialSelect } from '../common/SpatialSelect';
 import { vendorService } from '../../services/vendorService';
 import { formatIndianCurrency } from '../../utils/billFormatters';
@@ -82,7 +82,7 @@ export const VendorPaymentModal = ({
       subtitle="Post debit or credit payment vouchers directly to the vendor ledger"
       maxWidth="max-w-lg"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <SubmitForm onSubmit={handleSubmit} className="space-y-4">
         {/* Vendor Selector */}
         {!selectedVendorId && (
           <div>
@@ -254,11 +254,11 @@ export const VendorPaymentModal = ({
           <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={submitting}>
             Cancel
           </Button>
-          <Button type="submit" variant="primary" size="sm" loading={submitting}>
+          <Button loadingText="Recording payment…" type="submit" variant="primary" size="sm" loading={submitting}>
             Record Payment Voucher
           </Button>
         </div>
-      </form>
+      </SubmitForm>
     </Modal>
   );
 };

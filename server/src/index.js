@@ -1,14 +1,13 @@
-import { safeErrorDetails } from './utils/operationalLog.js';
 // Mobile Repair Management Server - Supabase Connected
 import express from 'express';
 
 // Prevent transient background socket/network errors (e.g. Baileys WS, SMTP, DNS) from crashing the HTTP server
 process.on('uncaughtException', (err) => {
-  console.error("⚠️ [Uncaught Exception] Server kept alive:", safeErrorDetails(err));
+  console.error('⚠️ [Uncaught Exception] Server kept alive:', err?.message || err);
 });
 
 process.on('unhandledRejection', (reason) => {
-  console.error("⚠️ [Unhandled Rejection] Server kept alive:", safeErrorDetails(reason));
+  console.error('⚠️ [Unhandled Rejection] Server kept alive:', reason?.message || reason);
 });
 import cors from 'cors';
 import helmet from 'helmet';
@@ -35,6 +34,7 @@ import uploadRoutes from './routes/uploadRoutes.js';
 import whatsappRoutes from './routes/whatsappRoutes.js';
 import backupRoutes from './routes/backupRoutes.js';
 import salesRoutes from './routes/salesRoutes.js';
+import khataRoutes from './routes/khataRoutes.js';
 import vendorRoutes from './routes/vendorRoutes.js';
 import deviceBridgeRoutes from './routes/deviceBridgeRoutes.js';
 import recycleBinRoutes from './routes/recycleBinRoutes.js';
@@ -146,6 +146,7 @@ app.use('/api/payments', paymentRoutes);
 app.use('/api/invoices', invoiceRoutes);
 app.use('/api/sales', salesRoutes);
 app.use('/api/vendors', vendorRoutes);
+app.use('/api/khata', khataRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/notifications', notificationRoutes);
@@ -183,7 +184,7 @@ const startServer = async () => {
 
     await dbInitPromise;
     dbInitPromise = null;
-    warmPdfBrowser()?.catch(error => console.warn("[PDF] Warm-up failed, will retry on demand:", safeErrorDetails(error)));
+    warmPdfBrowser()?.catch(error => console.warn('[PDF] Warm-up failed, will retry on demand:', error.name));
 
     // Load Google Drive refresh tokens persisted in the database into runtime
     // env, so re-linking from any machine stays permanent across restarts.
@@ -204,7 +205,7 @@ const startServer = async () => {
       const { startBirthdayScheduler } = await import('./services/birthdayService.js');
       startBirthdayScheduler();
     } catch (err) {
-      console.warn("Birthday scheduler start warning:", safeErrorDetails(err));
+      console.warn('Birthday scheduler start warning:', err.message);
     }
 
     // Daily automatic database backup (Google Drive Account 1 & 2) — checks every 5 min, runs at 3:00 PM IST
@@ -212,7 +213,7 @@ const startServer = async () => {
       const { startBackupScheduler } = await import('./services/backupSchedulerService.js');
       startBackupScheduler();
     } catch (err) {
-      console.warn("Backup scheduler start warning:", safeErrorDetails(err));
+      console.warn('Backup scheduler start warning:', err.message);
     }
 
     // Google Business Profile automatic review synchronization & Gemini auto-reply worker
@@ -220,13 +221,13 @@ const startServer = async () => {
       const { startGoogleReviewSyncScheduler } = await import('./services/googleReviewSyncScheduler.js');
       startGoogleReviewSyncScheduler();
     } catch (err) {
-      console.warn("Google Business review scheduler start warning:", safeErrorDetails(err));
+      console.warn('Google Business review scheduler start warning:', err.message);
     }
 
     // Auto-connect Baileys WhatsApp session if saved auth credentials exist
     try {
       const { initBaileys } = await import('./services/baileysService.js');
-      initBaileys(false).catch((err) => console.warn("Background Baileys auto-start warning:", safeErrorDetails(err)));
+      initBaileys(false).catch((err) => console.warn('Background Baileys auto-start warning:', err.message));
     } catch (_) {}
 
     // Self-Keep-Alive Engine: Pings external URL every 9 minutes to prevent Render idle sleep
@@ -237,14 +238,14 @@ const startServer = async () => {
           const pingTarget = `${selfUrl.replace(/\/+$/, '')}/health`;
           await fetch(pingTarget, { signal: AbortSignal.timeout(30000) });
         } catch (pingErr) {
-          console.warn("[Keep-Alive] Background ping failed", safeErrorDetails(pingErr));
+          console.warn(`[Keep-Alive] ⚠️ Background ping note: ${pingErr.message}`);
         }
       }, 9 * 60 * 1000); // 9 minutes interval (safely below Render 15-minute shutdown)
     }
 
     return server;
   } catch (err) {
-    console.error("❌ Failed to start server:", safeErrorDetails(err));
+    console.error('❌ Failed to start server:', err);
     process.exit(1);
   }
 };

@@ -161,8 +161,8 @@ export const JobSheetPrintable = ({ job, shop: profile }) => {
         toast.success(`Service Order Sheet sent automatically to ${cust.full_name || 'customer'}!`, { id: toastId });
         return;
       }
-    } catch {
-      console.warn("Backend Service Order Sheet WhatsApp dispatch note:");
+    } catch (err) {
+      console.warn('Backend Service Order Sheet WhatsApp dispatch note:', err);
     }
 
     toast.dismiss(toastId);
@@ -197,8 +197,8 @@ export const JobSheetPrintable = ({ job, shop: profile }) => {
           toast.success(`Sent to alternate WhatsApp!`, { id: toastId });
           return;
         }
-      } catch {
-        console.warn("Alternate background WhatsApp send failed:");
+      } catch (err) {
+        console.warn('Alternate background WhatsApp send failed:', err);
       }
     }
 
@@ -222,8 +222,8 @@ export const JobSheetPrintable = ({ job, shop: profile }) => {
         toast.success(`Service Order Sheet PDF successfully sent to ${cust.email}!`, { id: toastId });
         return;
       }
-    } catch {
-      console.warn("Backend Service Order Sheet email dispatch failed, falling back to mail client:");
+    } catch (err) {
+      console.warn('Backend Service Order Sheet email dispatch failed, falling back to mail client:', err);
       toast.dismiss(toastId);
     }
 
@@ -235,7 +235,7 @@ export const JobSheetPrintable = ({ job, shop: profile }) => {
       `IMEI: ${dev.imei || 'N/A'}\n` +
       `Reported Fault: ${job.customer_complaint}\n` +
       `Service: ${job.service_type || 'Hardware Repair'}\n` +
-      `Estimate: ${shop.currency_symbol || '₹'}${Number(job.total_amount || 0).toFixed(2)}\n\n` +
+      `Estimate: ₹${Number(job.total_amount || 0).toFixed(2)}\n\n` +
       `Thank you,\n${shop.name}\n${shop.phone}` +
       (getShopLinksText(shop) ? `\n\n${getShopLinksText(shop)}` : '')
     );
@@ -344,7 +344,9 @@ export const JobSheetPrintable = ({ job, shop: profile }) => {
             </Button>
 
             {/* In-Repair Alternate WhatsApp button */}
-            <button
+            <Button
+              variant="unstyled"
+              loadingText="Sharing…"
               onClick={handleShareWhatsAppAlternate}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors"
               title="Customer phone is kept in shop, send update to alternate WhatsApp"
@@ -356,16 +358,18 @@ export const JobSheetPrintable = ({ job, shop: profile }) => {
                   {cust.alternate_whatsapp}
                 </span>
               )}
-            </button>
+            </Button>
 
             {/* Primary WhatsApp */}
-            <button
+            <Button
+              variant="unstyled"
+              loadingText="Sharing…"
               onClick={handleShareWhatsAppPrimary}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-medium transition-colors"
             >
               <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
               <span>Primary WP</span>
-            </button>
+            </Button>
 
             {/* Quick WhatsApp Status / Link Trigger */}
             <button
@@ -381,23 +385,27 @@ export const JobSheetPrintable = ({ job, shop: profile }) => {
               <span>{waStatus?.isConnected ? (waStatus.user?.phone ? `Linked (+${waStatus.user.phone})` : 'Linked') : 'Link WhatsApp (QR)'}</span>
             </button>
             {cust.email && (
-              <button
+              <Button
+                variant="unstyled"
+                loadingText="Sending…"
                 onClick={handleShareEmail}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-medium transition-colors"
               >
                 <Mail className="w-3.5 h-3.5 text-blue-600" />
                 <span>Email</span>
-              </button>
+              </Button>
             )}
 
             {/* Copy */}
-            <button
+            <Button
+              variant="unstyled"
+              loadingText="Copying…"
               onClick={handleCopyDetails}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-medium transition-colors"
             >
               {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-slate-500" />}
               <span>{copied ? 'Copied' : 'Copy'}</span>
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -552,7 +560,7 @@ export const JobSheetPrintable = ({ job, shop: profile }) => {
             <div className="p-1.5">
               <span className="text-slate-500 block text-[8.5px] uppercase font-bold">Passcode / Pattern (Testing)</span>
               <span className="font-mono font-bold text-black bg-slate-100 px-1 py-0.2 rounded">
-                {dev.passcode || 'None'}
+                {job.khata_vendor_id || cond.intake_source === 'DEALER' ? 'Private' : dev.passcode || 'None'}
               </span>
             </div>
           </div>

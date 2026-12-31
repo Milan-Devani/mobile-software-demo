@@ -17,7 +17,7 @@ mock.module('../src/services/pdfBrowser.js', { namedExports: {
   },
 } });
 const { generateInvoicePdfBuffer, generateJobSheetPdfBuffer, generateSaleInvoicePdfBuffer } = await import('../src/services/pdfService.js');
-const output = process.env.PDF_CHECK_OUTPUT || fileURLToPath(new URL('../../tmp/shop-profile-checks/documents/', import.meta.url));
+const output = fileURLToPath(new URL('../../tmp/shop-profile-checks/documents/', import.meta.url));
 await fs.mkdir(output, { recursive: true });
 const shop = {
   name: 'Example Repair Workshop', tagline: 'Your local repair experts', phone: '1234567890',
@@ -33,7 +33,7 @@ const job = {
   customer_complaint: 'Screen replacement', device_condition: {}, accessories_received: [], payments: [],
   technician: { full_name: 'Example Technician' }, total_amount: 500, paid_amount: 500, balance_due: 0,
 };
-const invoice = { invoice_number: 'example-workshop-INV-2026-000001', issued_at: '2026-12-29T10:00:00Z', total_amount: 500, subtotal: 500, paid_amount: 500, items: [
+const invoice = { invoice_number: 'example-workshop-INV-2026-000001', total_amount: 500, subtotal: 500, paid_amount: 500, items: [
   { item_name: 'Display replacement', quantity: 1, unit_price: 500, total_price: 500, warranty: '30 Days' },
 ] };
 const sale = {

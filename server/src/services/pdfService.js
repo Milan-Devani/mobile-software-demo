@@ -1,7 +1,6 @@
-import { safeErrorDetails } from '../utils/operationalLog.js';
 import { getShopDetails, escapeShopHtml, getShopLogo, getInstagramQrSource } from '../utils/shopProfile.js';
 import { getAllWarrantyClaims } from "../utils/warrantyUtils.js";
-import { renderShopLinksHtml, renderShopBankHtml } from "../utils/shopBranding.js";
+import { renderShopLinksHtml } from "../utils/shopBranding.js";
 import fs from "fs";
 import path from "path";
 import os from "os";
@@ -53,7 +52,7 @@ export async function imageSourceToDataUrl(source) {
         const fileBuf = fs.readFileSync(fullLocalPath);
         return `data:${mime};base64,${fileBuf.toString("base64")}`;
       } catch (err) {
-        console.warn("⚠️ Error reading local upload image:", safeErrorDetails(err));
+        console.warn("⚠️ Error reading local upload image:", err.message);
       }
     }
   }
@@ -69,7 +68,7 @@ export async function imageSourceToDataUrl(source) {
       const b64 = Buffer.from(response.data).toString("base64");
       return `data:${mime};base64,${b64}`;
     } catch (netErr) {
-      console.warn("[PDF] Could not load image", safeErrorDetails(netErr));
+      console.warn("[PDF] Could not load image", netErr?.code || netErr?.name);
     }
   }
 
@@ -643,7 +642,6 @@ export async function generateInvoicePdfBuffer({
   const browserBinary = findBrowserBinary();
 
   const shopObj = getShopDetails(shop);
-  const currencySymbol = escapeShopHtml(shopObj.currency_symbol || "₹");
   const shopLogoDataUrl = await imageSourceToDataUrl(getShopLogo(shopObj));
 
   const dev = job.device || {};
@@ -763,7 +761,7 @@ export async function generateInvoicePdfBuffer({
   const paidViaSummary =
     payments.length > 0
       ? payments
-          .map((p) => `${p.payment_method} (${currencySymbol}${Number(p.amount).toFixed(2)})`)
+          .map((p) => `${p.payment_method} (₹${Number(p.amount).toFixed(2)})`)
           .join(", ")
       : "Not recorded";
 
@@ -899,7 +897,6 @@ export async function generateInvoicePdfBuffer({
       <div>${escapeShopHtml([shopObj.address, shopObj.city, shopObj.state, shopObj.postal_code].filter(Boolean).join(', '))}</div>
       <div>Phone: ${escapeShopHtml(shopObj.phone)} • Email: ${escapeShopHtml(shopObj.email)}</div>
       ${renderShopLinksHtml(shopObj)}
-      ${renderShopBankHtml(shopObj.bank_details)}
     </div>
 
     <!-- Main Outer Table -->
@@ -977,7 +974,7 @@ export async function generateInvoicePdfBuffer({
                 ? `
             <div style="font-weight:700; font-size:11.5px; text-transform:uppercase; margin-bottom:2px; display:flex; justify-content:space-between; align-items:center;">
               <span>Service & Warranty Claim History (${allWarrantyClaims.length} Claim${allWarrantyClaims.length > 1 ? "s" : ""}):</span>
-              <span style="color:#166534; font-size:10px; font-weight:700;">100% Free Rework (${currencySymbol}0 Due)</span>
+              <span style="color:#166534; font-size:10px; font-weight:700;">100% Free Rework (₹0 Due)</span>
             </div>
             <table style="width:100%; border-collapse:collapse; border:1px solid #000; font-size:10px;">
               <thead>
@@ -1135,7 +1132,7 @@ export async function generateInvoicePdfBuffer({
             </div>
             <div style="padding:2.5px 5px; background:#f8fafc; border-top:1px solid #cbd5e1; display:flex; justify-content:space-between; font-size:11px;">
               <b>Device Passcode / PIN:</b>
-              <b style="font-family:monospace; font-size:12px;">${dev.passcode || "Not provided"}</b>
+              <b style="font-family:monospace; font-size:12px;">${job.khata_vendor_id || cond.intake_source === "DEALER" ? "Private" : dev.passcode || "Not provided"}</b>
             </div>
           </div>
         </div>
@@ -1155,8 +1152,8 @@ export async function generateInvoicePdfBuffer({
               <th style="width:80px; text-align:center;">Warranty</th>
               <th style="width:55px; text-align:center;">Type</th>
               <th style="width:35px; text-align:center;">Qty</th>
-              <th style="width:80px; text-align:right;">Unit Rate (${currencySymbol})</th>
-              <th style="width:85px; text-align:right;">Total (${currencySymbol})</th>
+              <th style="width:80px; text-align:right;">Unit Rate (₹)</th>
+              <th style="width:85px; text-align:right;">Total (₹)</th>
             </tr>
           </thead>
           <tbody>
@@ -1199,12 +1196,12 @@ export async function generateInvoicePdfBuffer({
             <div>Paid Via: ${paidViaSummary}</div>
           </div>
           <div style="width:230px; font-family:monospace; font-size:11.5px; line-height:1.3;">
-            <div style="display:flex; justify-content:space-between;"><span>Subtotal:</span><b>${currencySymbol}${Number(invoice?.subtotal ?? job.subtotal ?? items.reduce((sum, item) => sum + Number(item.total_price || 0), 0)).toFixed(2)}</b></div>
-            ${Number(invoice?.discount || 0) > 0 ? `<div style="display:flex; justify-content:space-between;"><span>Discount Applied${invoice?.discount_type === "PERCENTAGE" && invoice?.discount_value ? ` (${invoice.discount_value}%)` : ""}:</span><b>-${currencySymbol}${Number(invoice.discount).toFixed(2)}</b></div>` : ""}
-            ${Number(invoice?.tax_amount || 0) > 0 || Number(invoice?.tax_rate || 0) > 0 ? `<div style="display:flex; justify-content:space-between;"><span>GST / Tax (${invoice?.tax_rate ?? 18}%):</span><b>${currencySymbol}${Number(invoice?.tax_amount || 0).toFixed(2)}</b></div>` : `<div style="display:flex; justify-content:space-between; color:#666;"><span>GST / Tax:</span><b>Nil (${currencySymbol}0.00)</b></div>`}
-            <div style="display:flex; justify-content:space-between; border-top:1px solid #000; padding-top:2px; font-weight:900; font-size:12.5px;"><span>Total Invoice Amount:</span><span>${currencySymbol}${Number(invoice?.total_amount || job.total_amount || 0).toFixed(2)}</span></div>
-            <div style="display:flex; justify-content:space-between; font-weight:700;"><span>Amount Paid:</span><span>${currencySymbol}${Number(invoice?.paid_amount || job.paid_amount || 0).toFixed(2)}</span></div>
-            <div style="display:flex; justify-content:space-between; border-top:1px solid #000; padding-top:2px; font-weight:900;"><span>Balance Remaining:</span><span>${currencySymbol}${Number(invoice?.balance_due || job.balance_due || 0).toFixed(2)}</span></div>
+            <div style="display:flex; justify-content:space-between;"><span>Subtotal:</span><b>₹${Number(invoice?.subtotal ?? job.subtotal ?? items.reduce((sum, item) => sum + Number(item.total_price || 0), 0)).toFixed(2)}</b></div>
+            ${Number(invoice?.discount || 0) > 0 ? `<div style="display:flex; justify-content:space-between;"><span>Discount Applied${invoice?.discount_type === "PERCENTAGE" && invoice?.discount_value ? ` (${invoice.discount_value}%)` : ""}:</span><b>-₹${Number(invoice.discount).toFixed(2)}</b></div>` : ""}
+            ${Number(invoice?.tax_amount || 0) > 0 || Number(invoice?.tax_rate || 0) > 0 ? `<div style="display:flex; justify-content:space-between;"><span>GST / Tax (${invoice?.tax_rate ?? 18}%):</span><b>₹${Number(invoice?.tax_amount || 0).toFixed(2)}</b></div>` : `<div style="display:flex; justify-content:space-between; color:#666;"><span>GST / Tax:</span><b>Nil (₹0.00)</b></div>`}
+            <div style="display:flex; justify-content:space-between; border-top:1px solid #000; padding-top:2px; font-weight:900; font-size:12.5px;"><span>Total Invoice Amount:</span><span>₹${Number(invoice?.total_amount || job.total_amount || 0).toFixed(2)}</span></div>
+            <div style="display:flex; justify-content:space-between; font-weight:700;"><span>Amount Paid:</span><span>₹${Number(invoice?.paid_amount || job.paid_amount || 0).toFixed(2)}</span></div>
+            <div style="display:flex; justify-content:space-between; border-top:1px solid #000; padding-top:2px; font-weight:900;"><span>Balance Remaining:</span><span>₹${Number(invoice?.balance_due || job.balance_due || 0).toFixed(2)}</span></div>
           </div>
         </div>
       </div>
@@ -1343,7 +1340,10 @@ ${
     try {
       return await convertHtmlToPdfWithBrowser(browserBinary, htmlContent);
     } catch (browserErr) {
-      console.warn("⚠️ Headless Chromium Invoice PDF print warning:", safeErrorDetails(browserErr));
+      console.warn(
+        "⚠️ Headless Chromium Invoice PDF print warning:",
+        browserErr.message,
+      );
     }
   }
 
@@ -1426,7 +1426,6 @@ export async function generateSaleInvoicePdfBuffer({ sale, shop }) {
 
   const details = getShopDetails({ ...shop, name: shop?.name || shop?.shop_name });
   const shopName = details.name;
-  const currencySymbol = escapeShopHtml(details.currency_symbol || "₹");
   const shopAddress = details.address;
   const shopPhone = details.phone;
   const configuredTerms = sale?.terms_conditions || details.terms_conditions;
@@ -1478,7 +1477,7 @@ export async function generateSaleInvoicePdfBuffer({ sale, shop }) {
           color: { dark: "#000000", light: "#ffffff" },
         });
       } catch (err) {
-        console.warn("⚠️ Instagram QR generation warning:", safeErrorDetails(err));
+        console.warn("⚠️ Instagram QR generation warning:", err.message);
       }
     }
   }
@@ -1608,7 +1607,6 @@ export async function generateSaleInvoicePdfBuffer({ sale, shop }) {
         <p style="font-size:10.5px; color:#000000; margin:0 0 2px 0; line-height:1.2;">${escapeShopHtml(shopAddress)}</p>
         <p style="font-size:10.5px; font-weight:700; color:#000000; margin:0;">${escapeShopHtml(shopPhone)}</p>
         ${renderShopLinksHtml(details)}
-        ${renderShopBankHtml(sale?.bank_details ?? details.bank_details)}
       </div>
     </div>
 
@@ -1831,7 +1829,7 @@ export async function generateSaleInvoicePdfBuffer({ sale, shop }) {
           breakdown.push(`
             <div style="display:flex; justify-content:space-between; padding:5px 10px; background:#f8fafc; font-size:11.5px; font-weight:900;">
               <span>Total Amount After Tax</span>
-              <span style="color:#000000; font-family:monospace;">${currencySymbol}${formatInr(grandTotal)}</span>
+              <span style="color:#000000; font-family:monospace;">₹${formatInr(grandTotal)}</span>
             </div>
           `);
 
@@ -1886,7 +1884,10 @@ export async function generateSaleInvoicePdfBuffer({ sale, shop }) {
     try {
       return await convertHtmlToPdfWithBrowser(browserBinary, htmlContent);
     } catch (browserErr) {
-      console.warn("⚠️ Headless Chromium Sale Invoice PDF print warning:", safeErrorDetails(browserErr));
+      console.warn(
+        "⚠️ Headless Chromium Sale Invoice PDF print warning:",
+        browserErr.message,
+      );
     }
   }
 
@@ -2201,7 +2202,7 @@ export async function generateJobSheetPdfBuffer({
         </div>
         <div class="cell">
           <span class="label">Passcode / Pattern (Testing)</span>
-          <span class="val-bold" style="font-family:monospace; background:#f1f5f9; padding:0 3px; border-radius:2px;">${dev.passcode || "None"}</span>
+          <span class="val-bold" style="font-family:monospace; background:#f1f5f9; padding:0 3px; border-radius:2px;">${job.khata_vendor_id || cond.intake_source === "DEALER" ? "Private" : dev.passcode || "None"}</span>
         </div>
       </div>
       <div class="grid-4 border-top">
@@ -2362,7 +2363,10 @@ export async function generateJobSheetPdfBuffer({
     try {
       return await convertHtmlToPdfWithBrowser(browserBinary, htmlContent);
     } catch (browserErr) {
-      console.warn("⚠️ Headless Chromium Job Sheet PDF print warning:", safeErrorDetails(browserErr));
+      console.warn(
+        "⚠️ Headless Chromium Job Sheet PDF print warning:",
+        browserErr.message,
+      );
     }
   }
 

@@ -3,6 +3,7 @@ export const sidebarPageLoaders = {
   '/jobs': () => import('../pages/jobs/JobList'),
   '/parts': () => import('../pages/parts/PartsList'),
   '/settings': () => import('../pages/settings/Settings'),
+  '/khata': () => import('../pages/khata/DealerKhata'),
   '/expenses': () => import('../pages/expenses/ExpenseTracker'),
   '/customers': () => import('../pages/customers/CustomerList'),
   '/notifications': () => import('../pages/notifications/NotificationLogs'),

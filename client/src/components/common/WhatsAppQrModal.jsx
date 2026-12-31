@@ -1,3 +1,4 @@
+import { Button } from './Button';
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { CheckCircle, RefreshCw, Smartphone, LogOut, X } from 'lucide-react';
@@ -36,8 +37,8 @@ export const WhatsAppQrModal = ({ isOpen, onClose, onConnected }) => {
           notifiedRef.current = false;
         }
       }
-    } catch {
-      console.error("Failed to fetch WhatsApp status:");
+    } catch (err) {
+      console.error('Failed to fetch WhatsApp status:', err);
     } finally {
       inFlightRef.current = false;
       if (activeRef.current) setLoading(false);
@@ -67,7 +68,7 @@ export const WhatsAppQrModal = ({ isOpen, onClose, onConnected }) => {
       });
       toast.success('Regenerating QR code...');
       await fetchStatus({ force: true });
-    } catch {
+    } catch (err) {
       toast.error('Failed to regenerate QR code');
     } finally {
       setIsRefreshing(false);
@@ -89,7 +90,7 @@ export const WhatsAppQrModal = ({ isOpen, onClose, onConnected }) => {
       });
       toast.success('WhatsApp session disconnected');
       await fetchStatus({ force: true });
-    } catch {
+    } catch (err) {
       toast.error('Failed to disconnect');
     }
   };
@@ -155,13 +156,15 @@ export const WhatsAppQrModal = ({ isOpen, onClose, onConnected }) => {
                   >
                     Done
                   </button>
-                  <button
+                  <Button
+                    variant="unstyled"
+                    loadingText="Unlinking…"
                     onClick={handleDisconnect}
                     className="px-4 py-2 border border-rose-300 text-rose-700 hover:bg-rose-50 font-medium text-xs rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span>Unlink Device</span>
-                  </button>
+                  </Button>
                 </div>
               </div>
             ) : (
@@ -207,12 +210,13 @@ export const WhatsAppQrModal = ({ isOpen, onClose, onConnected }) => {
                 {/* Footer controls */}
                 <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3">
                   <button
+                    aria-busy={isRefreshing}
                     onClick={handleReconnect}
                     disabled={isRefreshing}
                     className="text-xs font-medium text-slate-600 hover:text-slate-900 inline-flex items-center gap-1 cursor-pointer"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
-                    <span>Refresh QR</span>
+                    <span>{isRefreshing ? 'Refreshing…' : 'Refresh QR'}</span>
                   </button>
                   <button
                     onClick={onClose}

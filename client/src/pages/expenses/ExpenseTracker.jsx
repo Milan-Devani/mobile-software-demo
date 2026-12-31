@@ -29,9 +29,10 @@ import { SpatialPagination } from '../../components/common/SpatialPagination';
 import { BulkActionBar } from '../../components/common/BulkActionBar';
 import { ExpenseEntryModal } from '../../components/expenses/ExpenseEntryModal';
 import { ExpenseStatementPrintable } from '../../components/expenses/ExpenseStatementPrintable';
-import { shopCurrencyFormatter, formatInvoiceDate } from '../../utils/billFormatters';
+import { formatIndianCurrency, formatInvoiceDate } from '../../utils/billFormatters';
 
 const SOURCE_BADGE = {
+  AUTO_KHATA: { label: 'Dealer Khata', className: 'bg-teal-500/10 text-teal-500 border-teal-500/20' },
   AUTO_REPAIR: {
     label: 'Auto: Repair',
     className: 'bg-sky-500/12 text-sky-400 border-sky-500/25',
@@ -50,8 +51,6 @@ export const ExpenseTracker = () => {
   const navigate = useNavigate();
   const { user } = useSelector((state) => state.auth);
   const shop = useSelector((state) => state.settings.shop);
-  const currencySymbol = shop?.currency_symbol || '₹';
-  const formatIndianCurrency = shopCurrencyFormatter(shop);
   const canDelete = ['admin', 'developer'].includes(user?.role_id);
 
   const [loading, setLoading] = useState(true);
@@ -266,7 +265,7 @@ export const ExpenseTracker = () => {
         `"${String(r.transaction_id || '').replace(/"/g, '""')}"`,
         `"${formatInvoiceDate(r.entry_date || r.created_at)}"`,
         `"${r.entry_type === 'GOT' ? 'Got Money (Credit)' : 'Give Money (Debit)'}"`,
-        `"${r.source_type === 'AUTO_REPAIR' ? 'Auto Repair' : r.source_type === 'AUTO_SALE' ? 'Auto Sale' : 'Manual'}"`,
+        `"${r.source_type === 'AUTO_KHATA' ? 'Dealer Khata' : r.source_type === 'AUTO_REPAIR' ? 'Auto Repair' : r.source_type === 'AUTO_SALE' ? 'Auto Sale' : 'Manual'}"`,
         `"${String(r.category || '').replace(/"/g, '""')}"`,
         `"${String(r.description || '').replace(/"/g, '""')}"`,
         `"${String(r.reference_no || '').replace(/"/g, '""')}"`,
@@ -349,6 +348,7 @@ export const ExpenseTracker = () => {
             </Button>
 
             <Button
+              loadingText="Refreshing…"
               type="button"
               variant="secondary"
               size="sm"
@@ -361,6 +361,7 @@ export const ExpenseTracker = () => {
             </Button>
 
             <Button
+              loadingText="Exporting…"
               type="button"
               variant="secondary"
               size="sm"
@@ -372,6 +373,7 @@ export const ExpenseTracker = () => {
             </Button>
 
             <Button
+              loadingText="Preparing print…"
               type="button"
               variant="secondary"
               size="sm"
@@ -498,6 +500,7 @@ export const ExpenseTracker = () => {
               options={[
                 { value: 'ALL', label: 'All Sources' },
                 { value: 'MANUAL', label: 'Manual Entries' },
+                { value: 'AUTO_KHATA', label: 'Dealer Khata' },
                 { value: 'AUTO_REPAIR', label: 'Auto: Mobile Repair' },
                 { value: 'AUTO_SALE', label: 'Auto: Item Sale' },
               ]}
@@ -606,8 +609,8 @@ export const ExpenseTracker = () => {
                       <th className="px-4 py-3">Category & Details</th>
                       <th className="px-4 py-3">Source</th>
                       <th className="px-4 py-3">Mode</th>
-                      <th className="px-4 py-3 text-right">Credit ({currencySymbol})</th>
-                      <th className="px-4 py-3 text-right">Debit ({currencySymbol})</th>
+                      <th className="px-4 py-3 text-right">Credit (₹)</th>
+                      <th className="px-4 py-3 text-right">Debit (₹)</th>
                       <th className="px-4 py-3 text-right">Action</th>
                     </tr>
                   </thead>
@@ -739,14 +742,15 @@ export const ExpenseTracker = () => {
                                   <Pencil className="w-3.5 h-3.5" />
                                 </button>
                                 {canDelete && (
-                                  <button
+                                  <Button
+                                    variant="unstyled"
                                     type="button"
                                     onClick={() => handleDeleteEntry(entry)}
                                     className="p-1.5 rounded-lg text-[var(--spatial-text-muted)] hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
                                     title="Delete Entry"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
+                                  </Button>
                                 )}
                               </div>
                             )}
@@ -872,13 +876,15 @@ export const ExpenseTracker = () => {
                               Edit
                             </button>
                             {canDelete && (
-                              <button
+                              <Button
+                                variant="unstyled"
+                                loadingText="Deleting…"
                                 type="button"
                                 onClick={() => handleDeleteEntry(entry)}
                                 className="text-rose-400 font-semibold cursor-pointer"
                               >
                                 Delete
-                              </button>
+                              </Button>
                             )}
                           </div>
                         )}

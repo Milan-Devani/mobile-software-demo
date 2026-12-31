@@ -64,6 +64,7 @@ export const QualityChecklist = ({ tests = [], onSave, readOnly = false, isSavin
               <span>Mark All Pass</span>
             </button>
             <Button
+              loadingText="Saving…"
               size="sm"
               icon={Save}
               loading={isSaving}

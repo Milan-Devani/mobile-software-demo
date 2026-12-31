@@ -102,8 +102,8 @@ export const VendorList = () => {
         const statsData = statsRes.value?.data || statsRes.value;
         if (statsData) setStats(statsData);
       }
-    } catch {
-      console.error("Failed to load vendors:");
+    } catch (err) {
+      console.error('Failed to load vendors:', err);
       toast.error('Failed to load vendor records');
     } finally {
       setLoading(false);
@@ -181,7 +181,7 @@ export const VendorList = () => {
       )}. Deleting the vendor will archive their ledger.`;
     }
 
-    Swal.fire({
+    return Swal.fire({
       title: `Delete Vendor "${vendor.name}"?`,
       text: warningNote,
       icon: 'warning',
@@ -195,7 +195,7 @@ export const VendorList = () => {
         try {
           await vendorService.deleteVendor(vendor.id);
           toast.success(`Vendor "${vendor.name}" deleted successfully.`);
-          fetchVendorsData();
+          await fetchVendorsData();
         } catch (err) {
           toast.error(
             err.response?.data?.message ||
@@ -730,14 +730,15 @@ export const VendorList = () => {
                             </button>
 
                             {/* Delete */}
-                            <button
+                            <Button
+                              variant="unstyled"
                               type="button"
                               onClick={(e) => handleDeleteVendor(vendor, e)}
                               className="p-1.5 rounded-xl text-rose-400 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/20 transition-all cursor-pointer"
                               title="Delete Vendor"
                             >
                               <Trash2 className="w-4 h-4" />
-                            </button>
+                            </Button>
                           </div>
                         </td>
                       </tr>

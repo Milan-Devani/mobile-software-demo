@@ -1,7 +1,7 @@
 import { ShopLinks } from '../common/ShopLinks';
 import { getShopDetails, getShopLogo } from '../../utils/shopProfile';
 import React from 'react';
-import { shopCurrencyFormatter, formatInvoiceDate } from '../../utils/billFormatters';
+import { formatIndianCurrency, formatInvoiceDate } from '../../utils/billFormatters';
 
 export const ExpenseStatementPrintable = ({
   shop: profile,
@@ -12,8 +12,6 @@ export const ExpenseStatementPrintable = ({
   printedAt = '',
 }) => {
   const shop = getShopDetails(profile);
-  const currencySymbol = shop?.currency_symbol || '₹';
-  const formatIndianCurrency = shopCurrencyFormatter(shop);
   const net = Number(summary?.net_balance || 0);
 
   return (
@@ -74,8 +72,8 @@ export const ExpenseStatementPrintable = ({
             <th className="py-2 px-2 text-left">Category & Particulars</th>
             <th className="py-2 px-2 text-left">Source</th>
             <th className="py-2 px-2 text-left">Mode</th>
-            <th className="py-2 px-2 text-right">Got Money ({currencySymbol})</th>
-            <th className="py-2 px-2 text-right">Give Money ({currencySymbol})</th>
+            <th className="py-2 px-2 text-right">Got Money (₹)</th>
+            <th className="py-2 px-2 text-right">Give Money (₹)</th>
           </tr>
         </thead>
         <tbody>

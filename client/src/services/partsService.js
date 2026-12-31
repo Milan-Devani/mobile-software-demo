@@ -17,6 +17,10 @@ export const partsService = {
     return res.data.part;
   },
 
+  createStockBatch: async (parts) => (await api.post('/parts/batch', { parts })).data,
+
+  stockHistory: async (id) => (await api.get(`/parts/${id}/history`)).data,
+
   createPart: async (partData) => {
     const res = await api.post('/parts', partData);
     return res.data.part;

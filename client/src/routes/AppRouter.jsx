@@ -23,6 +23,7 @@ const CustomerIntakePage = lazyPage(() => import('../pages/public/CustomerIntake
 const GoogleReviewsManagement = lazyPage(sidebarPageLoaders['/reviews'], 'GoogleReviewsManagement');
 const PartsList = lazyPage(sidebarPageLoaders['/parts'], 'PartsList');
 // Payment Ledger & Receipts section removed — use Expense & Cash Tracker (/expenses)
+const DealerKhata = lazyPage(sidebarPageLoaders['/khata'], 'DealerKhata');
 const ExpenseTracker = lazyPage(sidebarPageLoaders['/expenses'], 'ExpenseTracker');
 const NotificationLogs = lazyPage(sidebarPageLoaders['/notifications'], 'NotificationLogs');
 const Settings = lazyPage(sidebarPageLoaders['/settings'], 'Settings');
@@ -72,6 +73,8 @@ export const AppRouter = () => {
         <Route path="jobs" element={page(<JobList />)} />
         <Route path="jobs/new" element={page(<JobCreate />)} />
         <Route path="jobs/:id" element={page(<JobDetail />)} />
+
+        <Route path="khata" element={page(<DealerKhata />)} />
 
         {/* Parts */}
         <Route path="parts" element={page(<PartsList />)} />

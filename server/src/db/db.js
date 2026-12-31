@@ -1,4 +1,5 @@
-import { safeErrorDetails, developmentLog } from '../utils/operationalLog.js';
+import { filterParts } from '../services/partVariants.js';
+import { repairJobRows } from './repairJobRows.js';
 import { v4 as uuidv4 } from 'uuid';
 import { getSupabase, isSupabaseConfigured } from '../config/supabase.js';
 import { createInitialSeedData } from './seedData.js';
@@ -7,7 +8,7 @@ import { setupGoogleBusinessRepo } from './googleBusinessRepo.js';
 import { setupExpenseRepo } from './expenseRepo.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { getShopDetails } from '../utils/shopProfile.js';
-import { formatDocumentNumber, getYearlyDocumentSequence, reserveDocumentSequence } from '../utils/documentNumbers.js';
+import { formatDocumentNumber, getYearlyDocumentSequence } from '../utils/documentNumbers.js';
 
 // In-memory synchronized mirror of Supabase PostgreSQL tables
 let localDb = null;
@@ -35,6 +36,14 @@ export const sanitizeRecord = (record) => {
   return clean;
 };
 
+// Do not silently drop a color or quality on installations awaiting the additive migration.
+function checkVariantColumn(table, column, payload) {
+  if (table !== 'parts' || !['variant_color', 'variant_quality'].includes(column)) return;
+  if ([payload].flat().some(row => row[column])) {
+    throw new AppError('Apply 20261231_inventory_variants.sql before saving color or quality.', 409, 'INVENTORY_SETUP');
+  }
+}
+
 export const safeSupabaseInsert = async (table, data) => {
   if (!isSupabaseConfigured()) return null;
   try {
@@ -51,6 +60,7 @@ export const safeSupabaseInsert = async (table, data) => {
       const match = error.message.match(/Could not find the '([^']+)' column/i);
       if (match && match[1]) {
         const missingCol = match[1];
+        checkVariantColumn(table, missingCol, payload);
         if (Array.isArray(payload)) {
           payload.forEach(r => delete r[missingCol]);
         } else {
@@ -58,14 +68,15 @@ export const safeSupabaseInsert = async (table, data) => {
         }
       } else {
         if (error.code !== 'PGRST205') {
-          console.warn("[Database] Supabase insert failed", safeErrorDetails(error));
+          console.warn(`⚠️ Supabase [${table}] insert error:`, error.message);
         }
         return null;
       }
     }
     return null;
   } catch (err) {
-    console.warn("[Database] Supabase insert failed", safeErrorDetails(err));
+    if (err?.code === 'INVENTORY_SETUP') throw err;
+    console.warn(`⚠️ Supabase [${table}] insert error:`, err.message);
     return null;
   }
 };
@@ -84,17 +95,19 @@ export const safeSupabaseUpdate = async (table, id, updates) => {
       const match = error.message.match(/Could not find the '([^']+)' column/i);
       if (match && match[1]) {
         const missingCol = match[1];
+        checkVariantColumn(table, missingCol, payload);
         delete payload[missingCol];
       } else {
         if (error.code !== 'PGRST205') {
-          console.warn("[Database] Supabase update failed", safeErrorDetails(error));
+          console.warn(`⚠️ Supabase [${table}] update error:`, error.message);
         }
         return null;
       }
     }
     return null;
   } catch (err) {
-    console.warn("[Database] Supabase update failed", safeErrorDetails(err));
+    if (err?.code === 'INVENTORY_SETUP') throw err;
+    console.warn(`⚠️ Supabase [${table}] update error:`, err.message);
     return null;
   }
 };
@@ -114,13 +127,13 @@ export const safeSupabaseDelete = async (table, id, idColumn = 'id') => {
     const { error } = await query;
     if (error) {
       if (error.code !== 'PGRST205') {
-        console.warn("[Database] Supabase delete failed", safeErrorDetails(error));
+        console.warn(`⚠️ Supabase [${table}] delete error:`, error.message);
       }
       return false;
     }
     return true;
   } catch (err) {
-    console.warn("[Database] Supabase delete failed", safeErrorDetails(err));
+    console.warn(`⚠️ Supabase [${table}] delete error:`, err.message);
     return false;
   }
 };
@@ -148,14 +161,14 @@ export const safeSupabaseUpsert = async (table, data, onConflict = 'id') => {
         }
       } else {
         if (error.code !== 'PGRST205') {
-          console.warn("[Database] Supabase upsert failed", safeErrorDetails(error));
+          console.warn(`⚠️ Supabase [${table}] upsert error:`, error.message);
         }
         return null;
       }
     }
     return null;
   } catch (err) {
-    console.warn("[Database] Supabase upsert failed", safeErrorDetails(err));
+    console.warn(`⚠️ Supabase [${table}] upsert error:`, err.message);
     return null;
   }
 };
@@ -163,34 +176,6 @@ export const safeSupabaseUpsert = async (table, data, onConflict = 'id') => {
 const tableSyncedAt = new Map();
 const tableSyncRequests = new Map();
 let reservedPartSequence = 0;
-const reservedJobSequences = new Map();
-const reservedInvoiceSequences = new Map();
-const invoiceWrites = new Map();
-
-async function serializeInvoice(jobId, write) {
-  const previous = invoiceWrites.get(jobId) || Promise.resolve();
-  const pending = previous.catch(() => {}).then(write);
-  invoiceWrites.set(jobId, pending);
-  try { return await pending; }
-  finally { if (invoiceWrites.get(jobId) === pending) invoiceWrites.delete(jobId); }
-}
-
-async function insertNumberedRecord(table, record, numberField, allocate) {
-  if (!isSupabaseConfigured()) return;
-  const payload = { ...sanitizeRecord(record) };
-  for (let attempt = 0; attempt < 10; attempt++) {
-    const { data, error } = await getSupabase().from(table).insert(payload).select();
-    if (!error && data?.length) return;
-    const missing = error?.message?.match(/Could not find the '([^']+)' column/i)?.[1];
-    if (missing && missing !== numberField) { delete payload[missing]; continue; }
-    if (error?.code === '23505' && `${error.message || ''} ${error.details || ''}`.includes(numberField)) {
-      record[numberField] = payload[numberField] = await allocate();
-      continue;
-    }
-    throw new AppError('The document could not be saved. Refresh and retry.', 503, 'DATABASE_WRITE_UNCONFIRMED');
-  }
-  throw new AppError('A unique document number could not be saved. Refresh and retry.', 503, 'DATABASE_WRITE_UNCONFIRMED');
-}
 
 const SYNC_TABLES = [
   'shops', 'roles', 'users', 'customers', 'devices', 'parts', 'repair_jobs',
@@ -245,7 +230,7 @@ const selectAllRows = async (supabase, table, columns = '*') => {
     rows.push(...data);
     if (data.length < SUPABASE_PAGE_SIZE) return { data: rows, error: null };
   }
-  console.warn("[Database] Row limit reached; in-memory copy truncated", safeErrorDetails());
+  console.warn(`⚠️ ${table}: more than ${SUPABASE_MAX_ROWS_PER_TABLE} rows, in-memory copy truncated.`);
   return { data: rows, error: null };
 };
 
@@ -312,8 +297,6 @@ export const initDb = async () => {
   tableSyncedAt.clear();
   tableSyncRequests.clear();
   reservedPartSequence = 0;
-  reservedJobSequences.clear();
-  reservedInvoiceSequences.clear();
   localDb = await createInitialSeedData();
   // Never use published demo credentials with a configured database, even if
   // its users table is empty or a database request fails.
@@ -336,7 +319,7 @@ export const initDb = async () => {
   localDb.expense_entries = localDb.expense_entries || [];
 
   if (isSupabaseConfigured()) {
-    developmentLog("✅ Supabase PostgreSQL is connected as permanent primary database. Syncing live tables...");
+    console.log('✅ Supabase PostgreSQL is connected as permanent primary database. Syncing live tables...');
     await syncFromSupabase();
   } else {
     console.warn('⚠️ Supabase is not configured in environment variables.');
@@ -425,7 +408,7 @@ export const parseWarrantyDays = (val) => {
 };
 
 // Use current shop branding for new jobs, continuing the year's existing sequence.
-export const generateNextJobNumber = async ({ reserve = false } = {}) => {
+export const generateNextJobNumber = async () => {
   const currentYear = new Date().getFullYear();
   const shop = await db.shops.getProfile();
   let highestSeq = 0;
@@ -459,14 +442,11 @@ export const generateNextJobNumber = async ({ reserve = false } = {}) => {
     }
   }
 
-  let next = Math.max(highestSeq, reservedJobSequences.get(currentYear) || 0) + 1;
-  if (reserve && isSupabaseConfigured()) next = await reserveDocumentSequence(getSupabase(), 'job', currentYear, next);
-  if (reserve) reservedJobSequences.set(currentYear, next);
-  return formatDocumentNumber(shop, 'job', currentYear, next);
+  return formatDocumentNumber(shop, 'job', currentYear, highestSeq + 1);
 };
 
 // Issued invoice numbers are retained; only newly issued numbers use current branding.
-export const generateNextInvoiceNumber = async ({ reserve = false } = {}) => {
+export const generateNextInvoiceNumber = async () => {
   const currentYear = new Date().getFullYear();
   const shop = await db.shops.getProfile();
   let highestSeq = 0;
@@ -476,7 +456,6 @@ export const generateNextInvoiceNumber = async ({ reserve = false } = {}) => {
     ...(localDb?.invoices || []).map(inv => inv.invoice_number),
     ...(localDb?.sales || []).map(sale => sale.invoice_number),
     ...(localDb?.recycle_bin || []).filter(entry => entry.entity_type === 'sale').map(entry => entry.data?.sale?.invoice_number),
-    ...(localDb?.recycle_bin || []).flatMap(entry => [entry.data?.invoice?.invoice_number, ...(entry.data?.invoices || []).map(invoice => invoice.invoice_number)]),
   ];
 
   for (const num of localInvoices) {
@@ -505,14 +484,11 @@ export const generateNextInvoiceNumber = async ({ reserve = false } = {}) => {
     }
   }
 
-  let next = Math.max(highestSeq, reservedInvoiceSequences.get(currentYear) || 0) + 1;
-  if (reserve && isSupabaseConfigured()) next = await reserveDocumentSequence(getSupabase(), 'invoice', currentYear, next);
-  if (reserve) reservedInvoiceSequences.set(currentYear, next);
-  return formatDocumentNumber(shop, 'invoice', currentYear, next);
+  return formatDocumentNumber(shop, 'invoice', currentYear, highestSeq + 1);
 };
 
 // Next Sales Invoice Number generator
-export const generateNextSaleInvoiceNumber = async ({ preview = false, minimumSequence = 1 } = {}) => {
+export const generateNextSaleInvoiceNumber = async ({ preview = false } = {}) => {
   await ensureFreshSync(2000, SALE_NUMBER_TABLES);
   const currentYear = new Date().getFullYear();
   const shop = await db.shops.getProfile();
@@ -523,8 +499,6 @@ export const generateNextSaleInvoiceNumber = async ({ preview = false, minimumSe
     if (rawNumber) {
       usedNumbers.add(String(rawNumber).trim().toLowerCase());
     }
-    const dated = String(rawNumber || '').match(/-(\d{4})-\d+$/);
-    if (dated && Number(dated[1]) !== currentYear) return;
     const seq = extractInvoiceSeq(rawNumber, explicitSeq);
     if (seq > highestSeq) {
       highestSeq = seq;
@@ -543,8 +517,6 @@ export const generateNextSaleInvoiceNumber = async ({ preview = false, minimumSe
     if (rb.entity_type === 'sale' && rb.data?.sale) {
       recordSeq(rb.data.sale.invoice_number, rb.data.sale.invoice_no_seq);
     }
-    if (rb.data?.invoice) recordSeq(rb.data.invoice.invoice_number);
-    for (const invoice of rb.data?.invoices || []) recordSeq(invoice.invoice_number);
   }
 
   if (!preview && isSupabaseConfigured()) {
@@ -567,7 +539,7 @@ export const generateNextSaleInvoiceNumber = async ({ preview = false, minimumSe
     }
   }
 
-  let nextSeq = Math.max(highestSeq, reservedInvoiceSequences.get(currentYear) || 0, minimumSequence - 1) + 1;
+  let nextSeq = highestSeq + 1;
   while (
     usedNumbers.has(String(nextSeq).toLowerCase()) ||
     usedNumbers.has(formatDocumentNumber(shop, 'invoice', currentYear, nextSeq).toLowerCase())
@@ -575,10 +547,6 @@ export const generateNextSaleInvoiceNumber = async ({ preview = false, minimumSe
     nextSeq++;
   }
 
-  if (!preview) {
-    if (isSupabaseConfigured()) nextSeq = await reserveDocumentSequence(getSupabase(), 'invoice', currentYear, nextSeq);
-    reservedInvoiceSequences.set(currentYear, nextSeq);
-  }
   return {
     fullNumber: formatDocumentNumber(shop, 'invoice', currentYear, nextSeq),
     seqNumber: nextSeq,
@@ -621,7 +589,7 @@ const { expenseEntries } = setupExpenseRepo(
   () => localDb,
   supabaseHelpers,
   () => db.settings,
-  (maxAgeMs) => ensureFreshSync(maxAgeMs, ['shops', 'settings', 'repair_jobs', 'customers', 'devices', 'payments', 'sales'])
+  (maxAgeMs) => ensureFreshSync(maxAgeMs, ['shops', 'settings', 'repair_jobs', 'customers', 'devices', 'payments', 'sales', 'vendors', 'vendor_ledger'])
 );
 
 export {
@@ -631,6 +599,26 @@ export {
 };
 
 // Unified Database Repository
+function checkJobDeletion(ids) {
+  const selected=new Set(ids);
+  const linked=localDb.repair_jobs.some(job=>selected.has(job.id) && (job.khata_vendor_id || job.khata_out_id));
+  if (linked || localDb.vendor_mobiles?.some(m=>m.khata && selected.has(m.repair_job_id))) {
+    throw new AppError('Jobs with a Khata history cannot be deleted.',409,'KHATA_LINK');
+  }
+}
+
+export function protectKhata(job, changes) {
+  if (Object.keys(changes).some(key => key.startsWith('khata_'))) {
+    throw new AppError('Use Dealer Khata to edit this link.',409,'KHATA_LINK');
+  }
+  if ((job.khata_out_id || job.khata_vendor_id) && ['DELIVERED','CANCELLED'].includes(changes.status) && job.status !== changes.status) {
+    throw new AppError('Use Dealer Khata to return the selected devices first.',409,'KHATA_HANDOVER');
+  }
+  if (job.khata_confirmed && ['total_amount','paid_amount','balance_due'].some(k=>changes[k] != null && Number(changes[k]) !== Number(job[k]))) {
+    throw new AppError('Confirmed dealer charges are locked. Record payments and adjustments in Dealer Khata.',409,'KHATA_PAYMENT');
+  }
+}
+
 export const db = {
   // USERS
   users: {
@@ -809,10 +797,7 @@ export const db = {
       if (isSupabaseConfigured()) {
         try {
           const { data, error } = await getSupabase().from('shops').select('*').eq('id', shopId).maybeSingle();
-          if (!error && data) {
-            const primary = await db.shops.getProfile();
-            return primary?.id === data.id ? primary : { ...data };
-          }
+          if (!error && data) return { ...data };
         } catch (_) {}
       }
       const localMatch = (localDb.shops || []).find((s) => s.id === shopId);
@@ -887,7 +872,7 @@ export const db = {
       return profile;
     },
     updateProfile: async (updates) => {
-      const extraFields = ['instagram_qr_url', 'logo_url_dark', 'instagram_url', 'facebook_url', 'bank_details', 'google_review_url'];
+      const extraFields = ['instagram_qr_url', 'logo_url_dark', 'instagram_url', 'facebook_url'];
       const validShopUpdates = { ...updates };
       const currentExtra = (await db.settings.get('shop_profile_extra')) || {};
       const extraUpdates = {};
@@ -896,11 +881,9 @@ export const db = {
         if (updates[field] !== undefined) extraUpdates[field] = updates[field];
       }
       let savedProfile = localDb.shops?.[0] || null;
-      let previousStoredProfile = null;
       if (isSupabaseConfigured()) {
-        const current = (await getSupabase().from('shops').select('*').limit(1).single()).data;
+        const current = (await getSupabase().from('shops').select('id').limit(1).single()).data;
         if (!current) throw new AppError('Shop profile not found.', 404, 'SHOP_NOT_FOUND');
-        previousStoredProfile = current;
 
         const allowedCols = new Set([
           'name',
@@ -941,19 +924,7 @@ export const db = {
       if (!savedProfile) throw new AppError('Shop profile not found.', 404, 'SHOP_NOT_FOUND');
       const savedExtra = { ...currentExtra, ...extraUpdates };
       if (Object.keys(extraUpdates).length > 0) {
-        try {
-          await db.settings.set('shop_profile_extra', savedExtra, 'Shop logos, social links, QR and bank details');
-        } catch (error) {
-          if (previousStoredProfile) {
-            const rollback = {};
-            for (const key of Object.keys(validShopUpdates)) {
-              if (Object.hasOwn(previousStoredProfile, key) && !['id', 'created_at'].includes(key)) rollback[key] = previousStoredProfile[key];
-            }
-            const result = await getSupabase().from('shops').update(rollback).eq('id', previousStoredProfile.id).select().single();
-            if (result.error) throw new AppError('The profile was only partially saved. Refresh to check the saved details before retrying.', 503, 'SHOP_PROFILE_PARTIAL_SAVE');
-          }
-          throw error;
-        }
+        await db.settings.set('shop_profile_extra', savedExtra, 'Shop logos, social links and Instagram QR');
       }
       const profile = { ...savedProfile, ...validShopUpdates, ...savedExtra, updated_at: new Date().toISOString() };
       if (localDb.shops?.[0]) localDb.shops[0] = profile;
@@ -1112,6 +1083,7 @@ export const db = {
       return idx !== -1 ? localDb.customers[idx] : null;
     },
     delete: async (id, deletedBy = 'Staff') => {
+      checkJobDeletion(localDb.repair_jobs.filter(j=>j.customer_id===id).map(j=>j.id));
       let idx = (localDb.customers || []).findIndex(c => c.id === id);
       if (idx === -1 && isSupabaseConfigured()) {
         try {
@@ -1141,7 +1113,7 @@ export const db = {
           });
         }
       } catch (err) {
-        console.warn("Recycle bin archive customer warning:", safeErrorDetails(err));
+        console.warn('Recycle bin archive customer warning:', err.message);
       }
 
       localDb.customers.splice(idx, 1);
@@ -1151,6 +1123,7 @@ export const db = {
     },
     bulkDelete: async (ids = [], force = false, deletedBy = 'Staff') => {
       if (!Array.isArray(ids) || ids.length === 0) return 0;
+      checkJobDeletion(localDb.repair_jobs.filter(j=>ids.includes(j.customer_id)).map(j=>j.id));
       let count = 0;
       for (const id of ids) {
         if (force) {
@@ -1219,10 +1192,13 @@ export const db = {
   // REPAIR JOBS
   jobs: {
     refreshDetails: () => ensureFreshSync(5000, JOB_DETAIL_TABLES),
-    list: async ({ status, customerId, technicianId, search, startDate, endDate, limit = 50, offset = 0, sortBy = 'created_at', sortDir = 'desc', hydrateLimit = Infinity } = {}) => {
+    list: async ({ status, jobType, customerId, technicianId, search, startDate, endDate, limit = 50, offset = 0, sortBy = 'created_at', sortDir = 'desc', hydrateLimit = Infinity } = {}) => {
       await ensureFreshSync(5000, JOB_LIST_TABLES);
       // In local engine
       let jobs = [...(localDb.repair_jobs || [])];
+      if (jobType === 'dealer') jobs = jobs.filter(j => j.khata_vendor_id);
+      if (jobType === 'customer') jobs = jobs.filter(j => !j.khata_vendor_id);
+      if (jobType === 'outside') jobs = jobs.filter(j => j.khata_out_id);
 
       if (status) {
         jobs = jobs.filter(j => j.status === status);
@@ -1449,104 +1425,18 @@ export const db = {
     },
 
     create: async ({ jobData, userId }) => {
-      const jobNumber = await generateNextJobNumber({ reserve: true });
+      const jobNumber = await generateNextJobNumber();
       const approvalToken = uuidv4();
       const shop = (localDb.shops && localDb.shops[0]) || {};
 
-      const newJob = {
-        id: uuidv4(),
-        job_number: jobNumber,
-        shop_id: shop.id || 'a0000000-0000-0000-0000-000000000001',
-        customer_id: jobData.customer_id,
-        device_id: jobData.device_id,
-        assigned_technician_id: jobData.assigned_technician_id || null,
-        created_by_user_id: userId,
-        status: 'RECEIVED',
-        priority: jobData.priority || 'NORMAL',
-        service_type: jobData.service_type || 'Pending',
-        customer_complaint: jobData.customer_complaint,
-        device_condition: jobData.device_condition || {},
-        accessories_received: jobData.accessories_received || [],
-        subtotal: 0.00,
-        discount: 0.00,
-        discount_type: 'AMOUNT',
-        discount_value: 0.00,
-        tax_rate: 8.25,
-        tax_amount: 0.00,
-        total_amount: 0.00,
-        paid_amount: 0.00,
-        balance_due: 0.00,
-        payment_status: 'UNPAID',
-        is_warranty_claim: false,
-        reopen_count: 0,
-        customer_tested_device: false,
-        customer_acceptance_confirmed: false,
-        customer_signature: null,
-        delivery_notes: null,
-        delivered_at: null,
-        delivered_by_user_id: null,
-        approval_token: approvalToken,
-        approval_status: 'PENDING',
-        approval_decision_at: null,
-        rejection_reason: null,
-        warranty_days: 0,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      };
-
-      await insertNumberedRecord('repair_jobs', newJob, 'job_number', () => generateNextJobNumber({ reserve: true }));
+      const { newJob, history, tests } = repairJobRows({ jobData, userId, shop, jobNumber, approvalToken });
       localDb.repair_jobs.push(newJob);
-
-      // Create initial timeline event
-      localDb.job_status_history.push({
-        id: uuidv4(),
-        job_id: newJob.id,
-        from_status: null,
-        to_status: 'RECEIVED',
-        action_title: 'Device Received & Job Sheet Created',
-        notes: `Device accepted into shop service. Assigned Job #${newJob.job_number}. Customer complaint: "${jobData.customer_complaint}".`,
-        performed_by_user_id: userId,
-        created_at: new Date().toISOString()
-      });
-
-      // Initialize standard quality test checklist for this job
-      const standardTests = [
-        { key: 'power_on', label: 'Device Powers On' },
-        { key: 'display', label: 'Display & Color Quality' },
-        { key: 'touch', label: 'Touchscreen Responsiveness' },
-        { key: 'charging', label: 'Charging Port & Current Draw' },
-        { key: 'camera_rear', label: 'Rear Main Camera & Focus' },
-        { key: 'camera_front', label: 'Front Camera' },
-        { key: 'speaker_loud', label: 'Loudspeaker / Media Audio' },
-        { key: 'speaker_ear', label: 'Earpiece Speaker' },
-        { key: 'microphone', label: 'Microphone & Noise Cancelling' },
-        { key: 'wifi', label: 'Wi-Fi Connection & Signal' },
-        { key: 'bluetooth', label: 'Bluetooth Pairing' },
-        { key: 'sim_network', label: 'SIM Card & Cellular Network' },
-        { key: 'biometrics', label: 'Fingerprint / Face ID' },
-        { key: 'buttons', label: 'Physical Buttons (Power/Volume)' },
-        { key: 'battery_health', label: 'Battery Health & Charge Hold' },
-        { key: 'sensors', label: 'Proximity Sensor & Accelerometer' }
-      ];
-
-      for (const t of standardTests) {
-        localDb.repair_tests.push({
-          id: uuidv4(),
-          job_id: newJob.id,
-          test_key: t.key,
-          test_label: t.label,
-          result: 'NOT_TESTED',
-          notes: '',
-          tested_by_user_id: null,
-          tested_at: null,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        });
-      }
-
+      localDb.job_status_history.push(history);
+      localDb.repair_tests.push(...tests);
       saveLocalDb();
 
       // Persist to Supabase PostgreSQL
+      await safeSupabaseInsert('repair_jobs', newJob);
       const firstHistory = (localDb.job_status_history || []).find(h => h.job_id === newJob.id);
       if (firstHistory) await safeSupabaseInsert('job_status_history', firstHistory);
       const testsToInsert = (localDb.repair_tests || []).filter(t => t.job_id === newJob.id);
@@ -1558,6 +1448,7 @@ export const db = {
     update: async (id, updates) => {
       const idx = (localDb.repair_jobs || []).findIndex(j => j.id === id);
       if (idx === -1) return null;
+      protectKhata(localDb.repair_jobs[idx], updates);
       localDb.repair_jobs[idx] = {
         ...localDb.repair_jobs[idx],
         ...updates,
@@ -1586,6 +1477,7 @@ export const db = {
       if (idx === -1) return false;
 
       const job = localDb.repair_jobs[idx];
+      checkJobDeletion([id]);
       let customer = (localDb.customers || []).find(c => c.id === job.customer_id);
       let device = (localDb.devices || []).find(d => d.id === job.device_id);
 
@@ -1686,7 +1578,7 @@ export const db = {
           });
         }
       } catch (err) {
-        console.warn("Recycle bin archive job warning:", safeErrorDetails(err));
+        console.warn('Recycle bin archive job warning:', err.message);
       }
 
       // Remove from repair_jobs
@@ -1724,7 +1616,7 @@ export const db = {
         await safeSupabaseDelete('notifications', id, 'job_id');
         await safeSupabaseDelete('repair_jobs', id, 'id');
       } catch (sbErr) {
-        console.warn("Supabase job delete notice:", safeErrorDetails(sbErr));
+        console.warn('Supabase job delete notice:', sbErr.message);
       }
 
       return true;
@@ -1733,6 +1625,7 @@ export const db = {
     updateStatus: async (id, newStatus, actionTitle, notes, userId) => {
       const idx = (localDb.repair_jobs || []).findIndex(j => j.id === id);
       if (idx === -1) return null;
+      protectKhata(localDb.repair_jobs[idx], {status:newStatus});
       const oldStatus = localDb.repair_jobs[idx].status;
 
       localDb.repair_jobs[idx].status = newStatus;
@@ -1760,6 +1653,7 @@ export const db = {
 
     bulkDelete: async (ids = [], deletedBy = 'Staff') => {
       if (!Array.isArray(ids) || ids.length === 0) return 0;
+      checkJobDeletion(ids);
       let count = 0;
       for (const id of ids) {
         const deleted = await db.jobs.delete(id, deletedBy);
@@ -1770,6 +1664,7 @@ export const db = {
 
     bulkUpdateStatus: async ({ ids = [], status, actionTitle, notes, userId }) => {
       if (!Array.isArray(ids) || ids.length === 0 || !status) return [];
+      for (const job of localDb.repair_jobs.filter(j => ids.includes(j.id))) protectKhata(job, {status});
       const updatedList = [];
       const defaultTitle = actionTitle || `Bulk Status Update to ${status}`;
       for (const id of ids) {
@@ -1866,6 +1761,8 @@ export const db = {
       const subtotalBeforeTax = Math.max(0, baseTotal - parsedDiscount);
       const taxAmount = parseFloat(((subtotalBeforeTax * parsedTaxRate) / 100).toFixed(2));
       const grandTotal = parseFloat((subtotalBeforeTax + taxAmount).toFixed(2));
+      const currentJob = localDb.repair_jobs.find(j => j.id === jobId);
+      if (currentJob?.khata_confirmed) protectKhata(currentJob, {total_amount:grandTotal});
 
       let est = (localDb.repair_estimates || []).find(e => e.job_id === jobId);
       if (est) {
@@ -1951,7 +1848,7 @@ export const db = {
           await supabase.from('repair_estimate_items').delete().eq('estimate_id', est.id);
           await safeSupabaseInsert('repair_estimate_items', estimateItemsToInsert);
         } catch (err) {
-          console.warn("⚠️ Supabase estimate items sync error:", safeErrorDetails(err));
+          console.warn('⚠️ Supabase estimate items sync error:', err.message);
         }
 
         if (jobIdx !== -1) {
@@ -1998,7 +1895,7 @@ export const db = {
 
   // PARTS & INVENTORY
   parts: {
-    list: async ({ category, search, lowStockOnly = false, startDate = '', endDate = '', limit = 50, offset = 0 } = {}) => {
+    list: async ({ category, brand, model, deviceModel, deviceBrand, search, lowStockOnly = false, startDate = '', endDate = '', limit = 50, offset = 0 } = {}) => {
       await ensureFreshSync(5000, ['parts']);
       let parts = [...(localDb.parts || [])];
 
@@ -2029,23 +1926,8 @@ export const db = {
         const catClean = category.trim().toLowerCase();
         parts = parts.filter(p => (p.category || '').trim().toLowerCase() === catClean);
       }
-      if (search) {
-        const q = search.toLowerCase();
-        parts = parts.filter(p =>
-          p.name.toLowerCase().includes(q) ||
-          (p.part_code && p.part_code.toLowerCase().includes(q)) ||
-          (p.sku && String(p.sku).toLowerCase().includes(q)) ||
-          (p.model_compatibility && String(p.model_compatibility).toLowerCase().includes(q)) ||
-          (p.compatible_models && p.compatible_models.toLowerCase().includes(q)) ||
-          (p.brand && p.brand.toLowerCase().includes(q)) ||
-          (p.serial_number && p.serial_number.toLowerCase().includes(q)) ||
-          (p.imei && p.imei.toLowerCase().includes(q))
-        );
-      }
-      if (lowStockOnly) {
-        parts = parts.filter(p => p.stock_quantity <= p.minimum_stock);
-      }
-      parts.sort((a, b) => a.name.localeCompare(b.name));
+      parts = filterParts(parts, { brand, model, search, deviceModel, deviceBrand });
+      if (lowStockOnly) parts = parts.filter(p => Number(p.stock_quantity ?? p.quantity ?? 0) <= (p.minimum_stock ?? 2));
       const total = parts.length;
       const sliced = limit ? parts.slice(offset, offset + limit) : parts;
       return { parts: sliced, total };
@@ -2054,42 +1936,58 @@ export const db = {
       return (localDb.parts || []).find(p => p.id === id) || null;
     },
     create: async (partData) => {
+      const [part] = await db.parts.createMany([partData]);
+      return part;
+    },
+    createMany: async (rows) => {
       const parts = localDb.parts || [];
       const highest = parts.reduce((max, part) => {
         const match = /^PART-(\d+)$/i.exec(part.part_code || '');
         return match ? Math.max(max, Number(match[1])) : max;
       }, Math.max(reservedPartSequence, parts.length));
-      const codeSeq = highest + 1;
-      reservedPartSequence = codeSeq;
-      const newPart = {
+      reservedPartSequence = highest + rows.length;
+      const records = rows.map((partData, index) => ({
         id: uuidv4(),
-        part_code: `PART-${String(codeSeq).padStart(3, '0')}`,
+        part_code: `PART-${String(highest + index + 1).padStart(3, '0')}`,
         shop_id: 'a0000000-0000-0000-0000-000000000001',
         ...partData,
         purchase_cost: parseFloat(partData.purchase_cost) || 0,
         selling_price: parseFloat(partData.selling_price) || 0,
         stock_quantity: parseInt(partData.stock_quantity, 10) || 0,
-        minimum_stock: parseInt(partData.minimum_stock, 10) || 2,
+        minimum_stock: Number.isInteger(Number(partData.minimum_stock)) ? Number(partData.minimum_stock) : 2,
         warranty: partData.warranty !== undefined && partData.warranty !== null && String(partData.warranty).trim() !== '' ? String(partData.warranty).trim() : '15 Days',
         serial_number: partData.serial_number ? String(partData.serial_number).trim() : '',
         imei: partData.imei ? String(partData.imei).trim() : '',
         status: (parseInt(partData.stock_quantity, 10) || 0) > 0 ? 'ACTIVE' : 'OUT_OF_STOCK',
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
-      };
-      const inserted = await safeSupabaseInsert('parts', newPart);
-      requirePersistedRow(inserted, 'Inventory storage could not confirm the new part. Refresh and check the catalog.');
+      }));
+      // A single insert keeps a batch together. Only update the mirror after confirmation.
+      const inserted = await safeSupabaseInsert('parts', records);
+      requirePersistedRow(inserted, 'Inventory storage could not confirm the new parts. Refresh and check the catalog.');
       localDb.parts ||= [];
-      if (!localDb.parts.some(part => part.id === newPart.id)) localDb.parts.push(newPart);
+      const ids = new Set(localDb.parts.map(p => p.id));
+      localDb.parts.push(...records.filter(p => !ids.has(p.id)));
       saveLocalDb();
-      return newPart;
+      return records;
     },
-    update: async (id, updates) => {
+    history: async (id) => {
+      await ensureFreshSync(5000, ['parts', 'part_stock_movements']);
+      const part = await db.parts.findById(id);
+      if (!part) throw new AppError('Part not found.', 404, 'PART_NOT_FOUND');
+      const rows = (localDb.part_stock_movements || []).filter(m => m.part_id === id)
+        .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+      const current = part.stock_quantity ?? part.quantity ?? 0;
+      const opening = rows.at(-1)?.previous_stock ?? current;
+      return { rows, opening, current, created: part.created_at };
+    },
+    update: async (id, updates, userId) => {
       const idx = (localDb.parts || []).findIndex(p => p.id === id);
       if (idx === -1) return null;
       const current = localDb.parts[idx];
-      const stock = updates.stock_quantity !== undefined ? parseInt(updates.stock_quantity, 10) : current.stock_quantity;
-      localDb.parts[idx] = {
+      const previous = Number(current.stock_quantity ?? current.quantity ?? 0);
+      const stock = updates.stock_quantity !== undefined ? parseInt(updates.stock_quantity, 10) : previous;
+      const updated = {
         ...current,
         ...updates,
         purchase_cost: updates.purchase_cost !== undefined ? parseFloat(updates.purchase_cost) : current.purchase_cost,
@@ -2101,9 +1999,24 @@ export const db = {
         status: stock > 0 ? 'ACTIVE' : 'OUT_OF_STOCK',
         updated_at: new Date().toISOString()
       };
+      const persisted = await safeSupabaseUpdate('parts', id, {
+        ...updates, status: updated.status, updated_at: updated.updated_at,
+      });
+      requirePersistedRow(persisted, 'Could not confirm the updated part. Refresh and check inventory.');
+      if (updated.quantity !== undefined) updated.quantity = stock;
+      const currentIndex = localDb.parts.findIndex(p => p.id === id);
+      if (currentIndex !== -1) localDb.parts[currentIndex] = updated;
+      if (stock !== previous) {
+        const movement = {
+          id: uuidv4(), part_id: id, movement_type: 'ADJUSTMENT', quantity: stock - previous,
+          previous_stock: previous, new_stock: stock, notes: 'Quantity edited in inventory',
+          created_at: updated.updated_at, created_by_user_id: userId || null,
+        };
+        (localDb.part_stock_movements ||= []).push(movement);
+        await safeSupabaseInsert('part_stock_movements', movement);
+      }
       saveLocalDb();
-      await safeSupabaseUpdate('parts', id, updates);
-      return localDb.parts[idx];
+      return updated;
     },
     adjustStock: async (arg1, arg2, arg3) => {
       let partId, quantityChange, movementType, referenceNumber, notes, jobId, userId;
@@ -2190,7 +2103,7 @@ export const db = {
           });
         }
       } catch (err) {
-        console.warn("Recycle bin archive part warning:", safeErrorDetails(err));
+        console.warn('Recycle bin archive part warning:', err.message);
       }
 
       localDb.parts.splice(idx, 1);
@@ -2344,6 +2257,7 @@ export const db = {
       if (jobIdx === -1) throw new Error('Repair job not found');
 
       const job = localDb.repair_jobs[jobIdx];
+      if (job.khata_vendor_id) throw new AppError('Please record this payment in Dealer Khata.',409,'KHATA_PAYMENT');
       const parsedAmount = parseFloat(amount);
       if (isNaN(parsedAmount) || parsedAmount <= 0) {
         throw new Error('Payment amount must be a positive number');
@@ -2577,7 +2491,7 @@ export const db = {
       const items = (localDb.invoice_items || []).filter(item => item.invoice_id === inv.id);
       return { ...inv, items };
     },
-    createOrUpdateForJob: async ({ jobId, warrantyDays = 90, notes = '', userId }) => serializeInvoice(jobId, async () => {
+    createOrUpdateForJob: async ({ jobId, warrantyDays = 90, notes = '', userId }) => {
       const job = (localDb.repair_jobs || []).find(j => j.id === jobId);
       if (!job) throw new Error('Job not found');
 
@@ -2586,10 +2500,9 @@ export const db = {
       const shop = (localDb.shops && localDb.shops[0]) || {};
 
       let invoice = (localDb.invoices || []).find(i => i.job_id === jobId);
-      const isNewInvoice = !invoice;
-      const invoiceNumber = invoice ? invoice.invoice_number : await generateNextInvoiceNumber({ reserve: true });
+      const invoiceNumber = invoice ? invoice.invoice_number : await generateNextInvoiceNumber();
 
-      const laborAmount = est ? est.labor_charge : 0;
+      const laborAmount = est ? est.labor_charge : (job.khata_confirmed ? Number(job.total_amount) : 0);
       const partsAmount = est ? est.parts_subtotal : 0;
       const discount = est ? est.discount : (job.discount || 0);
       const discountType = est?.discount_type || job.discount_type || 'AMOUNT';
@@ -2647,7 +2560,6 @@ export const db = {
           issued_at: new Date().toISOString(),
           created_at: new Date().toISOString()
         };
-        await insertNumberedRecord('invoices', invoice, 'invoice_number', () => generateNextInvoiceNumber({ reserve: true }));
         localDb.invoices.push(invoice);
       }
 
@@ -2687,18 +2599,18 @@ export const db = {
       saveLocalDb();
 
       if (isSupabaseConfigured()) {
-        if (!isNewInvoice) await safeSupabaseUpsert('invoices', invoice, 'id');
+        await safeSupabaseUpsert('invoices', invoice, 'id');
         try {
           const supabase = getSupabase();
           await supabase.from('invoice_items').delete().eq('invoice_id', invoice.id);
           await safeSupabaseInsert('invoice_items', invoiceItems);
         } catch (err) {
-          console.warn("⚠️ Supabase invoice_items sync error:", safeErrorDetails(err));
+          console.warn('⚠️ Supabase invoice_items sync error:', err.message);
         }
       }
 
       return { ...invoice, items: invoiceItems };
-    })
+    }
   },
 
 
@@ -2814,8 +2726,8 @@ export const db = {
             (seqVal && extractInvoiceSeq(s.invoice_number, s.invoice_no_seq) === seqVal)
         );
 
-      if (!resolvedInvNum || callerUsedShortFormat || /-\d{4}-\d+$/.test(rawInvNum) || isCollision(resolvedInvNum, resolvedSeq)) {
-        const nextNo = await generateNextSaleInvoiceNumber({ minimumSequence: callerUsedShortFormat ? (resolvedSeq || 1) : 1 });
+      if (!resolvedInvNum || isCollision(resolvedInvNum, resolvedSeq)) {
+        const nextNo = await generateNextSaleInvoiceNumber();
         resolvedSeq = nextNo.seqNumber;
         resolvedInvNum = nextNo.fullNumber;
       }
@@ -2876,7 +2788,7 @@ export const db = {
           }
 
           if (!insertedRow && lastError && lastError.code !== 'PGRST205') {
-            console.error("❌ Supabase [sales] insert failed:", safeErrorDetails(lastError));
+            console.error('❌ Supabase [sales] insert failed:', lastError.message);
             throw new Error(`Failed to save sale bill to database: ${lastError.message}`);
           }
         }
@@ -2915,7 +2827,7 @@ export const db = {
             });
           }
         } catch (err) {
-          console.warn("Recycle bin archive sale warning:", safeErrorDetails(err));
+          console.warn('Recycle bin archive sale warning:', err.message);
         }
 
         localDb.sales.splice(idx, 1);
@@ -3076,20 +2988,6 @@ export const db = {
       return setting ? setting.value : null;
     },
     set: async (key, value, description) => {
-      // Branding must not replace cached settings on a rejected write.
-      if (key === 'shop_profile_extra') {
-        const existing = (localDb.settings || []).find(setting => setting.key === key);
-        const setting = { ...existing, key, value, description: description || existing?.description || '', updated_at: new Date().toISOString() };
-        if (isSupabaseConfigured()) {
-          const { data, error } = await getSupabase().from('settings')
-            .upsert(setting, { onConflict: 'key' }).select().single();
-          if (error) throw error;
-          if (!data) throw new AppError('Shop details could not be saved. Refresh and retry.', 503, 'DATABASE_WRITE_UNCONFIRMED');
-        }
-        if (existing) Object.assign(existing, setting);
-        else (localDb.settings ||= []).push(setting);
-        return setting;
-      }
       let setting = (localDb.settings || []).find(s => s.key === key);
       if (setting) {
         setting.value = value;
@@ -3148,7 +3046,7 @@ export const db = {
           }
           if (!error && data) return data;
         } catch (err) {
-          console.warn("⚠️ Supabase backup_logs insert fallback to local:", safeErrorDetails(err));
+          console.warn('⚠️ Supabase backup_logs insert fallback to local:', err.message);
         }
       }
 
@@ -3188,7 +3086,7 @@ export const db = {
 
           if (!error && data) return data;
         } catch (err) {
-          console.warn("⚠️ Supabase backup_logs update fallback to local:", safeErrorDetails(err));
+          console.warn('⚠️ Supabase backup_logs update fallback to local:', err.message);
         }
       }
 
@@ -3219,7 +3117,7 @@ export const db = {
             return { backups: data, total: count || data.length };
           }
         } catch (err) {
-          console.warn("⚠️ Supabase backup_logs list fallback to local:", safeErrorDetails(err));
+          console.warn('⚠️ Supabase backup_logs list fallback to local:', err.message);
         }
       }
 
@@ -3262,7 +3160,7 @@ export const db = {
         try {
           await getSupabase().from('backup_logs').delete().eq('id', id);
         } catch (err) {
-          console.warn("⚠️ Supabase backup_logs delete error:", safeErrorDetails(err));
+          console.warn('⚠️ Supabase backup_logs delete error:', err.message);
         }
       }
       return true;
@@ -3279,7 +3177,7 @@ export const db = {
         try {
           await getSupabase().from('backup_logs').delete().in('id', ids);
         } catch (err) {
-          console.warn("⚠️ Supabase backup_logs deleteMany error:", safeErrorDetails(err));
+          console.warn('⚠️ Supabase backup_logs deleteMany error:', err.message);
         }
       }
       return true;
@@ -3312,7 +3210,7 @@ export const db = {
             .in('status', ['RUNNING', 'QUEUED'])
             .lt('started_at', staleThreshold);
         } catch (err) {
-          console.warn("⚠️ Supabase backup_logs clearStaleJobs error:", safeErrorDetails(err));
+          console.warn('⚠️ Supabase backup_logs clearStaleJobs error:', err.message);
         }
       }
     },
@@ -3369,7 +3267,7 @@ export const db = {
         try {
           await safeSupabaseInsert('recycle_bin', record);
         } catch (err) {
-          console.warn("⚠️ Supabase recycle_bin insert warning:", safeErrorDetails(err));
+          console.warn('⚠️ Supabase recycle_bin insert warning:', err.message);
         }
       }
       return record;
@@ -3416,7 +3314,7 @@ export const db = {
             }
           }
         } catch (err) {
-          console.warn("⚠️ Supabase recycle_bin list fallback to local:", safeErrorDetails(err));
+          console.warn('⚠️ Supabase recycle_bin list fallback to local:', err.message);
         }
       }
 
@@ -3641,7 +3539,7 @@ export const db = {
 
           await safeSupabaseDelete('recycle_bin', id);
         } catch (sbErr) {
-          console.warn("⚠️ Supabase restore error:", safeErrorDetails(sbErr));
+          console.warn('⚠️ Supabase restore error:', sbErr.message);
         }
       }
 
@@ -3668,7 +3566,7 @@ export const db = {
         try {
           await safeSupabaseDelete('recycle_bin', id);
         } catch (err) {
-          console.warn("⚠️ Supabase recycle_bin delete error:", safeErrorDetails(err));
+          console.warn('⚠️ Supabase recycle_bin delete error:', err.message);
         }
       }
       return true;
@@ -3687,7 +3585,7 @@ export const db = {
             await supabase.from('recycle_bin').delete().in('id', ids);
           }
         } catch (err) {
-          console.warn("⚠️ Supabase recycle_bin bulkDelete error:", safeErrorDetails(err));
+          console.warn('⚠️ Supabase recycle_bin bulkDelete error:', err.message);
         }
       }
       return ids.length;
@@ -3711,7 +3609,7 @@ export const db = {
             if (!error) count = deletedCount || 0;
           }
         } catch (err) {
-          console.warn("⚠️ Supabase recycle_bin empty error:", safeErrorDetails(err));
+          console.warn('⚠️ Supabase recycle_bin empty error:', err.message);
         }
       }
       if (localDb?.recycle_bin) {
@@ -3734,8 +3632,6 @@ export const db = {
   // GOOGLE REVIEW ASSISTANT SETTINGS
   reviewSettings: {
     get: async () => {
-      const extras = (await db.settings.get('shop_profile_extra')) || {};
-      const profileLink = Object.hasOwn(extras, 'google_review_url') ? { google_review_url: extras.google_review_url } : {};
       await ensureFreshSync(5000);
       const defaultSettings = {
         id: 'e0000000-0000-0000-0000-000000000001',
@@ -3756,7 +3652,7 @@ export const db = {
             .limit(1)
             .maybeSingle();
           if (!error && data) {
-            return { ...defaultSettings, ...data, ...profileLink };
+            return { ...defaultSettings, ...data };
           }
         } catch (_) {}
       }
@@ -3765,15 +3661,15 @@ export const db = {
       try {
         const custom = await db.settings.get('google_review_settings');
         if (custom && typeof custom === 'object') {
-          return { ...defaultSettings, ...custom, ...profileLink };
+          return { ...defaultSettings, ...custom };
         }
       } catch (_) {}
 
       if (localDb.review_settings && localDb.review_settings.length > 0) {
-        return { ...defaultSettings, ...localDb.review_settings[0], ...profileLink };
+        return { ...defaultSettings, ...localDb.review_settings[0] };
       }
 
-      return { ...defaultSettings, ...profileLink };
+      return defaultSettings;
     },
 
     update: async (updates) => {
@@ -3790,16 +3686,12 @@ export const db = {
 
       // Mirror to settings key for permanent persistence
       await db.settings.set('google_review_settings', updated, 'Google Review Assistant Configuration');
-      if (updates.google_review_url !== undefined) {
-        const extras = (await db.settings.get('shop_profile_extra')) || {};
-        await db.settings.set('shop_profile_extra', { ...extras, google_review_url: updates.google_review_url }, 'Shop logos, links and bank details');
-      }
 
       if (isSupabaseConfigured()) {
         try {
           await safeSupabaseUpsert('review_settings', updated, 'id');
         } catch (err) {
-          console.warn("⚠️ Supabase review_settings upsert fallback to settings:", safeErrorDetails(err));
+          console.warn('⚠️ Supabase review_settings upsert fallback to settings:', err.message);
         }
       }
 
@@ -3848,7 +3740,7 @@ export const db = {
         try {
           await safeSupabaseInsert('review_requests', newRequest);
         } catch (err) {
-          console.warn("⚠️ Supabase review_requests insert fallback to local:", safeErrorDetails(err));
+          console.warn('⚠️ Supabase review_requests insert fallback to local:', err.message);
         }
       }
 
@@ -4066,7 +3958,7 @@ export const db = {
    * while strictly preserving the Admin login accounts, shop branding, logos, and settings.
    */
   wipeTransactionalData: async () => {
-    developmentLog("🚨 [DB] Initiating transactional data wipe...");
+    console.log('🚨 [DB] Initiating transactional data wipe...');
 
     const tablesToWipe = [
       'invoice_items',
@@ -4105,7 +3997,7 @@ export const db = {
         try {
           await supabase.from(table).delete().neq('id', '00000000-0000-0000-0000-000000000000');
         } catch (err) {
-          console.warn("[Database] Table wipe warning", safeErrorDetails(err));
+          console.warn(`⚠️ Supabase wipe note for "${table}":`, err.message);
         }
       }
     }
@@ -4119,7 +4011,7 @@ export const db = {
       }
     }
 
-    developmentLog("✅ [DB] Transactional data wiped successfully. Admin user, shop profile, and settings preserved.");
+    console.log('✅ [DB] Transactional data wiped successfully. Admin user, shop profile, and settings preserved.');
     return { success: true, tablesWiped: tablesToWipe };
   },
 
@@ -4135,7 +4027,7 @@ setInterval(() => {
     if (db?.recycle_bin) {
       const purged = db.recycle_bin.purgeExpired();
       if (purged > 0) {
-        developmentLog("[Recycle Bin] Expired records purged");
+        console.log(`[Recycle Bin] 🗑️ Automatically purged ${purged} expired record(s) (>30 days old).`);
       }
     }
   } catch (_) {}

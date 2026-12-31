@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { ArrowUpRight, ArrowDownLeft, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Modal } from '../common/Modal';
-import { Button } from '../common/Button';
+import { Button, SubmitForm } from '../common/Button';
 import { SpatialSelect } from '../common/SpatialSelect';
 import { SpatialDatePicker } from '../common/SpatialDatePicker';
 import { expenseService } from '../../services/expenseService';
@@ -148,7 +148,7 @@ export const ExpenseEntryModal = ({
       }
       maxWidth="max-w-lg"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+      <SubmitForm onSubmit={handleSubmit} className="space-y-4 text-xs">
         {/* Entry Mode Selector */}
         <div className="grid grid-cols-2 gap-2.5">
           <button
@@ -322,6 +322,7 @@ export const ExpenseEntryModal = ({
             Cancel
           </Button>
           <Button
+            loadingText="Saving…"
             type="submit"
             variant="primary"
             size="sm"
@@ -339,7 +340,7 @@ export const ExpenseEntryModal = ({
                 : 'Save Got Money'}
           </Button>
         </div>
-      </form>
+      </SubmitForm>
     </Modal>
   );
 };

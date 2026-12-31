@@ -1,4 +1,3 @@
-import { safeErrorDetails, developmentLog } from '../utils/operationalLog.js';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -200,7 +199,7 @@ async function restoreViaSupabaseApi(sqlFilePath) {
     throw new Error('Supabase client is not configured. Please set SUPABASE_URL and SUPABASE_SERVICE_KEY in your .env file.');
   }
 
-  developmentLog("🌐 Port 5432 is blocked on this network. Switching to Supabase REST API restore (HTTPS)...");
+  console.log('🌐 Port 5432 is blocked on this network. Switching to Supabase REST API restore (HTTPS)...');
 
   const sqlContent = await fs.promises.readFile(sqlFilePath, 'utf-8');
   const tableMap = parseSqlDumpToTableRows(sqlContent);
@@ -242,7 +241,7 @@ async function restoreViaSupabaseApi(sqlFilePath) {
         .upsert(batch, { onConflict: 'id', ignoreDuplicates: true });
 
       if (error) {
-        console.warn("[Restore] Batch upsert failed; retrying individual rows", safeErrorDetails(error));
+        console.warn(`  ⚠️ Batch upsert failed for ${tableName} (${error.message}). Retrying row-by-row with auto-sanitization...`);
         // Fallback: row-by-row with automatic JSON & Foreign-Key repair
         for (const row of batch) {
           const sanitizedRow = { ...row };
@@ -288,10 +287,10 @@ async function restoreViaSupabaseApi(sqlFilePath) {
   }
 
   if (errors.length > 0) {
-    console.warn("[Restore] Completed with warnings; some rows may have been skipped", safeErrorDetails());
+    console.warn(`⚠️ Restore completed with ${errors.length} non-fatal warning(s). Some rows may have been skipped.`);
   }
 
-  developmentLog("[Restore] Supabase REST restore completed");
+  console.log(`✅ Supabase REST API restore complete: ${totalUpserted} rows inserted across ${orderedTables.length} tables.`);
   return { method: 'supabase_api', totalUpserted, warnings: errors };
 }
 
@@ -376,7 +375,7 @@ async function executeSqlRestore(targetConnectionUrl, sqlFilePath) {
       }
     }
 
-    developmentLog("⚠️ Port 5432 is unreachable (blocked by ISP/firewall). Switching to Supabase REST API fallback...");
+    console.log('⚠️ Port 5432 is unreachable (blocked by ISP/firewall). Switching to Supabase REST API fallback...');
   }
 
   // 3. Supabase REST API fallback (HTTPS port 443 — always works)
@@ -412,12 +411,12 @@ export async function restoreDatabase({
 
   // 2. Critical Safeguard: Pre-restore backup of the target database before any destructive restore
   if (takePreRestoreBackup) {
-    developmentLog("🛡️ Safeguard: Creating pre-restore snapshot of target database before restore begins...");
+    console.log('🛡️ Safeguard: Creating pre-restore snapshot of target database before restore begins...');
     try {
       await runBackup({ backupType: 'MANUAL', userId });
-      developmentLog("✅ Pre-restore snapshot verified successfully.");
+      console.log('✅ Pre-restore snapshot verified successfully.');
     } catch (err) {
-      console.warn("[Restore] Pre-restore snapshot warning; proceeding", safeErrorDetails(err));
+      console.warn(`⚠️ Pre-restore snapshot notice (${err.message}). Proceeding with restore.`);
     }
   }
 
@@ -475,7 +474,7 @@ export async function restoreDatabase({
         );
       }
     } else {
-      developmentLog("📄 Backup archive is unencrypted plaintext SQL (.sql). Decryption bypassed.");
+      console.log(`📄 Backup archive is unencrypted plaintext SQL (.sql). Decryption bypassed.`);
     }
 
     // 5. Inspect SQL dump
@@ -493,10 +492,10 @@ export async function restoreDatabase({
     try {
       assetRestoreResult = await restoreStorageAssetsFromDump(sqlDumpPath);
     } catch (assetErr) {
-      console.warn("⚠️ Embedded asset restore warning:", safeErrorDetails(assetErr));
+      console.warn('⚠️ Embedded asset restore warning:', assetErr.message);
     }
 
-    developmentLog("[Restore] Database restoration completed");
+    console.log(`🎉 Database restoration successfully completed via ${result.method}!`);
 
     return {
       success: true,

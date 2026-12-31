@@ -1,3 +1,4 @@
+import { stockBatch, inventoryIndex, variantFields } from '../services/partVariants.js';
 import { db } from '../db/db.js';
 import { AppError } from '../middleware/errorHandler.js';
 
@@ -6,6 +7,10 @@ export const getParts = async (req, res, next) => {
     const { category, search, lowStockOnly, startDate = '', endDate = '', limit = 50, offset = 0 } = req.query;
     const result = await db.parts.list({
       category,
+      brand: req.query.brand,
+      model: req.query.model,
+      deviceBrand: req.query.deviceBrand,
+      deviceModel: req.query.deviceModel,
       search,
       lowStockOnly: lowStockOnly === 'true',
       startDate,
@@ -64,12 +69,14 @@ export const createPart = async (req, res, next) => {
 
     const newPart = await db.parts.create({
       name,
+      ...variantFields(req.body),
+      ...(req.user.shop_id && { shop_id: req.user.shop_id }),
       brand: brand || '',
       category: category || 'Display',
       purchase_cost: purchase_cost || 0,
       selling_price: selling_price || 0,
       stock_quantity: stock_quantity || 0,
-      minimum_stock: minimum_stock || 2,
+      minimum_stock: minimum_stock ?? 2,
       compatible_models: compatible_models || '',
       supplier: supplier || '',
       warranty: warranty || '15 Days',
@@ -87,13 +94,34 @@ export const createPart = async (req, res, next) => {
   }
 };
 
+export const createStockBatch = async (req, res, next) => {
+  try {
+    const { parts } = await db.parts.list({ limit: 0 });
+    const rows = stockBatch(req.body.parts, parts);
+    if (req.user.shop_id) rows.forEach(row => { row.shop_id = req.user.shop_id; });
+    const created = await db.parts.createMany(rows);
+    res.status(201).json({ success: true, data: { count: created.length } });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const stockHistory = async (req, res, next) => {
+  try {
+    const data = await db.parts.history(req.params.id);
+    res.json({ success: true, data });
+  } catch (err) {
+    next(err);
+  }
+};
+
 export const updatePart = async (req, res, next) => {
   try {
     const { id } = req.params;
     const existing = await db.parts.findById(id);
     if (!existing) throw new AppError('Part not found.', 404, 'PART_NOT_FOUND');
 
-    const updated = await db.parts.update(id, req.body);
+    const updated = await db.parts.update(id, { ...req.body, ...variantFields(req.body) }, req.user.id);
     res.json({
       success: true,
       message: 'Part updated successfully.',
@@ -227,6 +255,7 @@ export const getCategories = async (req, res, next) => {
       data: {
         categories,
         details: paginatedDetails,
+        inventory: inventoryIndex(allParts),
         total,
         page: limit ? Math.floor((parseInt(offset, 10) || 0) / parseInt(limit, 10)) + 1 : 1,
         limit: limit ? parseInt(limit, 10) : total,

@@ -31,10 +31,6 @@ export const getSettings = async (req, res, next) => {
       db.shops.getProfile(),
       db.settings.get('notification_config'),
     ]);
-    if (shop && shop.google_review_url === undefined && db.reviewSettings?.get) {
-      const reviewLink = (await db.reviewSettings.get())?.google_review_url;
-      if (reviewLink) shop.google_review_url = reviewLink;
-    }
 
     // Never expose plain text API keys or passwords
     const sanitizedNotifications = {

@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Modal } from '../common/Modal';
-import { Button } from '../common/Button';
+import { Button, SubmitForm } from '../common/Button';
 import { SpatialSelect } from '../common/SpatialSelect';
 import { vendorService } from '../../services/vendorService';
 
@@ -161,7 +161,7 @@ export const ReceiveMobileModal = ({
       onSuccess?.(res);
       onClose();
     } catch (err) {
-      console.error("Failed to receive mobile from vendor:");
+      console.error('Failed to receive mobile from vendor:', err);
       toast.error(err.message || 'Failed to record received mobile from vendor');
     } finally {
       setSubmitting(false);
@@ -178,7 +178,7 @@ export const ReceiveMobileModal = ({
       subtitle="Record a handset brought to your shop by another vendor / partner to repair"
       size="lg"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <SubmitForm onSubmit={handleSubmit} className="space-y-4">
         {/* Step 1: Select Vendor */}
         <div className="p-3.5 rounded-xl bg-[var(--spatial-bg-card-subtle)] border border-[var(--spatial-border)] space-y-2.5">
           <div className="flex items-center justify-between">
@@ -477,6 +477,7 @@ export const ReceiveMobileModal = ({
             Cancel
           </Button>
           <Button
+            loadingText="Saving…"
             type="submit"
             variant="primary"
             icon={ArrowDownLeft}
@@ -486,7 +487,7 @@ export const ReceiveMobileModal = ({
             Receive Mobile into Shop
           </Button>
         </div>
-      </form>
+      </SubmitForm>
     </Modal>
   );
 };

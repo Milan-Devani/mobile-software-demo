@@ -16,7 +16,7 @@ import {
 import toast from 'react-hot-toast';
 import { VendorNavTabs } from '../../components/vendors/VendorNavTabs';
 import { Card, FormSkeleton, EmptyState, TableSkeleton } from '../../components/common/Card';
-import { Button } from '../../components/common/Button';
+import { Button, SubmitForm } from '../../components/common/Button';
 import { SpatialSelect } from '../../components/common/SpatialSelect';
 import { SpatialDateFilter } from '../../components/common/SpatialDateFilter';
 import { SpatialPagination } from '../../components/common/SpatialPagination';
@@ -159,8 +159,8 @@ export const VendorReceiveMobiles = () => {
           const shop = settingsRes.value?.data?.shop || settingsRes.value?.shop;
           if (shop) setShopProfile(shop);
         }
-      } catch {
-        console.error("Failed to init receive page:");
+      } catch (err) {
+        console.error('Failed to init receive page:', err);
       } finally {
         setLoadingInit(false);
       }
@@ -201,8 +201,8 @@ export const VendorReceiveMobiles = () => {
 
       setReceivedMobiles(list);
       setTotalReceived(totalCount);
-    } catch {
-      console.error("Failed to load received mobiles:");
+    } catch (err) {
+      console.error('Failed to load received mobiles:', err);
       toast.error('Failed to load received mobiles');
     } finally {
       setReceivedLoading(false);
@@ -320,7 +320,7 @@ export const VendorReceiveMobiles = () => {
       } else {
         toast.error('Receipt details not found');
       }
-    } catch {
+    } catch (err) {
       toast.error('Failed to load receipt details');
     }
   };
@@ -566,11 +566,13 @@ export const VendorReceiveMobiles = () => {
           <div className="flex items-center gap-2">
             {isAllSelected && (
               <Button
+                loadingText="Deleting…"
                 type="button"
                 variant="danger"
                 size="sm"
                 icon={Trash2}
                 onClick={handleDeleteSelected}
+                disabled={receivedLoading}
               >
                 Delete All ({selectedMobileIds.length})
               </Button>
@@ -607,9 +609,12 @@ export const VendorReceiveMobiles = () => {
                   {selectedMobileIds.length} of {receivedMobiles.length} handset(s) selected
                 </span>
                 <div className="flex items-center gap-3">
-                  <button
+                  <Button
+                    variant="unstyled"
+                    loadingText="Deleting…"
                     type="button"
                     onClick={handleDeleteSelected}
+                    disabled={receivedLoading}
                     className="inline-flex items-center gap-1.5 font-bold text-rose-500 hover:text-rose-400 cursor-pointer text-xs px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition-all"
                     title="Delete all selected inward handset records"
                   >
@@ -617,7 +622,7 @@ export const VendorReceiveMobiles = () => {
                     {isAllSelected
                       ? `Delete All (${selectedMobileIds.length})`
                       : `Delete Selected (${selectedMobileIds.length})`}
-                  </button>
+                  </Button>
                   <button
                     type="button"
                     onClick={() => setSelectedMobileIds([])}
@@ -768,23 +773,25 @@ export const VendorReceiveMobiles = () => {
                         >
                           <div className="flex items-center justify-center gap-1.5">
                             {mob.send_txn_id && (
-                              <button
+                              <Button
+                                variant="unstyled"
                                 type="button"
                                 onClick={(e) => handleViewReceipt(mob, e)}
                                 className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-400 hover:bg-emerald-500/10 border border-transparent hover:border-emerald-500/20 transition-all cursor-pointer"
                                 title="View Inward Intake Receipt"
                               >
                                 <Eye className="w-3.5 h-3.5" />
-                              </button>
+                              </Button>
                             )}
-                            <button
+                            <Button
+                              variant="unstyled"
                               type="button"
                               onClick={(e) => handleDeleteSingle(mob, e)}
                               className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/20 transition-all cursor-pointer"
                               title="Delete this inward mobile record"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                            </Button>
                           </div>
                         </td>
                       </tr>
@@ -821,7 +828,7 @@ export const VendorReceiveMobiles = () => {
         subtitle="Register an inward repair intake"
         width="wide"
       >
-        <form onSubmit={handleSubmit} className="space-y-6 p-1">
+        <SubmitForm onSubmit={handleSubmit} className="space-y-6 p-1">
           {/* SECTION 1: ORIGIN REPAIR SHOP & INWARD DATE */}
           <Card
             title="1. Origin Repair Shop & Inward Date"
@@ -1117,6 +1124,7 @@ export const VendorReceiveMobiles = () => {
             </Button>
 
             <Button
+              loadingText="Saving…"
               type="submit"
               variant="primary"
               icon={Save}
@@ -1125,7 +1133,7 @@ export const VendorReceiveMobiles = () => {
               Save & Issue Inward Receipt ({b2bMobiles.length} Mobiles)
             </Button>
           </div>
-        </form>
+        </SubmitForm>
       </SpatialDrawer>
 
       <VendorModal

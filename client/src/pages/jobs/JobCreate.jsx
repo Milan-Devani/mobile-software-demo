@@ -15,7 +15,7 @@ import { jobService } from '../../services/jobService';
 import { CustomerIntakeQr } from '../../components/jobs/CustomerIntakeQr';
 import { authService } from '../../services/authService';
 import { Card, FormSkeleton } from '../../components/common/Card';
-import { Button } from '../../components/common/Button';
+import { Button, SubmitForm } from '../../components/common/Button';
 import { Modal } from '../../components/common/Modal';
 import { SpatialSelect } from '../../components/common/SpatialSelect';
 import { INWARD_CHECKLIST_CONFIG, getDefaultChecklist } from '../../utils/checklistConstants';
@@ -501,7 +501,7 @@ export const JobCreate = ({ intake = null }) => {
         {!isPublicIntake && <CustomerIntakeQr />}
       </div>
 
-      <form noValidate onSubmit={handleSubmit(onSubmit, onInvalid)} className="space-y-6">
+      <SubmitForm noValidate onSubmit={handleSubmit(onSubmit, onInvalid)} className="space-y-6">
         {/* Section 1: Customer Selection */}
         <Card
           title="1. Customer Information"
@@ -617,9 +617,21 @@ export const JobCreate = ({ intake = null }) => {
                         <p className="text-[11px] text-rose-500 mt-1">{custErrors.phone}</p>
                       )}
                       {isPublicIntake && intake.renderCustomerLookup(newCustPhone, newCustEmail, () => customerEmailRef.current?.focus(), watch('customer_id'))}
-                      {!isPublicIntake && staffPhoneResult?.error && (
+                      {!isPublicIntake && (staffPhoneResult?.error || staffPhoneResult?.retrying) && (
                         <p role="status" className="mt-1 text-xs text-[var(--spatial-text-muted)]">
-                          Customer search failed. <button type="button" className="underline" onClick={() => setSearchAttempt(n => n + 1)}>Try again</button>
+                          {staffPhoneResult.error && 'Customer search failed. '}
+                          <Button
+                            variant="unstyled"
+                            className="inline-flex items-center gap-1 underline"
+                            loading={staffPhoneResult.retrying}
+                            loadingText="Searching…"
+                            onClick={() => {
+                              setPhoneSearch({ phone: newCustPhone, retrying: true });
+                              setSearchAttempt(n => n + 1);
+                            }}
+                          >
+                            Try again
+                          </Button>
                         </p>
                       )}
                       {isMatchDropdownOpen && matchedCustomers.length > 0 && (
@@ -856,6 +868,7 @@ export const JobCreate = ({ intake = null }) => {
                   <div className="flex flex-col sm:flex-row sm:justify-end pt-1">
                     {matchedCustomers.length === 0 && (
                       <Button
+                        loadingText="Registering…"
                         type="button"
                         variant="outline"
                         size="sm"
@@ -1354,6 +1367,7 @@ export const JobCreate = ({ intake = null }) => {
               Cancel
             </Button>
             <Button
+              loadingText="Creating…"
               type="submit"
               icon={FileCheck}
               loading={isSubmitting}
@@ -1362,7 +1376,7 @@ export const JobCreate = ({ intake = null }) => {
             </Button>
           </div>
         </div>
-      </form>
+      </SubmitForm>
 
       {/* Inline Quick Customer Modal */}
       <Modal
@@ -1371,7 +1385,7 @@ export const JobCreate = ({ intake = null }) => {
         title="Register New Customer"
         subtitle="Record complete contact details & alternate WhatsApp for in-repair communications"
       >
-        <form onSubmit={handleQuickCustomerCreate} className="space-y-3.5">
+        <SubmitForm onSubmit={handleQuickCustomerCreate} className="space-y-3.5">
           {/* Note Callout */}
           <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-[11px] text-amber-700 dark:text-amber-300 leading-snug">
             <strong>⚠️ Important Note:</strong> When the customer submits their phone for repair, their WhatsApp on that device is no longer accessible. Be sure to collect an <strong>Alternate WhatsApp Number</strong> (secondary phone or family member) so they receive status notifications!
@@ -1607,11 +1621,11 @@ export const JobCreate = ({ intake = null }) => {
             <Button variant="outline" size="sm" onClick={() => setIsNewCustModalOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" size="sm">
+            <Button loadingText="Saving…" type="submit" size="sm">
               Save & Select Customer
             </Button>
           </div>
-        </form>
+        </SubmitForm>
       </Modal>
     </div>
   );

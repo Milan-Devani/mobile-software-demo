@@ -1,3 +1,4 @@
+import { Button } from '../common/Button';
 import React from 'react';
 import {
   Wrench,
@@ -275,7 +276,9 @@ export const NextActionBanner = ({
 
       {config.buttonLabel && config.action && (
         <div className="shrink-0 w-full md:w-auto">
-          <button
+          <Button
+            variant="unstyled"
+            loadingText="Working…"
             onClick={config.action}
             disabled={!config.canPerform}
             className={`w-full md:w-auto px-4 py-2.5 rounded-xl text-xs font-semibold shadow-sm transition-all active:scale-95 flex items-center justify-center gap-2 bg-[#0071e3] hover:bg-[#0077ed] text-white ${
@@ -283,7 +286,7 @@ export const NextActionBanner = ({
             }`}
           >
             <span>NEXT ACTION: {config.buttonLabel}</span>
-          </button>
+          </Button>
         </div>
       )}
     </div>

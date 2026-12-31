@@ -33,7 +33,7 @@ export const getDefaultChecklist = () => {
 export const resolveChecklistValue = (key, cond = {}) => {
   if (!cond) return 'No';
   const intakeValue = cond.checklist?.[key] ?? cond[key];
-  if (cond.intake_source === 'CUSTOMER_QR' && (intakeValue == null || ['Not sure', 'Pending'].includes(intakeValue))) return 'Pending';
+  if (['CUSTOMER_QR', 'DEALER'].includes(cond.intake_source) && (intakeValue == null || ['Not sure', 'Pending'].includes(intakeValue))) return 'Pending';
 
   // 1. Direct checklist object or direct key with explicit 'Yes' / 'No'
   const rawVal = cond.checklist?.[key] !== undefined ? cond.checklist[key] : cond[key];

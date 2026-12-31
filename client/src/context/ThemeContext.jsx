@@ -131,8 +131,8 @@ export const ThemeProvider = ({ children }) => {
       setSpatialStyleState(newStyle);
       try {
         localStorage.setItem(STORAGE_KEYS.STYLE, newStyle);
-      } catch {
-        console.error("Failed to save spatial style preference:");
+      } catch (e) {
+        console.error('Failed to save spatial style preference:', e);
       }
     }
   }, []);
@@ -142,8 +142,8 @@ export const ThemeProvider = ({ children }) => {
       setThemeModeState(newMode);
       try {
         localStorage.setItem(STORAGE_KEYS.MODE, newMode);
-      } catch {
-        console.error("Failed to save theme mode preference:");
+      } catch (e) {
+        console.error('Failed to save theme mode preference:', e);
       }
     }
   }, []);
@@ -153,8 +153,8 @@ export const ThemeProvider = ({ children }) => {
       setAnimationsState(newPref);
       try {
         localStorage.setItem(STORAGE_KEYS.ANIMATIONS, newPref);
-      } catch {
-        console.error("Failed to save animations preference:");
+      } catch (e) {
+        console.error('Failed to save animations preference:', e);
       }
     }
   }, []);

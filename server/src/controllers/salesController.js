@@ -1,4 +1,3 @@
-import { safeErrorDetails } from '../utils/operationalLog.js';
 import { db, generateNextSaleInvoiceNumber, extractInvoiceSeq } from '../db/db.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { dispatchSaleInvoiceNotification } from '../services/notificationService.js';
@@ -261,11 +260,12 @@ export const createSale = async (req, res, next) => {
       let targetPartId = it.part_id;
       if (!targetPartId && it.name) {
         try {
-          const partsRes = await db.parts.list({ search: it.name, limit: 10 });
-          const matched = (partsRes.parts || []).find(
+          const partsRes = await db.parts.list({ search: it.name, limit: 0 });
+          const matched = (partsRes.parts || []).filter(
             (p) => p.name.trim().toLowerCase() === it.name.trim().toLowerCase()
           );
-          if (matched) targetPartId = matched.id;
+          // A manually typed name alone cannot identify a particular color/model.
+          if (matched.length === 1) targetPartId = matched[0].id;
         } catch (_) {}
       }
 
@@ -280,7 +280,7 @@ export const createSale = async (req, res, next) => {
             userId: req.user?.id || null,
           });
         } catch (stockErr) {
-          console.warn("[Sales] Stock deduction warning", safeErrorDetails(stockErr));
+          console.warn(`⚠️ [Sales Stock] Deduction notice for part ${targetPartId}:`, stockErr.message);
         }
       }
     }
@@ -298,7 +298,7 @@ export const createSale = async (req, res, next) => {
     // Automatically send invoice to customer WhatsApp & Email in background after HTTP response is sent
     setImmediate(() => {
       dispatchSaleInvoiceNotification({ sale: createdSale, shop }).catch((err) =>
-        console.warn("⚠️ [Sales Notification] Background dispatch error:", safeErrorDetails(err))
+        console.warn('⚠️ [Sales Notification] Background dispatch error:', err.message)
       );
     });
   } catch (err) {

@@ -1,4 +1,3 @@
-import { developmentLog } from '../utils/operationalLog.js';
 /**
  * Background Google Business Profile Review Synchronization Scheduler
  * --------------------------------------------------------------------
@@ -86,7 +85,7 @@ export function startGoogleReviewSyncScheduler() {
   if (schedulerStarted) return;
   const info = getGoogleReviewSchedulerInfo();
   if (!info.enabled) {
-    developmentLog("⭐ Google Business Profile review sync scheduler disabled (GOOGLE_REVIEWS_SYNC_ENABLED=false)");
+    console.log('⭐ Google Business Profile review sync scheduler disabled (GOOGLE_REVIEWS_SYNC_ENABLED=false)');
     return;
   }
   if (env.NODE_ENV === 'test') return;
@@ -104,5 +103,5 @@ export function startGoogleReviewSyncScheduler() {
   intervalHandle = setInterval(tick, intervalMs);
   if (intervalHandle.unref) intervalHandle.unref();
 
-  developmentLog("[GBP] Review sync scheduler started");
+  console.log(`⭐ Google Business Profile review auto-sync scheduler started (every ${info.intervalMinutes} min)`);
 }

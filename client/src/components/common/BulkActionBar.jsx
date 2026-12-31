@@ -1,3 +1,4 @@
+import { Button } from './Button';
 import React from 'react';
 import { Trash2, Edit3, X, CheckSquare } from 'lucide-react';
 
@@ -54,25 +55,29 @@ export const BulkActionBar = ({
         {customActions}
 
         {onBulkUpdate && (
-          <button
+          <Button
+            variant="unstyled"
+            loadingText="Updating…"
             type="button"
             onClick={onBulkUpdate}
             className="spatial-btn-primary px-3.5 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-[0.98]"
           >
             <Edit3 className="w-3.5 h-3.5 stroke-[2]" />
             <span>{updateLabel}</span>
-          </button>
+          </Button>
         )}
 
         {onBulkDelete && (
-          <button
+          <Button
+            variant="unstyled"
+            loadingText="Deleting…"
             type="button"
             onClick={onBulkDelete}
             className="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-[#ff3b30] hover:bg-[#e03126] text-white shadow-xs dark:bg-[#ff453a] dark:hover:bg-[#ff5b52] transition-all flex items-center gap-1.5 cursor-pointer active:scale-[0.98]"
           >
             <Trash2 className="w-3.5 h-3.5 stroke-[2]" />
             <span>{deleteLabel}</span>
-          </button>
+          </Button>
         )}
       </div>
     </div>

@@ -1,4 +1,3 @@
-import { safeErrorDetails } from '../utils/operationalLog.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -60,7 +59,7 @@ async function fetchUrlBuffer(url, timeoutMs = 8000) {
       responseType: 'arraybuffer',
       timeout: timeoutMs,
       headers: {
-        'User-Agent': 'MobotechBackupEngine/1.0',
+        'User-Agent': 'WorkshopBackupEngine/1.0',
       },
     });
     return {
@@ -68,7 +67,7 @@ async function fetchUrlBuffer(url, timeoutMs = 8000) {
       mimeType: res.headers['content-type'] || getMimeType(url),
     };
   } catch (err) {
-    console.warn("[Backup] Could not fetch asset", safeErrorDetails(err));
+    console.warn('[Backup] Could not fetch asset', err?.code || err?.name);
     return null;
   }
 }
@@ -105,7 +104,7 @@ export async function collectAllAssets() {
         });
       }
     } catch (err) {
-      console.warn("⚠️ Error scanning local uploads directory for backup:", safeErrorDetails(err));
+      console.warn('⚠️ Error scanning local uploads directory for backup:', err.message);
     }
   }
 
@@ -175,7 +174,7 @@ export async function collectAllAssets() {
       }
     }
   } catch (err) {
-    console.warn("⚠️ Error collecting shop logo assets:", safeErrorDetails(err));
+    console.warn('⚠️ Error collecting shop logo assets:', err.message);
   }
 
   // 3. Collect from Attachments table
@@ -216,7 +215,7 @@ export async function collectAllAssets() {
       }
     }
   } catch (err) {
-    console.warn("⚠️ Error collecting attachment records:", safeErrorDetails(err));
+    console.warn('⚠️ Error collecting attachment records:', err.message);
   }
 
   // 4. Collect from Supabase Storage bucket ('repair-assets')
@@ -247,12 +246,12 @@ export async function collectAllAssets() {
               });
             }
           } catch (itemErr) {
-            console.warn("[Backup] Storage asset download failed", safeErrorDetails(itemErr));
+            console.warn(`⚠️ Failed to download Supabase Storage file "${sf.name}":`, itemErr.message);
           }
         }
       }
     } catch (sbErr) {
-      console.warn("⚠️ Supabase Storage list error:", safeErrorDetails(sbErr));
+      console.warn('⚠️ Supabase Storage list error:', sbErr.message);
     }
   }
 
@@ -360,13 +359,13 @@ export async function restoreStorageAssetsFromDump(sqlFilePath) {
             env.SUPABASE_STORAGE_BUCKET || 'repair-assets'
           );
         } catch (sbErr) {
-          console.warn("[Restore] Storage asset upload failed", safeErrorDetails(sbErr));
+          console.warn(`⚠️ Could not restore asset "${fileName}" to Supabase Storage:`, sbErr.message);
         }
       }
 
       restoredCount++;
     } catch (itemErr) {
-      console.warn("[Restore] Asset restore failed", safeErrorDetails(itemErr));
+      console.warn(`⚠️ Failed to restore asset "${fileName}":`, itemErr.message);
     }
   }
 

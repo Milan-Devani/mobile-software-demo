@@ -58,7 +58,7 @@ export const CustomerApprovalPage = () => {
       const res = await jobService.submitPublicApproval(lookupIdentifier, decision, rejectionReason);
       setDecisionDone(decision);
       toast.success(res.message || 'Thank you! Your response has been recorded.');
-      fetchApprovalDetails();
+      await fetchApprovalDetails();
     } catch (err) {
       toast.error(err.message || 'Failed to submit decision.');
     } finally {
@@ -92,7 +92,6 @@ export const CustomerApprovalPage = () => {
 
   const est = job.estimate;
   const shop = getShopDetails(job.shop);
-  const currencySymbol = shop.currency_symbol || '₹';
   const isPaymentDone = job && ((Number(job.balance_due || 0) <= 0 && (Number(job.paid_amount || 0) > 0 || Number(job.total_amount || 0) > 0)) || ['DELIVERED', 'CANCELLED'].includes(job.status));
 
   return (
@@ -207,8 +206,8 @@ export const CustomerApprovalPage = () => {
                         <td className="px-3.5 py-2.5 font-medium text-[var(--spatial-text-title)]">Diagnostic Labor & Service</td>
                         <td className="px-3.5 py-2.5 text-center text-[var(--spatial-text-muted)] text-[10px]">—</td>
                         <td className="px-3.5 py-2.5 text-center text-[var(--spatial-text-body)]">1</td>
-                        <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-[var(--spatial-text-muted)]">{currencySymbol}{Number(est.labor_charge).toFixed(2)}</td>
-                        <td className="px-3.5 py-2.5 text-right font-mono tabular-nums font-semibold text-[var(--spatial-text-title)]">{currencySymbol}{Number(est.labor_charge).toFixed(2)}</td>
+                        <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-[var(--spatial-text-muted)]">₹{Number(est.labor_charge).toFixed(2)}</td>
+                        <td className="px-3.5 py-2.5 text-right font-mono tabular-nums font-semibold text-[var(--spatial-text-title)]">₹{Number(est.labor_charge).toFixed(2)}</td>
                       </tr>
                     )}
                     {(est.items || []).map((it, idx) => (
@@ -224,8 +223,8 @@ export const CustomerApprovalPage = () => {
                           )}
                         </td>
                         <td className="px-3.5 py-2.5 text-center text-[var(--spatial-text-body)]">{it.quantity}</td>
-                        <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-[var(--spatial-text-muted)]">{currencySymbol}{Number(it.unit_price).toFixed(2)}</td>
-                        <td className="px-3.5 py-2.5 text-right font-mono tabular-nums font-semibold text-[var(--spatial-text-title)]">{currencySymbol}{Number(it.total_price).toFixed(2)}</td>
+                        <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-[var(--spatial-text-muted)]">₹{Number(it.unit_price).toFixed(2)}</td>
+                        <td className="px-3.5 py-2.5 text-right font-mono tabular-nums font-semibold text-[var(--spatial-text-title)]">₹{Number(it.total_price).toFixed(2)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -238,7 +237,7 @@ export const CustomerApprovalPage = () => {
                     Discount Applied
                     {est.discount_type === 'PERCENTAGE' && est.discount_value ? ` (${est.discount_value}%)` : ''}:
                   </span>
-                  <span className="font-mono tabular-nums">-{currencySymbol}{Number(est.discount).toFixed(2)}</span>
+                  <span className="font-mono tabular-nums">-₹{Number(est.discount).toFixed(2)}</span>
                 </div>
               )}
 
@@ -246,7 +245,7 @@ export const CustomerApprovalPage = () => {
                 <div>
                   <span className="text-xs text-[var(--spatial-text-muted)] font-medium">Estimated Total (Taxes incl.)</span>
                 </div>
-                <span className="text-2xl font-bold font-mono tabular-nums text-[var(--spatial-text-title)]">{currencySymbol}{Number(est.total_amount).toFixed(2)}</span>
+                <span className="text-2xl font-bold font-mono tabular-nums text-[var(--spatial-text-title)]">₹{Number(est.total_amount).toFixed(2)}</span>
               </div>
             </div>
           )}
@@ -256,20 +255,21 @@ export const CustomerApprovalPage = () => {
             <div className="pt-6 border-t border-[var(--spatial-border)] space-y-4">
               <div className="flex flex-col sm:flex-row gap-3">
                 <Button
+                  loadingText="Approving…"
                   variant="success"
                   className="flex-1 py-3 text-sm font-semibold active:scale-98 shadow-sm cursor-pointer"
                   icon={CheckCircle2}
-                  loading={submitting}
+                  disabled={submitting}
                   onClick={() => handleDecision('APPROVE')}
                 >
-                  Approve Repair ({currencySymbol}{Number(est?.total_amount || 0).toFixed(2)})
+                  Approve Repair (₹{Number(est?.total_amount || 0).toFixed(2)})
                 </Button>
 
                 <Button
                   variant="outline"
                   className="py-3 text-sm font-semibold text-rose-600 border-rose-200 dark:border-rose-900/50 hover:bg-rose-500/10 active:scale-98 cursor-pointer"
                   icon={XCircle}
-                  loading={submitting}
+                  disabled={submitting}
                   onClick={() => setShowRejectInput(!showRejectInput)}
                 >
                   Decline Repair Quote
@@ -290,9 +290,10 @@ export const CustomerApprovalPage = () => {
                   />
                   <div className="flex justify-end">
                     <Button
+                      loadingText="Declining…"
                       variant="danger"
                       size="sm"
-                      loading={submitting}
+                      disabled={submitting}
                       onClick={() => handleDecision('REJECT')}
                     >
                       Confirm Rejection

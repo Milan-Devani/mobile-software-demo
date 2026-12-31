@@ -159,8 +159,8 @@ export const VendorDashboard = () => {
         const shop = settingsRes.value?.data?.shop || settingsRes.value?.shop;
         if (shop) setShopProfile(shop);
       }
-    } catch {
-      console.error("Failed to load vendor management data:");
+    } catch (err) {
+      console.error("Failed to load vendor management data:", err);
       toast.error("Failed to refresh vendor data");
     } finally {
       setLoading(false);
@@ -178,10 +178,11 @@ export const VendorDashboard = () => {
   const handleCopyImei = (imei, e) => {
     if (e) e.stopPropagation();
     if (!imei) return;
-    navigator.clipboard.writeText(imei);
+    const pending = navigator.clipboard.writeText(imei);
     setCopiedImei(imei);
     toast.success(`IMEI ${imei} copied!`);
     setTimeout(() => setCopiedImei(""), 2000);
+    return pending;
   };
 
   // Instant Payment Status update
@@ -189,7 +190,7 @@ export const VendorDashboard = () => {
     try {
       await vendorService.updateMobilePaymentStatus(mobileId, newStatus);
       toast.success(`Payment status updated to ${newStatus}`);
-      fetchData();
+      await fetchData();
     } catch (err) {
       toast.error(err.message || "Failed to update payment status");
     }
@@ -200,7 +201,7 @@ export const VendorDashboard = () => {
     try {
       await vendorService.updateMobileStatus(mobileId, newStatus);
       toast.success(`Repair status updated to ${newStatus}`);
-      fetchData();
+      await fetchData();
     } catch (err) {
       toast.error(err.message || "Failed to update repair status");
     }
@@ -209,7 +210,7 @@ export const VendorDashboard = () => {
   // Delete Handset
   const handleDeleteMobile = (mobile, e) => {
     if (e) e.stopPropagation();
-    Swal.fire({
+    return Swal.fire({
       title: `Delete "${mobile.brand} ${mobile.model}"?`,
       text: `IMEI: ${mobile.imei || "N/A"}. This mobile record will be archived to Recycle Bin.`,
       icon: "warning",
@@ -222,7 +223,7 @@ export const VendorDashboard = () => {
         try {
           await vendorService.deleteVendorMobile(mobile.id);
           toast.success("Mobile record deleted successfully");
-          fetchData();
+          await fetchData();
         } catch (err) {
           toast.error(err.message || "Failed to delete mobile record");
         }
@@ -256,7 +257,7 @@ export const VendorDashboard = () => {
   // Bulk Delete Vendors
   const handleBulkDeleteVendors = () => {
     if (selectedVendorIds.length === 0) return;
-    Swal.fire({
+    return Swal.fire({
       title: `Delete ${selectedVendorIds.length} Vendor(s)?`,
       text: `Are you sure you want to remove the ${selectedVendorIds.length} selected vendor(s)? Any active test mobiles or records linked to them will also be archived.`,
       icon: "warning",
@@ -272,7 +273,7 @@ export const VendorDashboard = () => {
             `${selectedVendorIds.length} vendor(s) deleted successfully`,
           );
           setSelectedVendorIds([]);
-          fetchData();
+          await fetchData();
         } catch (err) {
           toast.error(err.message || "Failed to delete selected vendors");
         }
@@ -283,7 +284,7 @@ export const VendorDashboard = () => {
   // Delete Single Vendor
   const handleDeleteVendor = (vendor, e) => {
     if (e) e.stopPropagation();
-    Swal.fire({
+    return Swal.fire({
       title: `Delete Vendor "${vendor.name}"?`,
       text: `Are you sure you want to delete ${vendor.name} (${vendor.shop_name || "Vendor"})? Any linked records will be archived to Recycle Bin.`,
       icon: "warning",
@@ -297,7 +298,7 @@ export const VendorDashboard = () => {
           await vendorService.deleteVendor(vendor.id, true);
           toast.success(`Vendor "${vendor.name}" deleted`);
           setSelectedVendorIds((prev) => prev.filter((id) => id !== vendor.id));
-          fetchData();
+          await fetchData();
         } catch (err) {
           toast.error(err.message || "Failed to delete vendor");
         }
@@ -771,7 +772,9 @@ export const VendorDashboard = () => {
 
                               {/* IMEI Number */}
                               <td className="px-5 py-3.5 whitespace-nowrap">
-                                <div
+                                <Button
+                                  variant="unstyled"
+                                  loadingText="Copying…"
                                   onClick={(e) => handleCopyImei(mob.imei, e)}
                                   className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-[var(--spatial-bg-card-subtle)] border border-[var(--spatial-border)] font-mono text-xs font-semibold text-[var(--spatial-text-title)] hover:border-sky-500 hover:text-sky-400 transition-colors cursor-pointer"
                                   title="Click to copy IMEI"
@@ -782,7 +785,7 @@ export const VendorDashboard = () => {
                                   ) : (
                                     <Copy className="w-3 h-3 text-[var(--spatial-text-muted)]" />
                                   )}
-                                </div>
+                                </Button>
                               </td>
 
                               {/* Dispatched Vendor */}
@@ -870,14 +873,15 @@ export const VendorDashboard = () => {
                                   </button>
 
                                   {/* Delete */}
-                                  <button
+                                  <Button
+                                    variant="unstyled"
                                     type="button"
                                     onClick={(e) => handleDeleteMobile(mob, e)}
                                     className="p-1.5 rounded-lg text-rose-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
                                     title="Delete Handset"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
+                                  </Button>
                                 </div>
                               </td>
                             </tr>
@@ -998,7 +1002,9 @@ export const VendorDashboard = () => {
 
                               {/* IMEI Number */}
                               <td className="px-5 py-3.5 whitespace-nowrap">
-                                <div
+                                <Button
+                                  variant="unstyled"
+                                  loadingText="Copying…"
                                   onClick={(e) => handleCopyImei(mob.imei, e)}
                                   className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-[var(--spatial-bg-card-subtle)] border border-[var(--spatial-border)] font-mono text-xs font-semibold text-[var(--spatial-text-title)] hover:border-emerald-500 hover:text-emerald-400 transition-colors cursor-pointer"
                                   title="Click to copy IMEI"
@@ -1009,7 +1015,7 @@ export const VendorDashboard = () => {
                                   ) : (
                                     <Copy className="w-3 h-3 text-[var(--spatial-text-muted)]" />
                                   )}
-                                </div>
+                                </Button>
                               </td>
 
                               {/* Sending Vendor */}
@@ -1101,14 +1107,15 @@ export const VendorDashboard = () => {
                                   </button>
 
                                   {/* Delete */}
-                                  <button
+                                  <Button
+                                    variant="unstyled"
                                     type="button"
                                     onClick={(e) => handleDeleteMobile(mob, e)}
                                     className="p-1.5 rounded-lg text-rose-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
                                     title="Delete Handset"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
+                                  </Button>
                                 </div>
                               </td>
                             </tr>
@@ -1402,14 +1409,15 @@ export const VendorDashboard = () => {
                                     </button>
 
                                     {/* Delete */}
-                                    <button
+                                    <Button
+                                      variant="unstyled"
                                       type="button"
                                       onClick={(e) => handleDeleteVendor(v, e)}
                                       className="p-1.5 rounded-lg text-rose-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
                                       title="Delete Vendor"
                                     >
                                       <Trash2 className="w-3.5 h-3.5" />
-                                    </button>
+                                    </Button>
                                   </div>
                                 </td>
                               </tr>

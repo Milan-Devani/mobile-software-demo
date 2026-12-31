@@ -138,6 +138,8 @@ CREATE TABLE public.parts (
     brand VARCHAR(100),
     category VARCHAR(100) DEFAULT 'Display',
     compatible_models TEXT,
+    variant_color TEXT,
+    variant_quality TEXT,
     purchase_cost NUMERIC(12, 2) NOT NULL DEFAULT 0.00,
     selling_price NUMERIC(12, 2) NOT NULL DEFAULT 0.00,
     stock_quantity INT NOT NULL DEFAULT 0,

@@ -52,8 +52,8 @@ export default function VendorLedger() {
       if (!selectedVendorId && list.length > 0) {
         setSelectedVendorId(list[0].id);
       }
-    } catch {
-      console.error("Failed to load vendors");
+    } catch (err) {
+      console.error('Failed to load vendors', err);
     }
   };
 
@@ -82,8 +82,8 @@ export default function VendorLedger() {
       }
       setStatement(data);
       setTotalEntries(total);
-    } catch {
-      console.error("Failed to fetch vendor ledger");
+    } catch (err) {
+      console.error('Failed to fetch vendor ledger', err);
     } finally {
       if (requestId === ledgerRequestIdRef.current) setLoading(false);
     }
@@ -155,8 +155,8 @@ export default function VendorLedger() {
     let allEntries = [];
     try {
       allEntries = await fetchAllMatchingEntries();
-    } catch {
-      console.error("Failed to export vendor ledger");
+    } catch (err) {
+      console.error('Failed to export vendor ledger', err);
       return;
     }
     if (allEntries.length === 0) return;
@@ -192,8 +192,8 @@ export default function VendorLedger() {
         window.print();
         setPrintEntries(null);
       }, 80);
-    } catch {
-      console.error("Failed to prepare ledger for printing");
+    } catch (err) {
+      console.error('Failed to prepare ledger for printing', err);
       window.print();
     }
   };
@@ -220,16 +220,19 @@ export default function VendorLedger() {
 
         <div className="flex items-center gap-2 flex-wrap">
           <button
+            aria-busy={loading}
             onClick={fetchLedger}
             disabled={loading}
             className="p-2.5 rounded-xl bg-[var(--spatial-bg-card)] hover:bg-[var(--spatial-bg-card-subtle)] text-[var(--spatial-text-body)] border border-[var(--spatial-border)] transition-all active:scale-95 flex items-center gap-2 text-sm cursor-pointer"
             title="Refresh Ledger"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-apple-blue' : ''}`} />
-            <span className="hidden sm:inline">Refresh</span>
+            <span className="sr-only sm:not-sr-only">{loading ? 'Refreshing…' : 'Refresh'}</span>
           </button>
 
-          <button
+          <Button
+            variant="unstyled"
+            loadingText="Exporting…"
             onClick={exportToCSV}
             disabled={!totalEntries}
             className="px-3.5 py-2.5 rounded-xl bg-[var(--spatial-bg-card)] hover:bg-[var(--spatial-bg-card-subtle)] text-[var(--spatial-text-body)] border border-[var(--spatial-border)] transition-all active:scale-95 flex items-center gap-2 text-sm font-medium disabled:opacity-50 cursor-pointer"
@@ -237,9 +240,11 @@ export default function VendorLedger() {
           >
             <Download className="w-4 h-4" />
             <span className="hidden sm:inline">Export CSV</span>
-          </button>
+          </Button>
 
-          <button
+          <Button
+            variant="unstyled"
+            loadingText="Preparing print…"
             onClick={handlePrint}
             disabled={!totalEntries}
             className="px-3.5 py-2.5 rounded-xl bg-[var(--spatial-bg-card)] hover:bg-[var(--spatial-bg-card-subtle)] text-[var(--spatial-text-body)] border border-[var(--spatial-border)] transition-all active:scale-95 flex items-center gap-2 text-sm font-medium disabled:opacity-50 cursor-pointer"
@@ -247,7 +252,7 @@ export default function VendorLedger() {
           >
             <Printer className="w-4 h-4" />
             <span className="hidden sm:inline">Print</span>
-          </button>
+          </Button>
 
           <Button
             variant="primary"

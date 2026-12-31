@@ -32,7 +32,7 @@ import { salesService } from '../../services/salesService';
 import { settingsService } from '../../services/settingsService';
 import { SameToSameBillPrintable } from '../../components/sales/SameToSameBillPrintable';
 import {
-  shopCurrencyFormatter,
+  formatIndianCurrency,
   formatInvoiceDate,
   cleanWarrantyText,
   calculatePendingWarranty,
@@ -57,7 +57,6 @@ export const SalesList = () => {
   const [loading, setLoading] = useState(true);
   const [selectedIds, setSelectedIds] = useState([]);
   const [shopProfile, setShopProfile] = useState(null);
-  const formatIndianCurrency = shopCurrencyFormatter(shopProfile);
 
   // Selected sale for viewing / printing modal
   const [selectedSale, setSelectedSale] = useState(null);
@@ -147,9 +146,9 @@ export const SalesList = () => {
       const totalCount = res?.data?.total !== undefined ? res.data.total : (res?.total !== undefined ? res.total : (Array.isArray(list) ? list.length : 0));
       setSales(list);
       setTotal(totalCount);
-    } catch {
+    } catch (err) {
       if (!isLatest()) return;
-      console.error("Failed to load sales list:");
+      console.error('Failed to load sales list:', err);
       toast.error('Failed to load sales bills');
     } finally {
       if (isLatest()) setLoading(false);
@@ -247,7 +246,7 @@ export const SalesList = () => {
 
   const handleDelete = (e, sale) => {
     e.stopPropagation();
-    Swal.fire({
+    return Swal.fire({
       title: 'Delete this Sales Bill?',
       text: `Are you sure you want to permanently delete Invoice #${sale.invoice_number || sale.invoice_no_seq} for ${sale.customer_name}?`,
       icon: 'warning',
@@ -273,7 +272,7 @@ export const SalesList = () => {
 
   const handleBulkDelete = () => {
     if (selectedIds.length === 0) return;
-    Swal.fire({
+    return Swal.fire({
       title: `Delete ${selectedIds.length} Sales Bill(s)?`,
       text: 'All selected customer bills, tax summaries, and warranty audit records will be permanently removed.',
       icon: 'warning',
@@ -287,7 +286,7 @@ export const SalesList = () => {
           const res = await salesService.bulkDeleteSales(selectedIds);
           toast.success(res.message || `Deleted ${selectedIds.length} bills`);
           setSelectedIds([]);
-          fetchSales();
+          await fetchSales();
         } catch (err) {
           toast.error(err.message || 'Failed to delete bills');
         }
@@ -306,7 +305,7 @@ export const SalesList = () => {
       toast.loading('Generating invoice PDF...', { id: 'pdf-toast' });
       await salesService.downloadSalePdf(sale.id, sale.invoice_number || sale.invoice_no_seq);
       toast.success('Invoice PDF downloaded successfully!', { id: 'pdf-toast' });
-    } catch {
+    } catch (err) {
       toast.error('Failed to download invoice PDF', { id: 'pdf-toast' });
     }
   };
@@ -704,14 +703,15 @@ export const SalesList = () => {
                         >
                           <div className="flex items-center justify-center gap-1.5">
                             {/* Download PDF Invoice */}
-                            <button
+                            <Button
+                              variant="unstyled"
                               type="button"
                               onClick={(e) => handleDownloadPdf(e, sale)}
                               className="p-1.5 rounded-lg text-indigo-500 dark:text-indigo-400 hover:bg-indigo-500/10 transition-all cursor-pointer active:scale-95"
                               title="Download Real Invoice PDF"
                             >
                               <Download className="w-4 h-4" />
-                            </button>
+                            </Button>
 
                             {/* View / Print Bill Modal */}
                             <button
@@ -724,24 +724,26 @@ export const SalesList = () => {
                             </button>
 
                             {/* Send Real Invoice PDF directly to Customer */}
-                            <button
+                            <Button
+                              variant="unstyled"
                               type="button"
                               onClick={(e) => handleShareWhatsApp(e, sale)}
                               className="p-1.5 rounded-lg text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 transition-all cursor-pointer active:scale-95"
                               title="Send Real Invoice PDF Directly to Customer Number"
                             >
                               <Share2 className="w-4 h-4" />
-                            </button>
+                            </Button>
 
                             {/* Delete Bill */}
-                            <button
+                            <Button
+                              variant="unstyled"
                               type="button"
                               onClick={(e) => handleDelete(e, sale)}
                               className="p-1.5 rounded-lg text-rose-500 dark:text-rose-400 hover:bg-rose-500/10 transition-all cursor-pointer active:scale-95"
                               title="Delete Sales Bill"
                             >
                               <Trash2 className="w-4 h-4" />
-                            </button>
+                            </Button>
                           </div>
                         </td>
                       </tr>

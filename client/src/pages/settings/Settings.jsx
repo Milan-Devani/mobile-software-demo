@@ -41,7 +41,7 @@ import { DEMO_SHOP, getInstagramQrSource } from '../../utils/shopProfile';
 import { authService } from '../../services/authService';
 import { API_BASE_URL } from '../../services/api';
 import { Card, EmptyState, DetailSkeleton } from '../../components/common/Card';
-import { Button } from '../../components/common/Button';
+import { Button, SubmitForm } from '../../components/common/Button';
 import { Modal } from '../../components/common/Modal';
 import { Badge } from '../../components/common/Badge';
 import { WhatsAppQrModal } from '../../components/common/WhatsAppQrModal';
@@ -92,7 +92,6 @@ export const Settings = () => {
   const [usersList, setUsersList] = useState([]); // current page only
   const [usersTotal, setUsersTotal] = useState(0);
   const [userCounts, setUserCounts] = useState({});
-  const [isSaving, setIsSaving] = useState(false);
 
   // User search & filter
   const [userSearch, setUserSearch] = useState('');
@@ -115,7 +114,6 @@ export const Settings = () => {
   // WhatsApp Modal & Unlink state
   const [showWaModal, setShowWaModal] = useState(false);
   const [waStatus, setWaStatus] = useState({ isConnected: false });
-  const [isUnlinkingWa, setIsUnlinkingWa] = useState(false);
 
   // Custom Sender Email state
   const [isEditingSenderEmail, setIsEditingSenderEmail] = useState(false);
@@ -134,9 +132,8 @@ export const Settings = () => {
   const instagramQrInputRef = useRef(null);
 
   // Automatically resolve Instagram QR preview from direct image OR auto-generate from profile link/handle
-  const instagramQrSource = getInstagramQrSource(shop);
   useEffect(() => {
-    const raw = instagramQrSource;
+    const raw = getInstagramQrSource(shop);
     if (!raw) {
       setInstagramQrPreview('');
       return;
@@ -174,14 +171,14 @@ export const Settings = () => {
       .then((dataUrl) => {
         setInstagramQrPreview(dataUrl);
       })
-      .catch((_err) => {
-        console.error("Failed to generate Instagram QR from link:");
+      .catch((err) => {
+        console.error('Failed to generate Instagram QR from link:', err);
         setInstagramQrPreview('');
       })
       .finally(() => {
         setIsGeneratingQr(false);
       });
-  }, [instagramQrSource]);
+  }, [shop.instagram_qr_url, shop.instagram_url]);
 
   const validateAndUploadImage = async (file, fieldName) => {
     if (!file) return;
@@ -231,7 +228,7 @@ export const Settings = () => {
             : 'Instagram QR code uploaded successfully! Click "Save Shop Profile" to save.'
       );
     } catch (err) {
-      console.error("Image upload failed:");
+      console.error('Image upload failed:', err);
       toast.error(err.response?.data?.message || err.message || 'Failed to upload image. Please try again.');
     } finally {
       if (fieldName === 'logo_url_dark') {
@@ -352,15 +349,12 @@ export const Settings = () => {
   const handleSaveShopProfile = async (e) => {
     e.preventDefault();
     try {
-      setIsSaving(true);
       const savedShop = await settingsService.updateShopProfile(shop);
       setShop(savedShop);
       dispatch(setShopProfile(savedShop));
       toast.success('Shop profile updated successfully!');
     } catch (err) {
       toast.error(err.message || 'Failed to update shop profile');
-    } finally {
-      setIsSaving(false);
     }
   };
 
@@ -451,7 +445,6 @@ export const Settings = () => {
     if (!result.isConfirmed) return;
 
     try {
-      setIsUnlinkingWa(true);
       const apiBase = API_BASE_URL;
       const token = localStorage.getItem('token');
       const res = await fetch(`${apiBase}/whatsapp/disconnect`, {
@@ -471,15 +464,12 @@ export const Settings = () => {
       }
     } catch {
       toast.error('Failed to unlink WhatsApp device');
-    } finally {
-      setIsUnlinkingWa(false);
     }
   };
 
   const handleCreateUser = async (e) => {
     e.preventDefault();
     try {
-      setIsSaving(true);
       await authService.createUser({
         full_name: newUserName,
         email: newUserEmail,
@@ -495,16 +485,14 @@ export const Settings = () => {
       setShowNewUserPassword(false);
       setNewUserPhone('');
       setNewUserRole('technician');
-      fetchSettings();
+      await fetchSettings();
     } catch (err) {
       toast.error(err.message || 'Failed to create user');
-    } finally {
-      setIsSaving(false);
     }
   };
 
   const handleConfirmResetAppearance = () => {
-    Swal.fire({
+    return Swal.fire({
       title: 'Reset Appearance to Defaults?',
       text: 'This will restore Dark Spatial style, Dark mode, and Full animations.',
       icon: 'warning',
@@ -545,7 +533,7 @@ export const Settings = () => {
         await authService.deleteUser(u.id);
         toast.success(`User ${u.full_name || u.email} deleted`);
         setUserSelectedIds((prev) => prev.filter((id) => id !== u.id));
-        fetchSettings();
+        await fetchSettings();
       } catch (err) {
         toast.error(err.message || 'Failed to delete user');
       }
@@ -579,7 +567,7 @@ export const Settings = () => {
         const res = await authService.bulkDeleteUsers(validIds);
         toast.success(res.message || `Deleted ${validIds.length} users`);
         setUserSelectedIds([]);
-        fetchSettings();
+        await fetchSettings();
       } catch (err) {
         toast.error(err.message || 'Failed to delete selected users');
       } finally {
@@ -776,14 +764,16 @@ export const Settings = () => {
             title="Spatial UI Design Styles"
             subtitle="Choose between three crafted spatial computing themes. Applied immediately without page reload."
             action={
-              <button
+              <Button
+                variant="unstyled"
+                loadingText="Resetting…"
                 type="button"
                 onClick={handleConfirmResetAppearance}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--spatial-text-muted)] hover:text-[var(--spatial-text-title)] hover:bg-[var(--spatial-bg-card-subtle)] border border-[var(--spatial-border)] transition-colors active:scale-95"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Reset to Default</span>
-              </button>
+              </Button>
             }
           >
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -955,7 +945,7 @@ export const Settings = () => {
             title="Shop Profile & Business Details"
             subtitle="Printed on Job Sheets, Invoices, and sent in delivery notifications. Leave a field blank to use its demo details."
           >
-          <form onSubmit={handleSaveShopProfile} className="space-y-4">
+          <SubmitForm onSubmit={handleSaveShopProfile} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-[var(--spatial-text-title)] uppercase mb-1">
@@ -1027,7 +1017,6 @@ export const Settings = () => {
                   ['website', 'Website', 'example.com'],
                   ['instagram_url', 'Instagram Profile', '@yourshop'],
                   ['facebook_url', 'Facebook Page', 'facebook.com/yourshop'],
-                  ['google_review_url', 'Google Review Link', 'Paste your shop review link'],
                 ].map(([field, label, placeholder]) => (
                   <div key={field}>
                     <label htmlFor={`shop-${field}`} className="block text-xs font-bold text-[var(--spatial-text-title)] uppercase mb-1">{label}</label>
@@ -1116,6 +1105,7 @@ export const Settings = () => {
 
                       <div className="flex items-center gap-2">
                         <button
+                          aria-busy={isUploadingLogo}
                           type="button"
                           disabled={isUploadingLogo}
                           onClick={() => logoInputRef.current?.click()}
@@ -1198,6 +1188,7 @@ export const Settings = () => {
 
                       <div className="flex items-center gap-2">
                         <button
+                          aria-busy={isUploadingLogoDark}
                           type="button"
                           disabled={isUploadingLogoDark}
                           onClick={() => logoDarkInputRef.current?.click()}
@@ -1287,6 +1278,7 @@ export const Settings = () => {
 
                       <div className="flex items-center gap-2">
                         <button
+                          aria-busy={isUploadingInstagramQr}
                           type="button"
                           disabled={isUploadingInstagramQr}
                           onClick={() => instagramQrInputRef.current?.click()}
@@ -1321,28 +1313,13 @@ export const Settings = () => {
                 </div>
               </div>
 
-              <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {[
-                  ['bank_name', 'Bank Name'], ['account_name', 'Account Holder'],
-                  ['account_number', 'Account Number'], ['branch', 'Bank Branch'],
-                  ['ifsc', 'IFSC / Routing Code'], ['upi_id', 'UPI ID'],
-                ].map(([field, label]) => (
-                  <div key={field}>
-                    <label htmlFor={`shop-bank-${field}`} className="block text-xs font-bold text-[var(--spatial-text-title)] uppercase mb-1">{label}</label>
-                    <input id={`shop-bank-${field}`} type="text" value={shop.bank_details?.[field] || ''}
-                      onChange={e => setShop({ ...shop, bank_details: { ...shop.bank_details, [field]: e.target.value } })}
-                      className="w-full px-3 py-2 spatial-input rounded-xl text-xs" />
-                  </div>
-                ))}
-              </div>
-
               <div className="sm:col-span-2">
                 <label className="block text-xs font-bold text-[var(--spatial-text-title)] uppercase mb-1">
                   TERMS AND CONDITIONS (Printed on all documents)
                 </label>
                 <textarea
                   rows={15}
-                  value={Array.isArray(shop.terms_conditions) ? shop.terms_conditions.join('\n') : (shop.terms_conditions || '')}
+                  value={shop.terms_conditions || ''}
                   onChange={(e) => setShop({ ...shop, terms_conditions: e.target.value })}
                   className="w-full px-3 py-2 spatial-input rounded-xl text-xs"
                   placeholder="Enter terms and conditions that should appear on invoices, job sheets, and all printable documents..."
@@ -1354,11 +1331,11 @@ export const Settings = () => {
             </div>
 
             <div className="flex justify-end pt-3 border-t border-[var(--spatial-border)]">
-              <Button type="submit" size="sm" icon={Save} loading={isSaving}>
+              <Button loadingText="Saving…" type="submit" size="sm" icon={Save}>
                 Save Shop Profile
               </Button>
             </div>
-          </form>
+          </SubmitForm>
         </Card>
         </div>
       )}
@@ -1506,14 +1483,15 @@ export const Settings = () => {
                               Active
                             </span>
                             {isAdminLike && u.id !== user?.id && (
-                              <button
+                              <Button
+                                variant="unstyled"
                                 type="button"
                                 onClick={() => handleDeleteUser(u)}
                                 className="p-1 text-[var(--spatial-text-muted)] hover:text-rose-400 hover:bg-rose-500/10 rounded transition-colors"
                                 title="Delete Staff Member"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
-                              </button>
+                              </Button>
                             )}
                           </div>
                         </div>
@@ -1610,14 +1588,15 @@ export const Settings = () => {
                             </td>
                             <td className="px-5 py-3.5 text-center whitespace-nowrap">
                               {isAdminLike && u.id !== user?.id ? (
-                                <button
+                                <Button
+                                  variant="unstyled"
                                   type="button"
                                   onClick={() => handleDeleteUser(u)}
                                   className="p-1 text-[var(--spatial-text-muted)] hover:text-rose-400 hover:bg-rose-500/10 rounded transition-colors"
                                   title="Delete User"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
-                                </button>
+                                </Button>
                               ) : (
                                 <span className="text-[10px] text-[var(--spatial-text-muted)] font-mono">
                                   {u.id === user?.id ? 'You' : '—'}
@@ -1700,20 +1679,17 @@ export const Settings = () => {
                 </button>
 
                 {waStatus?.isConnected && (
-                  <button
+                  <Button
+                    variant="unstyled"
+                    loadingText="Unlinking…"
                     type="button"
                     onClick={handleUnlinkWhatsApp}
-                    disabled={isUnlinkingWa}
                     className="px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 disabled:opacity-50 transition-colors cursor-pointer"
                     title="Unlink WhatsApp device"
                   >
-                    {isUnlinkingWa ? (
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <LogOut className="w-3.5 h-3.5" />
-                    )}
+                    <LogOut className="w-3.5 h-3.5" />
                     <span>Unlink</span>
-                  </button>
+                  </Button>
                 )}
 
                 <label className="flex items-center gap-1.5 cursor-pointer border-l border-[var(--spatial-border)] pl-3">
@@ -1769,7 +1745,7 @@ export const Settings = () => {
                     </button> */}
                   </div>
                 ) : (
-                  <form onSubmit={handleSaveSenderEmail} className="mt-2 flex flex-wrap items-center gap-2">
+                  <SubmitForm onSubmit={handleSaveSenderEmail} className="mt-2 flex flex-wrap items-center gap-2">
                     <div className="relative">
                       <Mail className="w-3.5 h-3.5 text-[var(--spatial-text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2" />
                       <input
@@ -1783,6 +1759,7 @@ export const Settings = () => {
                       />
                     </div>
                     <button
+                      aria-busy={isSavingSenderEmail}
                       type="submit"
                       disabled={isSavingSenderEmail}
                       className="px-3 py-1 bg-sky-500 hover:bg-sky-600 disabled:opacity-50 text-white text-xs font-semibold rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
@@ -1792,7 +1769,7 @@ export const Settings = () => {
                       ) : (
                         <Check className="w-3 h-3" />
                       )}
-                      <span>Save</span>
+                      <span>{isSavingSenderEmail ? 'Saving…' : 'Save'}</span>
                     </button>
                     <button
                       type="button"
@@ -1801,12 +1778,13 @@ export const Settings = () => {
                     >
                       Cancel
                     </button>
-                  </form>
+                  </SubmitForm>
                 )}
               </div>
 
               <div className="flex items-center gap-2 sm:gap-3 flex-wrap self-start sm:self-center">
                 <button
+                  aria-busy={isSendingTestEmail}
                   type="button"
                   onClick={handleSendTestEmail}
                   disabled={isSendingTestEmail}
@@ -1871,7 +1849,7 @@ export const Settings = () => {
         title="Add Shop Staff / Technician Account"
         subtitle="Create login account for an employee or technician"
       >
-        <form onSubmit={handleCreateUser} className="space-y-4">
+        <SubmitForm onSubmit={handleCreateUser} className="space-y-4">
           <div>
             <label className="block text-xs font-bold text-[var(--spatial-text-title)] uppercase mb-1">
               Full Name *
@@ -1968,11 +1946,11 @@ export const Settings = () => {
             >
               Cancel
             </Button>
-            <Button type="submit" size="sm" loading={isSaving}>
+            <Button loadingText="Creating…" type="submit" size="sm">
               Create Account
             </Button>
           </div>
-        </form>
+        </SubmitForm>
       </Modal>
 
       {/* WhatsApp Linked Device Modal */}

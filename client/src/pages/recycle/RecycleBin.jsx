@@ -126,8 +126,8 @@ export const RecycleBin = () => {
       if (data.counts || res?.counts) {
         setCounts(data.counts || res?.counts);
       }
-    } catch {
-      console.error("Failed to load recycle bin items:");
+    } catch (err) {
+      console.error('Failed to load recycle bin items:', err);
       toast.error('Failed to load recycle bin records.');
     } finally {
       setLoading(false);
@@ -331,6 +331,7 @@ export const RecycleBin = () => {
         <div className="flex items-center gap-2">
           {counts.total > 0 && (
             <Button
+              loadingText="Emptying…"
               type="button"
               variant="danger"
               size="sm"
@@ -443,7 +444,9 @@ export const RecycleBin = () => {
                   {selectedIds.length} of {totalCount} item(s) selected
                 </span>
                 <div className="flex items-center gap-3">
-                  <button
+                  <Button
+                    variant="unstyled"
+                    loadingText="Restoring…"
                     type="button"
                     onClick={handleBulkRestore}
                     disabled={actionLoading}
@@ -452,8 +455,10 @@ export const RecycleBin = () => {
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     Restore Selected ({selectedIds.length})
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="unstyled"
+                    loadingText="Deleting…"
                     type="button"
                     onClick={handleBulkPermanentlyDelete}
                     disabled={actionLoading}
@@ -462,7 +467,7 @@ export const RecycleBin = () => {
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     Delete Permanently ({selectedIds.length})
-                  </button>
+                  </Button>
                   <button
                     type="button"
                     onClick={() => setSelectedIds([])}
@@ -588,7 +593,9 @@ export const RecycleBin = () => {
                           onClick={(e) => e.stopPropagation()}
                         >
                           <div className="flex items-center justify-center gap-2">
-                            <button
+                            <Button
+                              variant="unstyled"
+                              loadingText="Restoring…"
                               type="button"
                               onClick={(e) => handleRestoreSingle(item, e)}
                               disabled={actionLoading}
@@ -597,8 +604,9 @@ export const RecycleBin = () => {
                             >
                               <RotateCcw className="w-3 h-3" />
                               <span>Restore</span>
-                            </button>
-                            <button
+                            </Button>
+                            <Button
+                              variant="unstyled"
                               type="button"
                               onClick={(e) => handleDeletePermanentlySingle(item, e)}
                               disabled={actionLoading}
@@ -606,7 +614,7 @@ export const RecycleBin = () => {
                               title="Permanently delete immediately"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                            </Button>
                           </div>
                         </td>
                       </tr>

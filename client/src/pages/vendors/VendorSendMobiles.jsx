@@ -21,7 +21,7 @@ import {
   EmptyState,
   TableSkeleton,
 } from "../../components/common/Card";
-import { Button } from "../../components/common/Button";
+import { Button, SubmitForm } from "../../components/common/Button";
 import { SpatialSelect } from "../../components/common/SpatialSelect";
 import { SpatialDrawer } from "../../components/common/SpatialDrawer";
 import { SpatialPagination } from "../../components/common/SpatialPagination";
@@ -187,8 +187,8 @@ export const VendorSendMobiles = () => {
 
       setDispatchedMobiles(list);
       setTotalDispatched(totalCount);
-    } catch {
-      console.error("Failed to load dispatched mobiles:");
+    } catch (err) {
+      console.error("Failed to load dispatched mobiles:", err);
       toast.error("Failed to load dispatched handsets");
     } finally {
       setTableLoading(false);
@@ -233,8 +233,8 @@ export const VendorSendMobiles = () => {
           const shop = settingsRes.value?.data?.shop || settingsRes.value?.shop;
           if (shop) setShopProfile(shop);
         }
-      } catch {
-        console.error("Failed to init send mobiles:");
+      } catch (err) {
+        console.error("Failed to init send mobiles:", err);
       } finally {
         setLoadingInit(false);
       }
@@ -290,6 +290,7 @@ export const VendorSendMobiles = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (!vendorId) {
       toast.error("Please select a destination vendor / lab partner.");
       return;
@@ -373,12 +374,12 @@ export const VendorSendMobiles = () => {
         setNotes("");
 
         // Refresh next chalan number & table
-        vendorService.getNextTxnNumber("SEND_TO_VENDOR").then((nextRes) => {
+        const nextNumber = vendorService.getNextTxnNumber("SEND_TO_VENDOR").then((nextRes) => {
           const num = nextRes?.data?.txnNumber || nextRes?.txnNumber;
           if (num) setTxnNumber(num);
         });
         setPage(1);
-        fetchDispatchedMobiles();
+        await Promise.allSettled([nextNumber, fetchDispatchedMobiles()]);
       }
     } catch (err) {
       toast.error(err.message || "Failed to dispatch mobiles");
@@ -447,7 +448,7 @@ export const VendorSendMobiles = () => {
       } else {
         toast.error("Chalan details not found");
       }
-    } catch {
+    } catch (err) {
       toast.error("Failed to load chalan details");
     }
   };
@@ -630,7 +631,9 @@ export const VendorSendMobiles = () => {
                 </span>
                 <div className="flex items-center gap-3">
                   {selectedMobileIds.length === dispatchedMobiles.length && (
-                    <button
+                    <Button
+                      variant="unstyled"
+                      loadingText="Deleting…"
                       type="button"
                       onClick={handleDeleteSelected}
                       className="inline-flex items-center gap-1 font-bold text-rose-500 hover:text-rose-400 cursor-pointer text-xs"
@@ -638,7 +641,7 @@ export const VendorSendMobiles = () => {
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       Delete All ({selectedMobileIds.length})
-                    </button>
+                    </Button>
                   )}
                   <button
                     type="button"
@@ -811,14 +814,15 @@ export const VendorSendMobiles = () => {
                           onClick={(e) => e.stopPropagation()}
                         >
                           {mob.send_txn_id ? (
-                            <button
+                            <Button
+                              variant="unstyled"
                               type="button"
                               onClick={(e) => handleViewChalan(mob, e)}
                               className="p-1.5 rounded-lg text-slate-400 hover:text-sky-400 hover:bg-sky-500/10 border border-transparent hover:border-sky-500/20 transition-all cursor-pointer"
                               title="View Dispatch Chalan"
                             >
                               <Eye className="w-3.5 h-3.5" />
-                            </button>
+                            </Button>
                           ) : (
                             <span className="text-slate-600">—</span>
                           )}
@@ -880,6 +884,7 @@ export const VendorSendMobiles = () => {
             </Button>
 
             <Button
+              loadingText="Saving…"
               type="button"
               variant="primary"
               icon={Save}
@@ -891,7 +896,7 @@ export const VendorSendMobiles = () => {
           </div>
         }
       >
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <SubmitForm onSubmit={handleSubmit} className="space-y-6">
           {/* SECTION 1: DISPATCH DETAILS & DESTINATION VENDOR */}
           <Card
             title="1. Dispatch Details & Destination Vendor"
@@ -1235,7 +1240,7 @@ export const VendorSendMobiles = () => {
               />
             </div>
           </Card>
-        </form>
+        </SubmitForm>
       </SpatialDrawer>
 
       {/* Result Printable / WhatsApp Modal */}

@@ -3,7 +3,7 @@ import { Save } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { customerService } from '../../services/customerService';
 import { Modal } from '../common/Modal';
-import { Button } from '../common/Button';
+import { Button, SubmitForm } from '../common/Button';
 import {
   isValidPhoneNumber,
   MAX_PHONE_INPUT_LENGTH,
@@ -133,7 +133,7 @@ export const CustomerEditModal = ({ isOpen, onClose, customer, onSuccess, onSave
       subtitle={`Update contact details & alternate numbers for ${customer.customer_code || 'customer'}`}
       maxWidth="max-w-2xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <SubmitForm onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="block text-xs font-bold text-[var(--spatial-text-title)] uppercase mb-1">
             Full Name *
@@ -340,11 +340,11 @@ export const CustomerEditModal = ({ isOpen, onClose, customer, onSuccess, onSave
           <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={isSubmitting}>
             Cancel
           </Button>
-          <Button type="submit" size="sm" icon={Save} loading={isSubmitting}>
+          <Button loadingText="Saving…" type="submit" size="sm" icon={Save} loading={isSubmitting}>
             Save Changes
           </Button>
         </div>
-      </form>
+      </SubmitForm>
     </Modal>
   );
 };

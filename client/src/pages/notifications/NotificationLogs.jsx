@@ -97,7 +97,7 @@ export const NotificationLogs = () => {
         type: log.message_type,
       });
       toast.success(`Notification re-queued for ${log.recipient}!`);
-      fetchLogs();
+      await fetchLogs();
     } catch (err) {
       toast.error(err.message || 'Failed to resend notification');
     }
@@ -143,7 +143,7 @@ export const NotificationLogs = () => {
         await notificationService.deleteNotification(log.id);
         toast.success('Notification log removed');
         setSelectedIds((prev) => prev.filter((id) => id !== log.id));
-        fetchLogs();
+        await fetchLogs();
       } catch (err) {
         toast.error(err.message || 'Failed to delete notification log');
       }
@@ -173,7 +173,7 @@ export const NotificationLogs = () => {
         const res = await notificationService.bulkDeleteNotifications(selectedIds);
         toast.success(res.message || `Deleted ${selectedIds.length} logs`);
         setSelectedIds([]);
-        fetchLogs();
+        await fetchLogs();
       } catch (err) {
         toast.error(err.message || 'Failed to delete selected logs');
       } finally {
@@ -209,7 +209,7 @@ export const NotificationLogs = () => {
             Audit trail of customer automated messages sent via Email and WhatsApp
           </p>
         </div>
-        <Button variant="outline" icon={RotateCcw} size="sm" onClick={fetchLogs} loading={loading}>
+        <Button loadingText="Refreshing…" variant="outline" icon={RotateCcw} size="sm" onClick={fetchLogs} loading={loading}>
           Refresh Logs
         </Button>
       </div>
@@ -353,23 +353,26 @@ export const NotificationLogs = () => {
                         <td className="px-4 py-3.5 text-center">
                           <div className="flex items-center justify-center gap-1.5">
                             {log.job_id && (
-                              <button
+                              <Button
+                                variant="unstyled"
+                                loadingText="Sending…"
                                 type="button"
                                 onClick={() => handleResend(log)}
                                 className="px-2 py-1 bg-[var(--spatial-card-subtle)] hover:bg-sky-500/20 text-sky-400 font-medium rounded text-[11px] transition-colors border border-[var(--spatial-border)]"
                                 title="Resend message"
                               >
                                 Resend
-                              </button>
+                              </Button>
                             )}
-                            <button
+                            <Button
+                              variant="unstyled"
                               type="button"
                               onClick={() => handleDeleteLog(log)}
                               className="p-1 text-[var(--spatial-text-muted)] hover:text-rose-400 hover:bg-rose-500/10 rounded transition-colors"
                               title="Delete Log"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                            </Button>
                           </div>
                         </td>
                       </tr>

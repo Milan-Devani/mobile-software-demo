@@ -1,4 +1,5 @@
 
+import { khataCash } from '../services/khataLedger.js';
 import { v4 as uuidv4 } from 'uuid';
 import { getSupabase, isSupabaseConfigured } from '../config/supabase.js';
 
@@ -306,7 +307,7 @@ export const setupExpenseRepo = (getLocalDb, supabaseHelpers = {}, getSettingsRe
         };
       });
 
-    return [...manualRows, ...repairRows, ...saleRows];
+    return [...manualRows, ...repairRows, ...saleRows, ...khataCash(localDb, shopId)];
   };
 
   const expenseEntries = {
@@ -347,7 +348,7 @@ export const setupExpenseRepo = (getLocalDb, supabaseHelpers = {}, getSettingsRe
         if (r.entry_type === 'GOT') {
           totalGotAll += r.amount;
           gotCountAll += 1;
-          if (r.source_type === 'AUTO_REPAIR') repairGotAll += r.amount;
+          if (['AUTO_REPAIR','AUTO_KHATA'].includes(r.source_type)) repairGotAll += r.amount;
           else if (r.source_type === 'AUTO_SALE') saleGotAll += r.amount;
           else manualGotAll += r.amount;
         } else {

@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown, Check, Search, X } from 'lucide-react';
+import { usePortalMenu } from '../../hooks/usePortalMenu';
 import { useDebounce } from '../../hooks/useDebounce';
 
 export const SpatialSelect = ({
@@ -14,12 +16,14 @@ export const SpatialSelect = ({
   className = '',
   buttonClassName = '',
   menuClassName = '',
+  portal = false,
   renderOption,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [placement, setPlacement] = useState('bottom');
   const containerRef = useRef(null);
+  const menuRef = useRef(null);
   const searchInputRef = useRef(null);
 
   // Normalize options to { value, label, subtitle, badge }
@@ -78,7 +82,7 @@ export const SpatialSelect = ({
   // Close on outside click
   useEffect(() => {
     const handleClickOutside = (e) => {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
+      if (containerRef.current && !containerRef.current.contains(e.target) && !menuRef.current?.contains(e.target)) {
         setIsOpen(false);
       }
     };
@@ -90,9 +94,18 @@ export const SpatialSelect = ({
     };
   }, [isOpen]);
 
+  usePortalMenu(portal && isOpen, containerRef, menuRef, setIsOpen);
+
   // Auto-focus search input when opening & calculate smart placement & elevate parent card stacking context
   useEffect(() => {
     if (isOpen && containerRef.current) {
+      if (isSearchEnabled && searchInputRef.current) {
+        setTimeout(() => {
+          searchInputRef.current?.focus();
+        }, 50);
+      }
+      if (portal) return;
+
       // Viewport space detection
       const rect = containerRef.current.getBoundingClientRect();
       const spaceBelow = window.innerHeight - rect.bottom;
@@ -116,12 +129,6 @@ export const SpatialSelect = ({
         }
       }
 
-      if (isSearchEnabled && searchInputRef.current) {
-        setTimeout(() => {
-          searchInputRef.current?.focus();
-        }, 50);
-      }
-
       return () => {
         if (parentCard) {
           parentCard.style.zIndex = prevZ;
@@ -133,7 +140,7 @@ export const SpatialSelect = ({
     } else if (!isOpen) {
       setSearch('');
     }
-  }, [isOpen, isSearchEnabled]);
+  }, [isOpen, isSearchEnabled, portal]);
 
   const handleSelect = (optValue) => {
     if (disabled) return;
@@ -141,12 +148,18 @@ export const SpatialSelect = ({
     setIsOpen(false);
   };
 
+  const renderMenu = (panel) => portal ? createPortal(panel, document.body) : panel;
+  const menuPosition = portal
+    ? 'fixed z-[10050]'
+    : `absolute left-0 right-0 z-[9999] ${placement === 'top' ? 'bottom-full mb-1.5' : 'top-full mt-1.5'}`;
+
   return (
     <div className={`relative w-full min-w-0 ${isOpen ? 'z-50' : 'z-auto'} ${className}`} ref={containerRef}>
       {/* Trigger Button */}
       <button
         type="button"
         disabled={disabled}
+        aria-expanded={isOpen}
         onClick={() => setIsOpen((prev) => !prev)}
         className={`w-full min-w-0 overflow-hidden flex items-center justify-between px-3 py-2 text-xs rounded-xl border transition-all text-left select-none ${
           disabled
@@ -180,11 +193,10 @@ export const SpatialSelect = ({
       </button>
 
       {/* Floating Apple Dropdown Panel */}
-      {isOpen && (
+      {isOpen && renderMenu(
         <div
-          className={`absolute left-0 right-0 ${
-            placement === 'top' ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
-          } z-[9999] spatial-dropdown-panel p-1.5 max-h-60 flex flex-col animate-in fade-in zoom-in-95 duration-140 ${menuClassName}`}
+          ref={menuRef}
+          className={`${menuPosition} spatial-dropdown-panel p-1.5 max-h-60 flex flex-col animate-in fade-in zoom-in-95 duration-140 ${menuClassName}`}
         >
           {/* Optional Search Bar */}
           {isSearchEnabled && (

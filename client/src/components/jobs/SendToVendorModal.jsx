@@ -1,3 +1,4 @@
+import { SubmitForm } from '../common/Button';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Truck, Loader2, AlertTriangle, Search } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -116,7 +117,7 @@ export const SendToVendorModal = ({ open, onClose, jobId, jobIds = [], jobLabel 
 
   return (
     <Modal isOpen={open} onClose={onClose} title="Send to Specialist Partner" maxWidth="max-w-lg">
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <SubmitForm onSubmit={handleSubmit} className="space-y-4">
         {/* Context banner */}
         <div className="flex items-start gap-2.5 p-3 rounded-xl bg-blue-500/10 border border-blue-500/20">
           <Truck className="w-4 h-4 text-[#0071e3] dark:text-[#0a84ff] shrink-0 mt-0.5" />
@@ -261,6 +262,7 @@ export const SendToVendorModal = ({ open, onClose, jobId, jobIds = [], jobLabel 
             Cancel
           </button>
           <button
+            aria-busy={submitting}
             type="submit"
             disabled={submitting || !vendorId || vendors.length === 0}
             className="spatial-btn-primary px-3.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-60 active:scale-[0.98]"
@@ -269,7 +271,7 @@ export const SendToVendorModal = ({ open, onClose, jobId, jobIds = [], jobLabel 
             {submitting ? 'Sending…' : isBulk ? `Send ${ids.length} Devices` : 'Send to Partner'}
           </button>
         </div>
-      </form>
+      </SubmitForm>
     </Modal>
   );
 };

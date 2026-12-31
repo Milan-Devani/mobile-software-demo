@@ -1,4 +1,3 @@
-import { safeErrorDetails } from '../utils/operationalLog.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -42,7 +41,7 @@ export const uploadFile = async (req, res, next) => {
         fileUrl = storageResult.url;
         filePath = storageResult.path;
       } catch (storageErr) {
-        console.warn("⚠️ Supabase storage upload failed, saving to local uploads folder:", safeErrorDetails(storageErr));
+        console.warn('⚠️ Supabase storage upload failed, saving to local uploads folder:', storageErr.message);
         // Fallback to local
         const localPath = path.join(UPLOADS_DIR, uniqueFileName);
         fs.writeFileSync(localPath, req.file.buffer);

@@ -22,7 +22,7 @@ import { SpatialDateFilter } from '../../components/common/SpatialDateFilter';
 import { VendorReceiptPrintable } from '../../components/vendors/VendorReceiptPrintable';
 import { vendorService } from '../../services/vendorService';
 import { settingsService } from '../../services/settingsService';
-import { shopCurrencyFormatter, formatInvoiceDate } from '../../utils/billFormatters';
+import { formatIndianCurrency, formatInvoiceDate } from '../../utils/billFormatters';
 import { useDebounce } from '../../hooks/useDebounce';
 import { getGreeting } from '../../utils/greeting';
 
@@ -52,8 +52,6 @@ export const VendorTransactionsList = () => {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [shopProfile, setShopProfile] = useState(null);
-  const currencySymbol = shopProfile?.currency_symbol || '₹';
-  const formatIndianCurrency = shopCurrencyFormatter(shopProfile);
 
   const [searchInput, setSearchInput] = useState(currentSearch);
   const debouncedSearch = useDebounce(searchInput, 400);
@@ -102,8 +100,8 @@ export const VendorTransactionsList = () => {
           : 0;
       setTransactions(list);
       setTotal(totalCount);
-    } catch {
-      console.error("Failed to load transactions:");
+    } catch (err) {
+      console.error('Failed to load transactions:', err);
       toast.error('Failed to load vendor transactions');
     } finally {
       setLoading(false);
@@ -169,8 +167,8 @@ export const VendorTransactionsList = () => {
         `📅 *Date:* ${formatInvoiceDate(txn.txn_date || txn.created_at)}\n` +
         `🔄 *Type:* ${txn.txn_type.replace(/_/g, ' ')}\n\n` +
         `*Items Handled:*\n${itemsText}\n\n` +
-        `💰 *Total Charges:* ${currencySymbol}${parseFloat(txn.total_cost || 0).toFixed(2)}\n` +
-        `💳 *Paid:* ${currencySymbol}${parseFloat(txn.paid_amount || 0).toFixed(2)}\n\n` +
+        `💰 *Total Charges:* ₹${parseFloat(txn.total_cost || 0).toFixed(2)}\n` +
+        `💳 *Paid:* ₹${parseFloat(txn.paid_amount || 0).toFixed(2)}\n\n` +
         `*${getShopDetails(shopProfile).name}* ❤️` +
         (getShopLinksText(shopProfile) ? `\n\n${getShopLinksText(shopProfile)}` : '')
     );

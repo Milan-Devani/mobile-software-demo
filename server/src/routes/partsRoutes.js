@@ -3,6 +3,8 @@ import {
   getParts,
   getPartById,
   createPart,
+  createStockBatch,
+  stockHistory,
   updatePart,
   adjustStock,
   deletePart,
@@ -25,6 +27,8 @@ router.post('/categories', requireTechnicianOrAdmin, createCategory);
 router.post('/categories/bulk-delete', requireTechnicianOrAdmin, bulkDeleteCategories);
 router.delete('/categories/:name', requireTechnicianOrAdmin, deleteCategory);
 router.post('/bulk-delete', requireTechnicianOrAdmin, bulkDeleteParts);
+router.post('/batch', requireTechnicianOrAdmin, createStockBatch);
+router.get('/:id/history', requireTechnicianOrAdmin, stockHistory);
 router.get('/:id', requireAnyRole, getPartById);
 router.post('/', requireTechnicianOrAdmin, createPart);
 router.put('/:id', requireTechnicianOrAdmin, updatePart);

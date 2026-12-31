@@ -1,7 +1,6 @@
-import { safeErrorDetails } from '../utils/operationalLog.js';
 import { v4 as uuidv4 } from 'uuid';
 import { getAllWarrantyClaims } from '../utils/warrantyUtils.js';
-import { db } from '../db/db.js';
+import { db, protectKhata } from '../db/db.js';
 import { env } from '../config/env.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { dispatchNotification } from '../services/notificationService.js';
@@ -37,6 +36,7 @@ export const getJobs = async (req, res, next) => {
     } = req.query;
 
     const result = await db.jobs.list({
+      jobType: req.query.jobType,
       status,
       customerId,
       technicianId,
@@ -175,7 +175,7 @@ export const createJob = async (req, res, next) => {
       customer,
       type: 'JOB_CREATED',
       metadata: { clientUrl: extractClientUrl(req) },
-    }).catch(err => console.error("Notification dispatch error:", safeErrorDetails(err)));
+    }).catch(err => console.error('Notification dispatch error:', err));
 
     res.status(201).json({
       success: true,
@@ -211,6 +211,7 @@ export const updateJob = async (req, res, next) => {
       ...otherUpdates
     } = req.body;
 
+    protectKhata(existing, otherUpdates);
     // If device details are being updated
     if (device_data && existing.device_id) {
       await db.devices.update(existing.device_id, {
@@ -527,7 +528,7 @@ export const saveEstimate = async (req, res, next) => {
         customer,
         type: isFreeWarranty ? 'JOB_REOPENED' : 'ESTIMATE_SENT',
         metadata: { clientUrl: extractClientUrl(req) },
-      }).catch(err => console.error("Estimate notification error:", safeErrorDetails(err)));
+      }).catch(err => console.error('Estimate notification error:', err));
     }
 
     res.json({
@@ -597,7 +598,6 @@ export const publicGetApprovalDetails = async (req, res, next) => {
         phone: shop?.phone,
         email: shop?.email,
         address: shop?.address,
-        currency_symbol: shop?.currency_symbol,
         tagline: shop?.tagline,
         logo_url: shop?.logo_url,
         logo_url_dark: shop?.logo_url_dark,
@@ -679,7 +679,7 @@ export const publicSubmitApproval = async (req, res, next) => {
         type: isApproved ? 'ESTIMATE_APPROVED' : 'ESTIMATE_REJECTED',
         channels: ['EMAIL', 'WHATSAPP'],
         metadata: { reason, clientUrl: extractClientUrl(req) },
-      }).catch(err => console.error("Estimate decision notification error:", safeErrorDetails(err)));
+      }).catch(err => console.error('Estimate decision notification error:', err));
     }
 
     res.json({
@@ -720,7 +720,7 @@ export const startRepair = async (req, res, next) => {
                 userId: req.user.id,
               });
             } catch (stockErr) {
-              console.warn("[Jobs] Stock deduction warning", safeErrorDetails(stockErr));
+              console.warn(`Stock deduction warning for part ${item.part_id}:`, stockErr.message);
             }
           }
         }
@@ -848,7 +848,7 @@ export const markReadyForPickup = async (req, res, next) => {
       customer,
       type: 'READY_FOR_PICKUP',
       metadata: { clientUrl: extractClientUrl(req) },
-    }).catch(err => console.error("Ready for pickup notification error:", safeErrorDetails(err)));
+    }).catch(err => console.error('Ready for pickup notification error:', err));
 
     res.json({
       success: true,
@@ -875,6 +875,7 @@ export const recordPickup = async (req, res, next) => {
     const job = await db.jobs.findById(id);
     if (!job) throw new AppError('Job not found.', 404, 'JOB_NOT_FOUND');
 
+    protectKhata(job, { status: 'DELIVERED' });
     if (!customer_tested_device || !customer_acceptance_confirmed) {
       throw new AppError('Customer device testing and confirmation are required before handover.', 400, 'CUSTOMER_CONFIRMATION_REQUIRED');
     }
@@ -922,7 +923,7 @@ export const recordPickup = async (req, res, next) => {
         jobId: id,
         invoiceId: invoice?.id,
         clientUrl: extractClientUrl(req),
-      }).catch((rErr) => console.warn("Review invitation trigger warning:", safeErrorDetails(rErr)));
+      }).catch((rErr) => console.warn('Review invitation trigger warning:', rErr.message));
     }
 
     const updatedJob = await db.jobs.findById(id);
@@ -935,7 +936,7 @@ export const recordPickup = async (req, res, next) => {
       type: isEstimateRejected ? 'DEVICE_RETURNED_UNREPAIRED' : 'INVOICE_GENERATED',
       channels,
       metadata: { isWarrantyHandover: isFreeWarranty, isRejectedReturn: isEstimateRejected, clientUrl: extractClientUrl(req) },
-    }).catch(err => console.error("Invoice delivery notification error:", safeErrorDetails(err)));
+    }).catch(err => console.error('Invoice delivery notification error:', err));
 
     res.json({
       success: true,
@@ -961,6 +962,7 @@ export const cancelJob = async (req, res, next) => {
       throw new AppError('Cannot cancel an already delivered job.', 400, 'CANNOT_CANCEL_DELIVERED');
     }
 
+    protectKhata(job, { status: 'CANCELLED' });
     // Nothing was repaired, so by default nothing is owed. If the shop owner
     // provided an estimate/charge amount (e.g. diagnostic fee), use that instead.
     const updates = {};
@@ -993,10 +995,10 @@ export const cancelJob = async (req, res, next) => {
           type: 'NOT_REPAIRED',
           channels: ['EMAIL', 'WHATSAPP'],
           metadata: { reason, clientUrl: extractClientUrl(req) },
-        }).catch((notifyErr) => console.warn("Not repaired notification warning:", safeErrorDetails(notifyErr)));
+        }).catch((notifyErr) => console.warn('Not repaired notification warning:', notifyErr.message));
       }
     } catch (notifyErr) {
-      console.warn("Not repaired notification lookup failed:", safeErrorDetails(notifyErr));
+      console.warn('Not repaired notification lookup failed:', notifyErr.message);
     }
 
     res.json({
@@ -1190,9 +1192,9 @@ export const reopenJob = async (req, res, next) => {
           customer,
           type: 'JOB_REOPENED',
           metadata: { clientUrl: extractClientUrl(req) },
-        }).catch((notifyErr) => console.warn("Reopen notification ignored:", safeErrorDetails(notifyErr)));
+        }).catch((notifyErr) => console.warn('Reopen notification ignored:', notifyErr.message));
       } catch (notifyErr) {
-        console.warn("Reopen notification error:", safeErrorDetails(notifyErr));
+        console.warn('Reopen notification error:', notifyErr.message);
       }
     }
 
@@ -1399,7 +1401,7 @@ export const saveWarrantyParts = async (req, res, next) => {
             );
           }
         } catch (stockErr) {
-          console.warn("Warranty part stock deduction notice:", safeErrorDetails(stockErr));
+          console.warn('Warranty part stock deduction notice:', stockErr.message);
         }
       }
     }
@@ -1496,7 +1498,7 @@ export const addWarrantyPart = async (req, res, next) => {
           `Warranty Claim #${targetClaimNumber} Free Rework for Job #${job.job_number}`
         );
       } catch (stockErr) {
-        console.warn("Warranty part stock deduction notice:", safeErrorDetails(stockErr));
+        console.warn('Warranty part stock deduction notice:', stockErr.message);
       }
     }
 
@@ -1556,7 +1558,7 @@ export const deleteWarrantyPart = async (req, res, next) => {
           `Restored warranty part for Job #${job.job_number}`
         );
       } catch (stockErr) {
-        console.warn("Warranty part stock restore notice:", safeErrorDetails(stockErr));
+        console.warn('Warranty part stock restore notice:', stockErr.message);
       }
     }
 
@@ -1633,6 +1635,7 @@ export const updateJobStatus = async (req, res, next) => {
       });
     }
 
+    protectKhata(job, { status });
     const actionTitle = `Status Changed to ${status} (Owner Override)`;
     const actionNotes = notes?.trim()
       ? `Status changed from ${job.status} to ${status}. Notes: ${notes.trim()} (Staff: ${req.user.full_name || 'Owner'}).`
@@ -1681,7 +1684,7 @@ export const updateJobStatus = async (req, res, next) => {
           jobId: id,
           invoiceId: inv?.id,
           clientUrl: extractClientUrl(req),
-        }).catch((rErr) => console.warn("Review invitation trigger warning:", safeErrorDetails(rErr)));
+        }).catch((rErr) => console.warn('Review invitation trigger warning:', rErr.message));
       }
     }
 
@@ -1703,9 +1706,9 @@ export const updateJobStatus = async (req, res, next) => {
           customer,
           type: notificationType,
           metadata: { clientUrl: extractClientUrl(req) },
-        }).catch((notifyErr) => console.warn("Status notification error:", safeErrorDetails(notifyErr)));
+        }).catch((notifyErr) => console.warn('Status notification error:', notifyErr.message));
       } catch (err) {
-        console.warn("Customer notification failed:", safeErrorDetails(err));
+        console.warn('Customer notification failed:', err.message);
       }
     }
 
@@ -1983,7 +1986,7 @@ export const sendJobToVendor = async (req, res, next) => {
       });
     } catch (updateErr) {
       // The vendor link is the source of truth - never fail the send for this
-      console.warn("Could not stamp vendor_sent_at on job:", safeErrorDetails(updateErr));
+      console.warn('Could not stamp vendor_sent_at on job:', updateErr.message);
     }
 
     res.status(201).json({

@@ -7,14 +7,6 @@ export function renderShopLinksHtml(profile) {
   ).join(' • ')}</div>` : '';
 }
 
-export function renderShopBankHtml(details) {
-  const fields = [
-    ['bank_name', 'Bank'], ['account_name', 'Account holder'], ['account_number', 'Account'],
-    ['branch', 'Branch'], ['ifsc', 'IFSC / Routing'], ['upi_id', 'UPI'],
-  ].filter(([key]) => typeof details?.[key] === 'string' && details[key].trim());
-  return fields.length ? `<div style="font-size:9px;line-height:1.3;">${fields.map(([key, label]) => `${label}: ${escapeShopHtml(details[key])}`).join(' &bull; ')}</div>` : '';
-}
-
 export function brandShopEmail(profile, { html = '', text = '', apiUrl = '' } = {}) {
   const shop = getShopDetails(profile);
   let logo = getShopLogo(shop);

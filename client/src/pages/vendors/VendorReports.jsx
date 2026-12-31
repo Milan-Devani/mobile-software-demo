@@ -45,8 +45,8 @@ export default function VendorReports() {
     try {
       const res = await vendorService.getVendors({ limit: 1000 });
       setVendors(res?.data?.vendors || res?.vendors || []);
-    } catch {
-      console.error("Failed to load vendors");
+    } catch (err) {
+      console.error('Failed to load vendors', err);
     }
   };
 
@@ -63,8 +63,8 @@ export default function VendorReports() {
 
       const res = await vendorService.getVendorReports(params);
       setReportData(res.data || res);
-    } catch {
-      console.error("Failed to load vendor reports");
+    } catch (err) {
+      console.error('Failed to load vendor reports', err);
     } finally {
       setLoading(false);
     }
@@ -268,13 +268,14 @@ export default function VendorReports() {
 
         <div className="flex items-center gap-2 flex-wrap">
           <button
+            aria-busy={loading}
             onClick={fetchReports}
             disabled={loading}
             className="p-2.5 rounded-xl bg-[var(--spatial-bg-card)] hover:bg-[var(--spatial-bg-card-subtle)] text-[var(--spatial-text-body)] border border-[var(--spatial-border)] transition-all active:scale-95 flex items-center gap-2 text-sm cursor-pointer"
             title="Refresh Report"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-apple-blue' : ''}`} />
-            <span className="hidden sm:inline">Refresh</span>
+            <span className="sr-only sm:not-sr-only">{loading ? 'Refreshing…' : 'Refresh'}</span>
           </button>
 
           <button

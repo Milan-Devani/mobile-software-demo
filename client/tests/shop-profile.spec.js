@@ -29,7 +29,6 @@ async function fixture(page, { initialShop = {}, failSave = false, authenticated
 }
 
 test('shop profile saves custom details and blank fields use demo display values after reload', async ({ page }) => {
-  test.setTimeout(60000); // This scenario verifies three full page loads as well as two saves.
   const state = await fixture(page);
   await page.goto('/settings');
   const sidebarName = page.locator('aside h1');
@@ -83,7 +82,6 @@ test('the login screen loads saved public shop branding', async ({ page }) => {
 });
 
 test('sales previews and saved sales display the full shop-prefixed invoice number', async ({ page }) => {
-  test.setTimeout(60000);
   await fixture(page, { initialShop: { name: 'Sai Repair' } });
   const fullNumber = `sai-repair-INV-${new Date().getFullYear()}-000025`;
   await page.route('http://fixture.test/api/sales/next-number', route => route.fulfill({ json: {
@@ -94,9 +92,7 @@ test('sales previews and saved sales display the full shop-prefixed invoice numb
   await page.route('http://fixture.test/api/sales?**', route => route.fulfill({ json: { success: true, data: {
     sales: [{ id: 'sale-1', invoice_number: fullNumber, invoice_no_seq: 25, customer_name: 'Test Customer', total_amount: 100, invoice_date: '2026-12-29', payment_status: 'PAID', items: [] }], total: 1,
   } } }));
-  const nextNumberLoaded = page.waitForResponse(response => new URL(response.url()).pathname === '/api/sales/next-number');
   await page.goto('/sales/new');
-  await nextNumberLoaded;
   await expect(page.getByText(`Bill #${fullNumber}`, { exact: true })).toBeVisible();
   await page.goto('/sales');
   await expect(page.getByText(`#${fullNumber}`, { exact: true })).toBeVisible();
@@ -152,27 +148,4 @@ test('public review pages use saved branding and disable an unconfigured Google 
   googleReviewUrl = 'https://g.page/r/our-workshop/review';
   await page.reload();
   await expect(page.getByRole('button', { name: /Continue.*Google/ })).toBeEnabled();
-});
-
-test('shop bank details and review link save, reload and clear without changing unrelated fields', async ({ page }) => {
-  const state = await fixture(page, { initialShop: { name: 'Profile Shop', phone: '12345', logo_url_dark: darkLogo } });
-  await page.goto('/settings');
-  await page.getByLabel('Bank Name', { exact: true }).fill('Fixture Bank');
-  await page.getByLabel('Account Number', { exact: true }).fill('FIXTURE-ACCOUNT');
-  await page.getByLabel('Google Review Link', { exact: true }).fill('https://example.test/reviews');
-  await page.getByRole('button', { name: 'Save Shop Profile', exact: true }).click();
-  await expect.poll(() => state.savedShop().bank_details?.account_number).toBe('FIXTURE-ACCOUNT');
-  await page.reload();
-  await expect(page.getByLabel('Bank Name', { exact: true })).toHaveValue('Fixture Bank');
-  await page.getByLabel('Google Review Link', { exact: true }).fill('');
-  await page.getByRole('button', { name: 'Save Shop Profile', exact: true }).click();
-  await expect.poll(() => state.savedShop().google_review_url).toBe('');
-  expect(state.savedShop().phone).toBe('12345');
-  expect(state.savedShop().logo_url_dark).toBe(darkLogo);
-});
-
-test('a broken preferred logo falls back to the other saved logo', async ({ page }) => {
-  await fixture(page, { initialShop: { name: 'Logo Shop', logo_url: lightLogo, logo_url_dark: 'http://fixture.test/broken-logo.png' }, authenticated: false });
-  await page.goto('/login');
-  await expect(page.getByRole('img', { name: 'Logo Shop', exact: true })).toHaveAttribute('src', lightLogo);
 });

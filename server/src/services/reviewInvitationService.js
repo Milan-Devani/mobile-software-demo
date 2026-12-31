@@ -1,4 +1,3 @@
-import { safeErrorDetails } from '../utils/operationalLog.js';
 import { getShopDetails, getShopLinksText } from '../utils/shopProfile.js';
 import crypto from 'crypto';
 import { db } from '../db/db.js';
@@ -146,7 +145,7 @@ export const triggerAutoReviewInvitation = async ({ jobId, invoiceId = null, cli
       return updated;
     }
   } catch (err) {
-    console.error("[Review Assistant] Invitation error", safeErrorDetails(err));
+    console.error('[Review Assistant] Invitation error', err?.code || err?.name);
     return null;
   }
 };

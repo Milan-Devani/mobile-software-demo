@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import { jobService } from '../../services/jobService';
 import { authService } from '../../services/authService';
 import { Modal } from '../common/Modal';
-import { Button } from '../common/Button';
+import { Button, SubmitForm } from '../common/Button';
 import { SpatialSelect } from '../common/SpatialSelect';
 import { INWARD_CHECKLIST_CONFIG, resolveChecklistValue } from '../../utils/checklistConstants';
 
@@ -212,7 +212,7 @@ export const JobEditModal = ({ isOpen, onClose, job, onSuccess }) => {
       subtitle={`Customer: ${job.customer?.full_name || 'Customer'}`}
       maxWidth="max-w-3xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <SubmitForm onSubmit={handleSubmit} className="space-y-4">
         {/* Device Info */}
         <div className="p-4 bg-[var(--spatial-bg-card-subtle)] border border-[var(--spatial-border)] rounded-2xl space-y-3">
           <div className="flex items-center justify-between">
@@ -539,11 +539,11 @@ export const JobEditModal = ({ isOpen, onClose, job, onSuccess }) => {
           <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={isSubmitting}>
             Cancel
           </Button>
-          <Button type="submit" size="sm" icon={Save} loading={isSubmitting}>
+          <Button loadingText="Saving…" type="submit" size="sm" icon={Save} loading={isSubmitting}>
             Save Job Sheet
           </Button>
         </div>
-      </form>
+      </SubmitForm>
     </Modal>
   );
 };

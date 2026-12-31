@@ -32,6 +32,7 @@ import {
 import toast from 'react-hot-toast';
 import Swal from 'sweetalert2';
 import { jobService } from '../../services/jobService';
+import { partLabel } from '../../utils/partVariants';
 import { partsService } from '../../services/partsService';
 import { paymentService } from '../../services/paymentService';
 import { invoiceService } from '../../services/invoiceService';
@@ -44,7 +45,7 @@ import { MAX_CURRENCY_AMOUNT, limitNumberValue, numberInputProps } from '../../u
 
 import { Card, EmptyState, DetailSkeleton } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
-import { Button } from '../../components/common/Button';
+import { Button, SubmitForm } from '../../components/common/Button';
 import { Modal } from '../../components/common/Modal';
 import { SpatialSelect } from '../../components/common/SpatialSelect';
 import { SpatialPartsPicker } from '../../components/common/SpatialPartsPicker';
@@ -58,7 +59,6 @@ import { QualityChecklist } from '../../components/jobs/QualityChecklist';
 import { JobSheetPrintable } from '../../components/print/JobSheetPrintable';
 import { InvoicePrintable } from '../../components/print/InvoicePrintable';
 import { JobEditModal } from '../../components/jobs/JobEditModal';
-import { SendToVendorModal } from '../../components/jobs/SendToVendorModal';
 import { ReceiveFromVendorModal } from '../../components/jobs/ReceiveFromVendorModal';
 import { CustomerEditModal } from '../../components/customers/CustomerEditModal';
 
@@ -113,6 +113,9 @@ export const JobDetail = () => {
   // Modals
   const [openDiagnosisDraft, setOpenDiagnosisDraft] = useState(null);
   const [isEstimateModalOpen, setIsEstimateModalOpen] = useState(false);
+  const openPayment = () => job.khata_vendor_id
+    ? navigate('/khata?dealer=' + job.khata_vendor_id + '&action=receive&jobs=' + job.id)
+    : setIsPaymentModalOpen(true);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [isPickupModalOpen, setIsPickupModalOpen] = useState(false);
   const [isPrintJobSheetOpen, setIsPrintJobSheetOpen] = useState(false);
@@ -128,7 +131,6 @@ export const JobDetail = () => {
   const [directTargetStatus, setDirectTargetStatus] = useState(null); // 'APPROVED' | 'IN_PROGRESS' | null
 
   // Send to Specialist Partner (migration 005) — additive, isolated state
-  const [isSendToVendorOpen, setIsSendToVendorOpen] = useState(false);
   const [isReceiveFromVendorOpen, setIsReceiveFromVendorOpen] = useState(false);
   const [vendorStatus, setVendorStatus] = useState(null);
 
@@ -215,7 +217,10 @@ export const JobDetail = () => {
     allow_payment_remaining: false,
   });
 
-  const [isSaving, setIsSaving] = useState(false);
+  const [saving, setSaving] = useState({});
+  const setActionSaving = (action, busy) => {
+    setSaving(previous => ({ ...previous, [action]: busy }));
+  };
   const [isSendingInvoice, setIsSendingInvoice] = useState(false);
   const [isSendingJobSheet, setIsSendingJobSheet] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -436,7 +441,7 @@ export const JobDetail = () => {
 
   const handleSaveDiagnosis = async (diagnosisForm) => {
     try {
-      setIsSaving(true);
+      setActionSaving('diagnosis', true);
       const payload = {
         ...diagnosisForm,
         technician_findings:
@@ -452,7 +457,7 @@ export const JobDetail = () => {
     } catch (err) {
       toast.error(err.message);
     } finally {
-      setIsSaving(false);
+      setActionSaving('diagnosis', false);
     }
   };
 
@@ -586,8 +591,9 @@ export const JobDetail = () => {
   };
 
   const submitEstimate = async (targetStatus = null, sendNotification = true) => {
+    if (saving.estimate) return;
     try {
-      setIsSaving(true);
+      setActionSaving('estimate', true);
       // Clean and filter valid items (either has text or price > 0)
       const validItems = estimateForm.items
         .filter((i) => (i.item_name && i.item_name.trim() !== '') || (parseFloat(i.unit_price) > 0))
@@ -611,7 +617,7 @@ export const JobDetail = () => {
         setJob(res.data?.job || res.job);
         toast.success(res.message || 'Warranty replacement parts saved successfully (₹0 Free)!');
         closeEstimateModal();
-        fetchJobData();
+        await fetchJobData();
         return;
       }
 
@@ -655,16 +661,16 @@ export const JobDetail = () => {
     } catch (err) {
       toast.error(err.message);
     } finally {
-      setIsSaving(false);
+      setActionSaving('estimate', false);
     }
   };
 
   const handleSaveEstimate = (e) => {
     e.preventDefault();
     if (directTargetStatus) {
-      submitEstimate(directTargetStatus, false);
+      return submitEstimate(directTargetStatus, false);
     } else {
-      submitEstimate(null, true);
+      return submitEstimate(null, true);
     }
   };
 
@@ -683,7 +689,7 @@ export const JobDetail = () => {
       return;
     }
     try {
-      setIsSaving(true);
+      setActionSaving('status', true);
       const res = await jobService.updateJobStatus(job.id, {
         status: selectedStatus,
         notes: statusNotes.trim(),
@@ -697,7 +703,7 @@ export const JobDetail = () => {
     } catch (err) {
       toast.error(err.response?.data?.message || err.message || 'Failed to update job status');
     } finally {
-      setIsSaving(false);
+      setActionSaving('status', false);
     }
   };
 
@@ -719,7 +725,7 @@ export const JobDetail = () => {
   const handleSaveWarrantyDetails = async (e) => {
     e.preventDefault();
     try {
-      setIsSaving(true);
+      setActionSaving('warranty', true);
       const res = await jobService.updateWarrantyDetails(job.id, {
         claim_number: warrantyEditForm.claim_number,
         last_warranty_issue: (warrantyEditForm.last_warranty_issue || '').trim(),
@@ -729,11 +735,11 @@ export const JobDetail = () => {
       setJob(res.data?.job || res.job || { ...job, ...warrantyEditForm });
       toast.success(`Warranty Claim #${warrantyEditForm.claim_number} audit details updated!`);
       setIsEditWarrantyModalOpen(false);
-      fetchJobData();
+      await fetchJobData();
     } catch (err) {
       toast.error(err.response?.data?.message || err.message || 'Failed to update warranty details');
     } finally {
-      setIsSaving(false);
+      setActionSaving('warranty', false);
     }
   };
 
@@ -749,18 +755,15 @@ export const JobDetail = () => {
     });
     if (!result.isConfirmed) return;
     try {
-      setIsSaving(true);
       const res = await jobService.deleteWarrantyPart(job.id, partId);
       setJob(res.data?.job || res.job || {
         ...job,
         warranty_parts: (job.warranty_parts || []).filter((p) => p.id !== partId),
       });
       toast.success('Warranty replacement part removed');
-      fetchJobData();
+      await fetchJobData();
     } catch (err) {
       toast.error(err.response?.data?.message || err.message || 'Failed to remove warranty part');
-    } finally {
-      setIsSaving(false);
     }
   };
 
@@ -791,7 +794,7 @@ export const JobDetail = () => {
       return;
     }
     try {
-      setIsSaving(true);
+      setActionSaving('reopen', true);
       const isRejectedFlow = job?.approval_status === 'REJECTED';
       const targetStatus = reopenForm.target_status || (isRejectedFlow ? 'ESTIMATE_SENT' : 'DIAGNOSING');
       const res = await jobService.reopenJob(job.id, {
@@ -820,24 +823,21 @@ export const JobDetail = () => {
     } catch (err) {
       toast.error(err.message || 'Failed to reopen job');
     } finally {
-      setIsSaving(false);
+      setActionSaving('reopen', false);
     }
   };
 
   const handleAuthorizeWarrantyRework = async () => {
     try {
-      setIsSaving(true);
       const res = await jobService.authorizeWarrantyRework(job.id, {
         is_same_issue: true,
         notes: 'Pre-approved free rework for same issue under warranty',
       });
       setJob(res.data?.job || res.job);
       toast.success('Authorized as Free Warranty Rework! Customer approval and payment set to ₹0.');
-      fetchJobData();
+      await fetchJobData();
     } catch (err) {
       toast.error(err.message || 'Failed to authorize warranty rework');
-    } finally {
-      setIsSaving(false);
     }
   };
 
@@ -857,7 +857,7 @@ export const JobDetail = () => {
         }).catch(() => null);
       }
       toast.success('Official Service Order Sheet PDF dispatched to customer via WhatsApp and Email!');
-      fetchJobData();
+      await fetchJobData();
     } catch (err) {
       toast.error(err.message || 'Failed to dispatch Service Order Sheet');
     } finally {
@@ -870,7 +870,7 @@ export const JobDetail = () => {
       setIsSendingInvoice(true);
       await invoiceService.resendInvoice(job.id, ['EMAIL', 'WHATSAPP']);
       toast.success('Tax Invoice & Delivery Receipt sent to customer via WhatsApp and Email!');
-      fetchJobData();
+      await fetchJobData();
     } catch (err) {
       toast.error(err.message || 'Failed to send invoice');
     } finally {
@@ -879,7 +879,7 @@ export const JobDetail = () => {
   };
 
   const handleStartRepair = async () => {
-    Swal.fire({
+    return Swal.fire({
       title: 'Commence Repair Work?',
       text: 'This will move the job to IN_PROGRESS and automatically deduct required components from shop inventory.',
       icon: 'question',
@@ -893,7 +893,7 @@ export const JobDetail = () => {
           setJob((prev) => ({ ...prev, ...updated }));
           setActiveTab('estimate');
           toast.success('Repair started! Parts deducted from stock.');
-          fetchJobData();
+          await fetchJobData();
         } catch (err) {
           toast.error(err.message);
         }
@@ -914,20 +914,19 @@ export const JobDetail = () => {
 
   const handleSaveTests = async (updatedTests) => {
     try {
-      setIsSaving(true);
+      setActionSaving('tests', true);
       const res = await jobService.saveTests(job.id, updatedTests);
       setJob(res.job);
       toast.success('Quality check inspection saved.');
     } catch (err) {
       toast.error(err.message);
     } finally {
-      setIsSaving(false);
+      setActionSaving('tests', false);
     }
   };
 
   const handleMarkReadyForPickup = async () => {
     try {
-      setIsSaving(true);
       // Ensure all tests are passed if completing QC inspection directly
       if (job.tests && job.tests.some((t) => t.result !== 'PASS')) {
         const allPass = (job.tests || []).map((t) => ({ ...t, result: 'PASS' }));
@@ -940,15 +939,12 @@ export const JobDetail = () => {
       setActiveTab((prev) => (prev === 'testing' ? 'payments' : prev));
     } catch (err) {
       toast.error(err.message || 'Failed to complete QC inspection');
-    } finally {
-      setIsSaving(false);
     }
   };
 
   const handleRecordPickup = async (e) => {
     e.preventDefault();
     try {
-      setIsSaving(true);
       const updated = await jobService.recordPickup(job.id, pickupForm);
       setJob((prev) => ({ ...prev, ...updated }));
 
@@ -960,15 +956,12 @@ export const JobDetail = () => {
       setIsPickupModalOpen(false);
     } catch (err) {
       toast.error(err.message);
-    } finally {
-      setIsSaving(false);
     }
   };
 
   const handleRecordPayment = async (e) => {
     e.preventDefault();
     try {
-      setIsSaving(true);
       const res = await paymentService.recordPayment({
         job_id: job.id,
         amount: parseFloat(paymentForm.amount),
@@ -984,11 +977,9 @@ export const JobDetail = () => {
         transaction_reference: '',
         notes: '',
       });
-      fetchJobData();
+      await fetchJobData();
     } catch (err) {
       toast.error(err.message);
-    } finally {
-      setIsSaving(false);
     }
   };
 
@@ -1008,7 +999,7 @@ export const JobDetail = () => {
       return;
     }
     try {
-      setIsSaving(true);
+      setActionSaving('finalCost', true);
       const res = await jobService.updateFinalCost(job.id, {
         final_cost: parsed,
         notes: finalCostForm.notes.trim(),
@@ -1018,11 +1009,11 @@ export const JobDetail = () => {
       }
       toast.success(res.message || 'Total repair cost updated successfully!');
       setIsEditCostModalOpen(false);
-      fetchJobData();
+      await fetchJobData();
     } catch (err) {
       toast.error(err.response?.data?.message || err.message || 'Failed to update final repair cost');
     } finally {
-      setIsSaving(false);
+      setActionSaving('finalCost', false);
     }
   };
 
@@ -1048,7 +1039,7 @@ export const JobDetail = () => {
   const handleApplyDiscountSubmit = async (e) => {
     e.preventDefault();
     try {
-      setIsSaving(true);
+      setActionSaving('discount', true);
       const res = await jobService.applyDiscount(job.id, {
         discount_type: discountModalForm.discount_type,
         discount_value: parseFloat(discountModalForm.discount_value) || 0,
@@ -1059,11 +1050,11 @@ export const JobDetail = () => {
       }
       toast.success(res.message || 'Discount applied successfully!');
       setIsDiscountModalOpen(false);
-      fetchJobData();
+      await fetchJobData();
     } catch (err) {
       toast.error(err.response?.data?.message || err.message || 'Failed to apply discount');
     } finally {
-      setIsSaving(false);
+      setActionSaving('discount', false);
     }
   };
 
@@ -1080,7 +1071,7 @@ export const JobDetail = () => {
       return;
     }
     try {
-      setIsSaving(true);
+      setActionSaving('notRepaired', true);
       const amount = notRepairedAmount === '' ? 0 : Number(notRepairedAmount);
       const updated = await jobService.cancelJob(job.id, {
         reason: notRepairedReason.trim(),
@@ -1092,7 +1083,7 @@ export const JobDetail = () => {
     } catch (err) {
       toast.error(err.message || 'Failed to mark job as Returned Unrepaired');
     } finally {
-      setIsSaving(false);
+      setActionSaving('notRepaired', false);
     }
   };
 
@@ -1237,6 +1228,7 @@ export const JobDetail = () => {
           </Button>
 
           <Button
+            loadingText="Sending…"
             variant="outline"
             size="sm"
             icon={Send}
@@ -1258,11 +1250,12 @@ export const JobDetail = () => {
           </Button>
 
           <Button
+            loadingText="Sending…"
             variant="outline"
             size="sm"
             icon={Send}
             onClick={handleResendInvoice}
-            loading={isSendingInvoice}
+            disabled={isSendingInvoice}
             className="text-[#0071e3] dark:text-[#0a84ff] border-blue-500/30 hover:bg-blue-500/10 font-medium"
             title="Dispatch Tax Invoice & Receipt to Customer via WhatsApp & Email"
           >
@@ -1271,6 +1264,7 @@ export const JobDetail = () => {
 
           {job.approval_token && !isFreeWarranty && (
             <Button
+              loadingText="Copying…"
               variant="outline"
               size="sm"
               icon={copiedLink ? Check : Share2}
@@ -1299,35 +1293,27 @@ export const JobDetail = () => {
             </Button>
           )}
 
+          {job.khata_vendor_id && <Button variant="secondary" size="sm" onClick={() => navigate('/khata?dealer=' + job.khata_vendor_id)}>Dealer Khata</Button>}
           {/* Send to / Receive from Specialist Partner (migration 005) */}
           {!['DELIVERED', 'CANCELLED', 'REJECTED'].includes(job.status) && (
-            vendorStatus?.at_vendor ? (
+            (job.khata_out_id || vendorStatus?.at_vendor) ? (
               <Button
                 variant="outline"
                 size="sm"
                 icon={PackageCheck}
-                onClick={() => setIsReceiveFromVendorOpen(true)}
+                onClick={() => job.khata_out_id ? navigate('/khata?action=back&jobs=' + job.id) : setIsReceiveFromVendorOpen(true)}
                 title="Mark this device as received back from the partner"
                 className="border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 font-semibold"
               >
                 Receive Back
               </Button>
             ) : (
-              // <Button
-              //   variant="outline"
-              //   size="sm"
-              //   icon={Truck}
-              //   onClick={() => setIsSendToVendorOpen(true)}
-              //   title="Send this device to a specialist partner"
-              //   className="border-violet-500/30 text-violet-600 dark:text-violet-400 hover:bg-violet-500/10 font-medium"
-              // >
-              //   Send to Partner
-              // </Button>
-              <></>
+              <Button variant="outline" size="sm" icon={Truck} onClick={() => navigate("/khata?action=send&jobs=" + job.id)}>Send to Partner</Button>
             )
           )}
 
           <Button
+            loadingText="Deleting…"
             variant="outline"
             size="sm"
             className="bg-rose-500/10 border-rose-500/30 text-rose-500 dark:text-rose-400 hover:bg-rose-500/20 font-semibold transition-all active:scale-95"
@@ -1368,11 +1354,11 @@ export const JobDetail = () => {
           <div className="flex items-center gap-2">
             {!isFreeWarranty && (job.approval_status === 'PENDING' || job.balance_due > 0) && (
               <Button
+                loadingText="Updating…"
                 size="sm"
                 variant="outline"
                 icon={ShieldCheck}
                 onClick={handleAuthorizeWarrantyRework}
-                loading={isSaving}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white border-none font-semibold text-xs shadow-xs"
               >
                 Mark Same Issue (Free Rework)
@@ -1398,6 +1384,7 @@ export const JobDetail = () => {
         onOpenTestingTab={() => setActiveTab('testing')}
         onMarkReadyForPickup={handleMarkReadyForPickup}
         onOpenPickupModal={() => {
+          if (job.khata_vendor_id) return navigate('/khata?dealer=' + job.khata_vendor_id + '&action=' + (job.khata_confirmed ? 'deliver' : 'confirm') + '&jobs=' + job.id);
           setPickupForm((prev) => ({
             ...prev,
             customer_tested_device: true,
@@ -1406,7 +1393,7 @@ export const JobDetail = () => {
           }));
           setIsPickupModalOpen(true);
         }}
-        onOpenPaymentModal={() => setIsPaymentModalOpen(true)}
+        onOpenPaymentModal={openPayment}
         onReopenJob={handleOpenReopenModal}
         onChangeStatus={() => {
           setSelectedStatus(job.status);
@@ -1567,9 +1554,11 @@ export const JobDetail = () => {
                     <div key={item.key} className="flex items-center justify-between p-1.5 rounded bg-slate-50 border border-slate-100">
                       <span className="text-slate-600 text-[11px]">{item.label}</span>
                       <span
-                        className={`font-mono text-[11px] font-bold px-1.5 py-0.5 rounded ${isPositive
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-rose-100 text-rose-800'
+                        className={`font-mono text-[11px] font-bold px-1.5 py-0.5 rounded ${val === 'Pending'
+                          ? 'bg-slate-100 text-slate-600'
+                          : isPositive
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-rose-100 text-rose-800'
                           }`}
                       >
                         {val}
@@ -1727,6 +1716,7 @@ export const JobDetail = () => {
                         Open Customer Approval Page
                       </Button>
                       <Button
+                        loadingText="Copying…"
                         variant="outline"
                         size="sm"
                         icon={copiedLink ? Check : Copy}
@@ -1892,14 +1882,15 @@ export const JobDetail = () => {
                                   </td>
                                   {['admin', 'developer', 'technician'].includes(user?.role_id) && (
                                     <td className="px-4 py-2.5 text-center">
-                                      <button
+                                      <Button
+                                        variant="unstyled"
                                         type="button"
                                         onClick={() => handleDeleteWarrantyPart(p.id)}
                                         className="p-1 rounded text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
                                         title="Remove this warranty replacement part"
                                       >
                                         <Trash2 className="w-3.5 h-3.5" />
-                                      </button>
+                                      </Button>
                                     </td>
                                   )}
                                 </tr>
@@ -2072,7 +2063,7 @@ export const JobDetail = () => {
               tests={job.tests || []}
               onSave={handleSaveTests}
               readOnly={!['admin', 'developer', 'technician'].includes(user?.role_id) || isJobClosed}
-              isSaving={isSaving}
+              isSaving={saving.tests}
             />
           </Card>
         </div>
@@ -2171,11 +2162,12 @@ export const JobDetail = () => {
                 )}
                 {!isEstimateRejected && (
                   <Button
+                    loadingText="Sending…"
                     size="sm"
                     variant="outline"
                     icon={Send}
                     onClick={handleResendInvoice}
-                    loading={isSendingInvoice}
+                    disabled={isSendingInvoice}
                     title="Send Tax Invoice & Receipt to Customer via WhatsApp and Email"
                   >
                     Send Invoice
@@ -2192,7 +2184,7 @@ export const JobDetail = () => {
                         transaction_reference: '',
                         notes: '',
                       });
-                      setIsPaymentModalOpen(true);
+                      openPayment();
                     }}
                   >
                     Record Payment
@@ -2202,7 +2194,11 @@ export const JobDetail = () => {
             }
             bodyClassName="p-0"
           >
-            {job.payments && job.payments.length > 0 ? (
+            {job.khata_vendor_id ? (
+              <Button variant="outline" onClick={() => navigate('/khata?dealer=' + job.khata_vendor_id + '&tab=Payments')}>
+                View payments in Dealer Khata
+              </Button>
+            ) : job.payments && job.payments.length > 0 ? (
               <div className="overflow-x-auto table-scrollbar w-full pb-1">
                 <table className="w-full text-left text-xs min-w-[650px]">
                   <thead className="bg-[var(--spatial-table-header-bg)] border-b border-[var(--spatial-border)] text-[var(--spatial-text-muted)] uppercase font-semibold text-[11px] whitespace-nowrap">
@@ -2244,7 +2240,7 @@ export const JobDetail = () => {
                     transaction_reference: '',
                     notes: '',
                   });
-                  setIsPaymentModalOpen(true);
+                  openPayment();
                 }}
               />
             )}
@@ -2283,11 +2279,12 @@ export const JobDetail = () => {
         subtitle="Record technician evaluation, root cause, and proposed repair solution"
       >
         <DiagnosisForm
+          customerComplaint={job.customer_complaint}
           initialValues={openDiagnosisDraft}
           onDraftChange={(draft) => { diagnosisFormRef.current = draft; }}
           onSubmit={handleSaveDiagnosis}
           onCancel={() => setOpenDiagnosisDraft(null)}
-          isSaving={isSaving}
+          isSaving={saving.diagnosis}
         />
       </Modal>
 
@@ -2311,7 +2308,7 @@ export const JobDetail = () => {
         }
         maxWidth="max-w-4xl"
       >
-        <form onSubmit={handleSaveEstimate} className="space-y-5">
+        <SubmitForm onSubmit={handleSaveEstimate} className="space-y-5">
           {isFreeWarranty ? (
             <div className="p-3.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl flex items-start gap-2.5 text-xs text-emerald-950 dark:text-emerald-200">
               <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
@@ -2510,6 +2507,8 @@ export const JobDetail = () => {
 
                 <SpatialPartsPicker
                   loadParts={partsService.getParts}
+                  deviceModel={job.device?.model}
+                  deviceBrand={job.device?.brand}
                   onSelect={(selected) => {
                     setEstimateForm((prev) => {
                       const items = [...(prev.items || [])];
@@ -2517,8 +2516,8 @@ export const JobDetail = () => {
                       if (lastIdx >= 0 && !items[lastIdx].item_name && (!items[lastIdx].unit_price || items[lastIdx].unit_price === '')) {
                         items[lastIdx] = {
                           part_id: selected.id,
-                          item_name: selected.name,
-                          warranty: isFreeWarranty ? 'Continue Existing Warranty' : '90 Days',
+                          item_name: partLabel(selected),
+                          warranty: isFreeWarranty ? 'Continue Existing Warranty' : selected.warranty || '90 Days',
                           quantity: 1,
                           unit_price: isFreeWarranty ? 0 : selected.selling_price,
                           discount: 0,
@@ -2531,8 +2530,8 @@ export const JobDetail = () => {
                             ...items,
                             {
                               part_id: selected.id,
-                              item_name: selected.name,
-                              warranty: isFreeWarranty ? 'Continue Existing Warranty' : '90 Days',
+                              item_name: partLabel(selected),
+                              warranty: isFreeWarranty ? 'Continue Existing Warranty' : selected.warranty || '90 Days',
                               quantity: 1,
                               unit_price: isFreeWarranty ? 0 : selected.selling_price,
                               discount: 0,
@@ -2541,7 +2540,7 @@ export const JobDetail = () => {
                         };
                       }
                     });
-                    toast.success(`Added "${selected.name}" from inventory!`);
+                    toast.success(`Added "${partLabel(selected)}" from inventory!`);
                   }}
                   placeholder="+ From Inventory..."
                 />
@@ -2806,15 +2805,16 @@ export const JobDetail = () => {
               Cancel
             </Button>
             {isFreeWarranty ? (
-              <Button type="submit" size="sm" icon={Wrench} loading={isSaving} className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">
+              <Button loadingText="Saving…" type="submit" size="sm" icon={Wrench} disabled={saving.estimate} className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">
                 Prepare Repair (Save Warranty Parts)
               </Button>
             ) : directTargetStatus ? (
               <Button
+                loadingText="Saving…"
                 type="submit"
                 size="sm"
                 icon={directTargetStatus === 'APPROVED' ? CheckCircle2 : Wrench}
-                loading={isSaving}
+                disabled={saving.estimate}
                 className={directTargetStatus === 'APPROVED'
                   ? 'bg-emerald-600 hover:bg-emerald-700 text-white font-semibold'
                   : 'bg-indigo-600 hover:bg-indigo-700 text-white font-semibold'}
@@ -2824,11 +2824,12 @@ export const JobDetail = () => {
             ) : (
               <>
                 <Button
+                  loadingText="Approving…"
                   type="button"
                   size="sm"
                   variant="outline"
                   icon={CheckCircle2}
-                  loading={isSaving}
+                  disabled={saving.estimate}
                   onClick={handleDirectApprove}
                   title="Save final repair cost and approve directly (no SMS/WhatsApp notification)"
                   className="text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10 font-semibold"
@@ -2836,24 +2837,25 @@ export const JobDetail = () => {
                   Save & Approve
                 </Button>
                 <Button
+                  loadingText="Starting repair…"
                   type="button"
                   size="sm"
                   variant="outline"
                   icon={Wrench}
-                  loading={isSaving}
+                  disabled={saving.estimate}
                   onClick={handleDirectStartRepair}
                   title="Save final repair cost and start repair directly (no SMS/WhatsApp notification)"
                   className="text-indigo-600 dark:text-indigo-400 border-indigo-500/30 hover:bg-indigo-500/10 font-semibold"
                 >
                   Save & Start Repair
                 </Button>
-                <Button type="submit" size="sm" icon={Send} loading={isSaving}>
+                <Button loadingText="Saving and sending…" type="submit" size="sm" icon={Send} disabled={saving.estimate}>
                   Save & Send to Customer
                 </Button>
               </>
             )}
           </div>
-        </form>
+        </SubmitForm>
       </Modal>
 
       {/* MODAL 3: Record Payment Modal */}
@@ -2869,7 +2871,7 @@ export const JobDetail = () => {
               : 'Customer Advance Deposit / Intake Payment')
         }
       >
-        <form onSubmit={handleRecordPayment} className="space-y-4">
+        <SubmitForm onSubmit={handleRecordPayment} className="space-y-4">
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="block text-xs font-semibold text-[var(--spatial-text-title)] uppercase">
@@ -2979,11 +2981,11 @@ export const JobDetail = () => {
             <Button variant="outline" size="sm" onClick={() => setIsPaymentModalOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" size="sm" icon={IndianRupee} loading={isSaving}>
+            <Button loadingText="Recording payment…" type="submit" size="sm" icon={IndianRupee}>
               Confirm Payment
             </Button>
           </div>
-        </form>
+        </SubmitForm>
       </Modal>
 
       {/* MODAL 4: Customer Pickup & Handover Modal */}
@@ -2993,7 +2995,7 @@ export const JobDetail = () => {
         title={isEstimateRejected ? "Return Device to Customer (Unrepaired)" : "Customer Pickup & Delivery Confirmation"}
         subtitle={isEstimateRejected ? "Handover device in original intake condition after estimate decline" : "Customer inspection and device release protocol"}
       >
-        <form onSubmit={handleRecordPickup} className="space-y-4">
+        <SubmitForm onSubmit={handleRecordPickup} className="space-y-4">
           <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs space-y-2">
             <label className="flex items-center gap-2 cursor-pointer font-medium text-slate-800">
               <input
@@ -3088,10 +3090,10 @@ export const JobDetail = () => {
               Cancel
             </Button>
             <Button
+              loadingText="Saving…"
               type="submit"
               size="sm"
               icon={CheckCircle2}
-              loading={isSaving}
               disabled={
                 (!isFreeWarranty && !isEstimateRejected && job.balance_due > 0 && !pickupForm.allow_payment_remaining) ||
                 !pickupForm.customer_tested_device ||
@@ -3105,7 +3107,7 @@ export const JobDetail = () => {
                   : 'Complete Delivery & Send Invoice'}
             </Button>
           </div>
-        </form>
+        </SubmitForm>
       </Modal>
 
       {/* Printable Job Sheet Modal Portal */}
@@ -3226,23 +3228,6 @@ export const JobDetail = () => {
         />
       )}
 
-      {/* Send to Specialist Partner Modal (migration 005) */}
-      {isSendToVendorOpen && (
-        <SendToVendorModal
-          open={isSendToVendorOpen}
-          onClose={() => setIsSendToVendorOpen(false)}
-          jobId={job.id}
-          jobLabel={job.job_number}
-          onSuccess={() => {
-            // Re-read only the vendor status — the rest of the page is untouched
-            jobService
-              .getVendorStatus(job.id)
-              .then((res) => setVendorStatus(res?.data || null))
-              .catch(() => {});
-          }}
-        />
-      )}
-
       {/* Receive Back from Specialist Partner Modal (migration 005) */}
       {isReceiveFromVendorOpen && (
         <ReceiveFromVendorModal
@@ -3278,10 +3263,11 @@ export const JobDetail = () => {
               Cancel
             </Button>
             <Button
+              loadingText="Saving…"
               type="submit"
               form="edit-warranty-form"
               size="sm"
-              loading={isSaving}
+              loading={saving.warranty}
               className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium shadow-sm"
               icon={ShieldCheck}
             >
@@ -3290,7 +3276,7 @@ export const JobDetail = () => {
           </div>
         }
       >
-        <form id="edit-warranty-form" onSubmit={handleSaveWarrantyDetails} className="space-y-4">
+        <SubmitForm id="edit-warranty-form" onSubmit={handleSaveWarrantyDetails} className="space-y-4">
           <div className="p-3.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl flex items-start gap-3 text-xs text-emerald-950 dark:text-emerald-200">
             <ShieldCheck className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
             <div>
@@ -3369,7 +3355,7 @@ export const JobDetail = () => {
               className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
             />
           </div>
-        </form>
+        </SubmitForm>
       </Modal>
 
       {/* REOPEN JOB MODAL */}
@@ -3390,10 +3376,11 @@ export const JobDetail = () => {
               Cancel
             </Button>
             <Button
+              loadingText="Reopening…"
               type="submit"
               form="reopen-job-form"
               size="sm"
-              loading={isSaving}
+              loading={saving.reopen}
               className="bg-amber-600 hover:bg-amber-700 text-white font-medium shadow-sm"
               icon={RotateCcw}
             >
@@ -3404,7 +3391,7 @@ export const JobDetail = () => {
           </div>
         }
       >
-        <form id="reopen-job-form" onSubmit={handleReopenJob} className="space-y-4">
+        <SubmitForm id="reopen-job-form" onSubmit={handleReopenJob} className="space-y-4">
           <div className="p-3.5 bg-amber-500/10 border border-amber-500/20 rounded-xl flex items-start gap-3">
             <ShieldCheck className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
             <div className="text-xs text-amber-900 dark:text-amber-200">
@@ -3529,7 +3516,7 @@ export const JobDetail = () => {
               className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-amber-500 focus:outline-none"
             />
           </div>
-        </form>
+        </SubmitForm>
       </Modal>
 
       {/* MARK AS NOT REPAIRED MODAL */}
@@ -3550,10 +3537,11 @@ export const JobDetail = () => {
               Cancel
             </Button>
             <Button
+              loadingText="Updating…"
               type="submit"
               form="not-repaired-form"
               size="sm"
-              loading={isSaving}
+              loading={saving.notRepaired}
               icon={Ban}
               className="bg-rose-600 hover:bg-rose-700 text-white font-medium shadow-sm"
             >
@@ -3562,7 +3550,7 @@ export const JobDetail = () => {
           </div>
         }
       >
-        <form id="not-repaired-form" onSubmit={handleNotRepairedSubmit} className="space-y-4">
+        <SubmitForm id="not-repaired-form" onSubmit={handleNotRepairedSubmit} className="space-y-4">
           <div className="py-2.5 px-3 bg-amber-500/10 border border-amber-500/20 rounded-xl flex items-start gap-2.5">
             <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
             <p className="text-xs text-amber-900 dark:text-amber-200">
@@ -3602,7 +3590,7 @@ export const JobDetail = () => {
               Amount to be collected (if any). Set 0 when no repair work was performed — this amount becomes the customer&apos;s balance due.
             </p>
           </div>
-        </form>
+        </SubmitForm>
       </Modal>
 
       {/* CHANGE JOB STATUS (SHOP OWNER OVERRIDE) MODAL */}
@@ -3633,10 +3621,11 @@ export const JobDetail = () => {
                 Cancel
               </Button>
               <Button
+                loadingText="Updating…"
                 type="submit"
                 form="change-status-form"
                 size="sm"
-                loading={isSaving}
+                loading={saving.status}
                 icon={Check}
                 disabled={!selectedStatus || selectedStatus === job.status}
                 className="bg-primary-600 hover:bg-primary-700 text-white font-medium shadow-sm"
@@ -3647,7 +3636,7 @@ export const JobDetail = () => {
           </div>
         }
       >
-        <form id="change-status-form" onSubmit={handleChangeStatusSubmit} className="space-y-3">
+        <SubmitForm id="change-status-form" onSubmit={handleChangeStatusSubmit} className="space-y-3">
           <div className="py-2 px-3 bg-sky-500/10 border border-sky-500/20 rounded-xl flex items-center gap-2.5">
             <SlidersHorizontal className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
             <div className="text-xs text-sky-900 dark:text-sky-200 min-w-0">
@@ -3750,7 +3739,7 @@ export const JobDetail = () => {
               <span>Send notification update to customer (Email / WhatsApp)</span>
             </label>
           </div>
-        </form>
+        </SubmitForm>
       </Modal>
 
       {/* APPLY DISCOUNT MODAL */}
@@ -3771,10 +3760,11 @@ export const JobDetail = () => {
               Cancel
             </Button>
             <Button
+              loadingText="Applying…"
               type="submit"
               form="discount-form"
               size="sm"
-              loading={isSaving}
+              loading={saving.discount}
               icon={Tag}
               className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium shadow-sm"
             >
@@ -3801,7 +3791,7 @@ export const JobDetail = () => {
           const calculatedRemaining = Math.max(0, parseFloat((calculatedTotal - (job?.paid_amount || 0)).toFixed(2)));
 
           return (
-            <form id="discount-form" onSubmit={handleApplyDiscountSubmit} className="space-y-4">
+            <SubmitForm id="discount-form" onSubmit={handleApplyDiscountSubmit} className="space-y-4">
               {/* Radio options: Amount vs Percentage */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
@@ -3930,7 +3920,7 @@ export const JobDetail = () => {
                   <span className="font-mono text-sm">{currSym}{calculatedRemaining.toFixed(2)}</span>
                 </div>
               </div>
-            </form>
+            </SubmitForm>
           );
         })()}
       </Modal>
@@ -3953,10 +3943,11 @@ export const JobDetail = () => {
               Cancel
             </Button>
             <Button
+              loadingText="Updating…"
               type="submit"
               form="final-cost-form"
               size="sm"
-              loading={isSaving}
+              loading={saving.finalCost}
               icon={CheckCircle2}
               className="bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-sm"
             >
@@ -3965,7 +3956,7 @@ export const JobDetail = () => {
           </div>
         }
       >
-        <form id="final-cost-form" onSubmit={handleUpdateFinalCostSubmit} className="space-y-4">
+        <SubmitForm id="final-cost-form" onSubmit={handleUpdateFinalCostSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-semibold text-[var(--spatial-text-title)] uppercase mb-1">
               New Final Repair Cost ({currSym}) *
@@ -4001,7 +3992,7 @@ export const JobDetail = () => {
               className="w-full px-3 py-2 spatial-input rounded-xl text-xs"
             />
           </div>
-        </form>
+        </SubmitForm>
       </Modal>
       </>}
     </div>

@@ -1,4 +1,3 @@
-import { safeErrorDetails } from '../utils/operationalLog.js';
 import { getShopDetails, getShopLinksText } from '../utils/shopProfile.js';
 import { db } from "../db/db.js";
 import { env } from "../config/env.js";
@@ -151,7 +150,10 @@ export const dispatchNotification = async ({
       const cleanNum = (job.job_number || "SO").replace(/[^a-zA-Z0-9_-]/g, "_");
       documentFilename = `Service_Order_${cleanNum}.pdf`;
     } catch (pdfErr) {
-      console.warn("⚠️ Service Order Sheet PDF buffer generation warning:", safeErrorDetails(pdfErr));
+      console.warn(
+        "⚠️ Service Order Sheet PDF buffer generation warning:",
+        pdfErr.message,
+      );
       await logDocumentFailure(pdfErr);
       throw pdfErr;
     }
@@ -175,7 +177,7 @@ export const dispatchNotification = async ({
         documentFilename = `Invoice_${cleanInv}.pdf`;
       }
     } catch (pdfErr) {
-      console.warn("⚠️ Invoice PDF buffer generation warning:", safeErrorDetails(pdfErr));
+      console.warn("⚠️ Invoice PDF buffer generation warning:", pdfErr.message);
       await logDocumentFailure(pdfErr);
       throw pdfErr;
     }
@@ -194,7 +196,10 @@ export const dispatchNotification = async ({
         pdfPublicUrl = uploadRes.url;
       }
     } catch (storageErr) {
-      console.warn("⚠️ Supabase Storage upload note (continuing with direct attachment):", safeErrorDetails(storageErr));
+      console.warn(
+        "⚠️ Supabase Storage upload note (continuing with direct attachment):",
+        storageErr.message,
+      );
     }
   }
 
@@ -704,7 +709,7 @@ export const dispatchNotification = async ({
       });
       results.push({ channel: "EMAIL", success: !!emailResult.success, error: emailResult.success ? undefined : "Email provider rejected the message." });
     } catch (err) {
-      console.warn("[Notification] Email dispatch failed", safeErrorDetails(err));
+      console.warn("[Notification] Email dispatch failed", err?.code || err?.name);
       await db.notifications.log({
         jobId: job.id,
         customerId: customer.id,
@@ -821,7 +826,7 @@ export const dispatchNotification = async ({
           error: waResult.success ? undefined : "WhatsApp provider rejected the message.",
         });
       } catch (err) {
-        console.warn("[Notification] WhatsApp dispatch failed", safeErrorDetails(err));
+        console.warn("[Notification] WhatsApp dispatch failed", err?.code || err?.name);
         await db.notifications.log({
           jobId: job.id,
           customerId: customer.id,
@@ -850,7 +855,6 @@ export const dispatchNotification = async ({
  */
 export const dispatchSaleInvoiceNotification = async ({ sale, shop }) => {
   if (!sale) return { success: false, error: "Missing sale data" };
-  const currSym = shop?.currency_symbol || "₹";
 
   const { name: shopName, phone: shopPhone, address: shopAddress } = getShopDetails(shop);
 
@@ -863,7 +867,7 @@ export const dispatchSaleInvoiceNotification = async ({ sale, shop }) => {
   try {
     pdfBuffer = await generateSaleInvoicePdfBuffer({ sale, shop });
   } catch (err) {
-    console.warn("⚠️ [Notification] PDF generation warning:", safeErrorDetails(err));
+    console.warn("⚠️ [Notification] PDF generation warning:", err.message);
   }
 
   // 2. Upload to Supabase Storage if configured
@@ -884,7 +888,10 @@ export const dispatchSaleInvoiceNotification = async ({ sale, shop }) => {
         salePdfPublicUrl = uploadRes.url;
       }
     } catch (storageErr) {
-      console.warn("⚠️ Supabase Storage sales PDF upload note:", safeErrorDetails(storageErr));
+      console.warn(
+        "⚠️ Supabase Storage sales PDF upload note:",
+        storageErr.message,
+      );
     }
   }
 
@@ -902,7 +909,7 @@ export const dispatchSaleInvoiceNotification = async ({ sale, shop }) => {
   const itemsListText = (sale.items || [])
     .map(
       (it) =>
-        `• ${it.name}${it.imei ? ` (${it.imei})` : ""}${it.warranty ? ` [Warranty: ${it.warranty}]` : ""} x${it.quantity} - ${currSym}${Number(it.total).toFixed(2)}`,
+        `• ${it.name}${it.imei ? ` (${it.imei})` : ""}${it.warranty ? ` [Warranty: ${it.warranty}]` : ""} x${it.quantity} - ₹${Number(it.total).toFixed(2)}`,
     )
     .join("\n");
 
@@ -915,14 +922,14 @@ export const dispatchSaleInvoiceNotification = async ({ sale, shop }) => {
     `📅 *Date:* ${sale.invoice_date}\n\n` +
     `🛒 *Items Purchased:*\n${itemsListText}\n\n` +
     `💰 *Payment Details:*\n` +
-    `• Subtotal: ${currSym}${Number(sale.subtotal).toFixed(2)}\n` +
+    `• Subtotal: ₹${Number(sale.subtotal).toFixed(2)}\n` +
     (sale.discount_amount > 0
-      ? `• Discount: -${currSym}${Number(sale.discount_amount).toFixed(2)}\n`
+      ? `• Discount: -₹${Number(sale.discount_amount).toFixed(2)}\n`
       : "") +
     (sale.gst_enabled
-      ? `• GST (${sale.gst_rate}%): +${currSym}${Number(sale.total_tax).toFixed(2)}\n`
+      ? `• GST (${sale.gst_rate}%): +₹${Number(sale.total_tax).toFixed(2)}\n`
       : "") +
-    `• Total Paid: ${currSym}${Number(sale.total_amount).toFixed(2)}\n` +
+    `• Total Paid: ₹${Number(sale.total_amount).toFixed(2)}\n` +
     `• Payment Mode: ${sale.payment_mode || "CASH"}\n\n` +
     `📄 *Your official PDF bill is attached below.*\n\n` +
     `We appreciate your business and look forward to serving you again! ❤️\n\n` +
@@ -979,8 +986,8 @@ export const dispatchSaleInvoiceNotification = async ({ sale, shop }) => {
                 ${it.warranty ? `<div style="font-size: 11px; color: #0284c7; font-weight: 500;">Warranty: ${it.warranty}</div>` : ""}
               </td>
               <td style="padding: 10px; text-align: center; font-family: monospace;">${it.quantity}</td>
-              <td style="padding: 10px; text-align: right; font-family: monospace;">${currSym}${Number(it.rate || 0).toFixed(2)}</td>
-              <td style="padding: 10px; text-align: right; font-family: monospace; font-weight: bold; color: #0f172a;">${currSym}${Number(it.total || 0).toFixed(2)}</td>
+              <td style="padding: 10px; text-align: right; font-family: monospace;">₹${Number(it.rate || 0).toFixed(2)}</td>
+              <td style="padding: 10px; text-align: right; font-family: monospace; font-weight: bold; color: #0f172a;">₹${Number(it.total || 0).toFixed(2)}</td>
             </tr>
           `,
             )
@@ -992,14 +999,14 @@ export const dispatchSaleInvoiceNotification = async ({ sale, shop }) => {
         <table style="width: 260px; margin-left: auto; border-collapse: collapse; font-size: 13px;">
           <tr>
             <td style="padding: 4px 8px; color: #64748b;">Subtotal:</td>
-            <td style="padding: 4px 8px; text-align: right; font-family: monospace; font-weight: bold;">${currSym}${Number(sale.subtotal).toFixed(2)}</td>
+            <td style="padding: 4px 8px; text-align: right; font-family: monospace; font-weight: bold;">₹${Number(sale.subtotal).toFixed(2)}</td>
           </tr>
           ${
             sale.discount_amount > 0
               ? `
           <tr>
             <td style="padding: 4px 8px; color: #10b981;">Discount:</td>
-            <td style="padding: 4px 8px; text-align: right; font-family: monospace; font-weight: bold; color: #10b981;">-${currSym}${Number(sale.discount_amount).toFixed(2)}</td>
+            <td style="padding: 4px 8px; text-align: right; font-family: monospace; font-weight: bold; color: #10b981;">-₹${Number(sale.discount_amount).toFixed(2)}</td>
           </tr>`
               : ""
           }
@@ -1008,13 +1015,13 @@ export const dispatchSaleInvoiceNotification = async ({ sale, shop }) => {
               ? `
           <tr>
             <td style="padding: 4px 8px; color: #64748b;">GST (${sale.gst_rate}%):</td>
-            <td style="padding: 4px 8px; text-align: right; font-family: monospace; font-weight: bold;">+${currSym}${Number(sale.total_tax).toFixed(2)}</td>
+            <td style="padding: 4px 8px; text-align: right; font-family: monospace; font-weight: bold;">+₹${Number(sale.total_tax).toFixed(2)}</td>
           </tr>`
               : ""
           }
           <tr style="border-top: 2px solid #0f172a;">
             <td style="padding: 8px; font-weight: bold; font-size: 15px; color: #0f172a;">Grand Total:</td>
-            <td style="padding: 8px; text-align: right; font-weight: bold; font-size: 16px; color: #10b981; font-family: monospace;">${currSym}${Number(sale.total_amount).toFixed(2)}</td>
+            <td style="padding: 8px; text-align: right; font-weight: bold; font-size: 16px; color: #10b981; font-family: monospace;">₹${Number(sale.total_amount).toFixed(2)}</td>
           </tr>
         </table>
       </div>
@@ -1061,7 +1068,7 @@ export const dispatchSaleInvoiceNotification = async ({ sale, shop }) => {
       });
       results.email = true;
     } catch (err) {
-      console.warn("[Notification] Invoice email failed", safeErrorDetails(err));
+      console.warn("[Notification] Invoice email failed", err?.code || err?.name);
     }
   }
 
@@ -1109,7 +1116,7 @@ export const dispatchSaleInvoiceNotification = async ({ sale, shop }) => {
         results.whatsapp = true;
       }
     } catch (err) {
-      console.warn("[Notification] Invoice WhatsApp dispatch failed", safeErrorDetails(err));
+      console.warn("[Notification] Invoice WhatsApp dispatch failed", err?.code || err?.name);
     }
   }
 

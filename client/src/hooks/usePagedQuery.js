@@ -56,8 +56,8 @@ export function usePagedQuery(fetchPage, filterDeps = [], { initialPageSize = 10
         setTotal(nextTotal);
         setExtra(res?.extra ?? null);
       })
-      .catch((_err) => {
-        if (requestId === requestIdRef.current) console.error("Failed to load table page:");
+      .catch((err) => {
+        if (requestId === requestIdRef.current) console.error('Failed to load table page:', err);
       })
       .finally(() => {
         if (requestId === requestIdRef.current) setLoading(false);

@@ -1,4 +1,3 @@
-import { safeErrorDetails } from '../utils/operationalLog.js';
 import axios from 'axios';
 import { env } from '../config/env.js';
 
@@ -142,7 +141,7 @@ export const sendFast2SmsWhatsApp = async ({
 
       throw new Error('Fast2SMS WhatsApp requires FAST2SMS_PHONE_NUMBER_ID or an approved message template.');
     } catch (err) {
-      console.error("[Fast2SMS] API call failed", safeErrorDetails(err));
+      console.error('[Fast2SMS] API call failed', err.response?.status || err.code || err.name);
       throw new Error(err.response?.data?.message || err.message);
     }
   }

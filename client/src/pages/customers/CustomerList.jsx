@@ -18,7 +18,7 @@ import Swal from 'sweetalert2';
 import { useDebounce } from '../../hooks/useDebounce';
 import { customerService } from '../../services/customerService';
 import { Card, EmptyState, TableSkeleton } from '../../components/common/Card';
-import { Button } from '../../components/common/Button';
+import { Button, SubmitForm } from '../../components/common/Button';
 import { Modal } from '../../components/common/Modal';
 import { CustomerEditModal } from '../../components/customers/CustomerEditModal';
 import { DateOfBirthField, isValidDateOfBirth, DATE_OF_BIRTH_ERROR } from '../../components/customers/DateOfBirthField';
@@ -76,7 +76,7 @@ export const CustomerList = () => {
 
   const handleDeleteCustomer = (e, customer) => {
     e.stopPropagation();
-    Swal.fire({
+    return Swal.fire({
       title: `Delete Customer ${customer.full_name}?`,
       text: 'Are you sure you want to delete this customer? All their associated repair jobs, quotes, and records will also be permanently deleted.',
       icon: 'warning',
@@ -181,7 +181,7 @@ export const CustomerList = () => {
 
   const handleBulkDelete = () => {
     if (selectedIds.length === 0) return;
-    Swal.fire({
+    return Swal.fire({
       title: `Delete ${selectedIds.length} Customer(s)?`,
       text: 'Are you sure you want to delete the selected customers? Their associated repair jobs and records will also be removed.',
       icon: 'warning',
@@ -195,7 +195,7 @@ export const CustomerList = () => {
           const res = await customerService.bulkDeleteCustomers(selectedIds, true);
           toast.success(res.message || `Deleted ${selectedIds.length} customers`);
           setSelectedIds([]);
-          fetchCustomers(debouncedSearch, page, pageSize);
+          await fetchCustomers(debouncedSearch, page, pageSize);
         } catch (err) {
           toast.error(err.message || 'Failed to delete customers');
         }
@@ -219,7 +219,7 @@ export const CustomerList = () => {
       reset();
       setAddSameAsPhone(true);
       setAddHasAltPhone(false);
-      fetchCustomers();
+      await fetchCustomers();
     } catch (err) {
       toast.error(err.message || 'Failed to create customer');
     } finally {
@@ -395,13 +395,14 @@ export const CustomerList = () => {
                             >
                               <Pencil className="w-4 h-4" />
                             </button>
-                            <button
+                            <Button
+                              variant="unstyled"
                               onClick={(e) => handleDeleteCustomer(e, c)}
                               className="p-1.5 text-[var(--spatial-text-muted)] hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors"
                               title="Delete Customer"
                             >
                               <Trash2 className="w-4 h-4" />
-                            </button>
+                            </Button>
                           </div>
                         </td>
                       </tr>
@@ -434,7 +435,7 @@ export const CustomerList = () => {
         title="Add New Customer"
         subtitle="Register customer details & alternate WhatsApp for repair updates"
       >
-        <form onSubmit={handleSubmit(onAddSubmit)} className="space-y-3.5">
+        <SubmitForm onSubmit={handleSubmit(onAddSubmit)} className="space-y-3.5">
           {/* Note Callout */}
           <div className="p-3 bg-amber-500/10 border border-amber-400/30 rounded-xl text-[11px] text-amber-300 leading-snug">
             <strong>⚠️ Note:</strong> Since customer leaves their phone for repair, make sure to collect an <strong>Alternate WhatsApp Number</strong> so they can receive status alerts while their phone is in the shop.
@@ -627,11 +628,11 @@ export const CustomerList = () => {
             <Button variant="outline" size="sm" onClick={() => setIsAddModalOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" size="sm" loading={isSubmitting}>
+            <Button loadingText="Saving…" type="submit" size="sm" loading={isSubmitting}>
               Save Customer
             </Button>
           </div>
-        </form>
+        </SubmitForm>
       </Modal>
 
       {/* Edit Customer Modal */}

@@ -1,3 +1,4 @@
+import { Button } from '../common/Button';
 import { ShopLinks } from '../common/ShopLinks';
 import { getShopDetails, getShopLogo, getShopLinksText } from '../../utils/shopProfile';
 import React, { useRef, useState } from 'react';
@@ -12,7 +13,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { copyTextToClipboard } from '../../utils/clipboard';
-import { shopCurrencyFormatter, formatInvoiceDate } from '../../utils/billFormatters';
+import { formatIndianCurrency, formatInvoiceDate } from '../../utils/billFormatters';
 import { getGreeting } from '../../utils/greeting';
 
 // Simple Barcode SVG
@@ -44,8 +45,6 @@ export const VendorReceiptPrintable = ({
   isPreview = false,
 }) => {
   const shop = getShopDetails(profile);
-  const currencySymbol = shop?.currency_symbol || '₹';
-  const formatIndianCurrency = shopCurrencyFormatter(shop);
   const [copied, setCopied] = useState(false);
   const printAreaRef = useRef(null);
 
@@ -73,7 +72,7 @@ export const VendorReceiptPrintable = ({
     const itemsText = mobiles
       .map(
         (m, idx) =>
-          `${idx + 1}. ${m.brand} ${m.model} [IMEI: ${m.imei || 'N/A'}] - ${m.repair_problem} (Est/Cost: ${currencySymbol}${
+          `${idx + 1}. ${m.brand} ${m.model} [IMEI: ${m.imei || 'N/A'}] - ${m.repair_problem} (Est/Cost: ₹${
             m.actual_cost || m.estimated_cost || 0
           })`
       )
@@ -86,8 +85,8 @@ export const VendorReceiptPrintable = ({
       `Date: ${formatInvoiceDate(transaction.txn_date || transaction.created_at)}\n` +
       `Vendor: ${vendor.name} (${vendor.shop_name || 'N/A'}) - Phone: ${vendor.mobile || 'N/A'}\n\n` +
       `*Mobiles List (${mobiles.length}):*\n${itemsText}\n\n` +
-      `*Total Cost:* ${currencySymbol}${parseFloat(transaction.total_cost || 0).toFixed(2)}\n` +
-      `*Paid Amount:* ${currencySymbol}${parseFloat(transaction.paid_amount || 0).toFixed(2)}\n` +
+      `*Total Cost:* ₹${parseFloat(transaction.total_cost || 0).toFixed(2)}\n` +
+      `*Paid Amount:* ₹${parseFloat(transaction.paid_amount || 0).toFixed(2)}\n` +
       `*Notes:* ${transaction.notes || 'None'}`;
 
     await copyTextToClipboard(summary);
@@ -106,7 +105,7 @@ export const VendorReceiptPrintable = ({
     const itemsText = mobiles
       .map(
         (m, idx) =>
-          `• *${m.brand} ${m.model}* [IMEI: ${m.imei || 'N/A'}]\n  Problem: ${m.repair_problem}\n  Cost: ${currencySymbol}${
+          `• *${m.brand} ${m.model}* [IMEI: ${m.imei || 'N/A'}]\n  Problem: ${m.repair_problem}\n  Cost: ₹${
             m.actual_cost || m.estimated_cost || 0
           } | Status: ${m.current_status}`
       )
@@ -120,8 +119,8 @@ export const VendorReceiptPrintable = ({
         `📅 *Date:* ${formatInvoiceDate(transaction.txn_date || transaction.created_at)}\n\n` +
         `Here is the itemized summary of ${mobiles.length} mobile(s):\n\n` +
         `${itemsText}\n\n` +
-        `💰 *Total Charges:* ${currencySymbol}${parseFloat(transaction.total_cost || 0).toFixed(2)}\n` +
-        `💳 *Paid Amount:* ${currencySymbol}${parseFloat(transaction.paid_amount || 0).toFixed(2)}\n` +
+        `💰 *Total Charges:* ₹${parseFloat(transaction.total_cost || 0).toFixed(2)}\n` +
+        `💳 *Paid Amount:* ₹${parseFloat(transaction.paid_amount || 0).toFixed(2)}\n` +
         (transaction.notes ? `📝 *Notes:* ${transaction.notes}\n\n` : '\n') +
         `Please verify and confirm upon receipt.\n\n` +
         `*${getShopDetails(shop).name}* ❤️` +
@@ -147,7 +146,9 @@ export const VendorReceiptPrintable = ({
         </div>
 
         <div className="flex items-center gap-2">
-          <button
+          <Button
+            variant="unstyled"
+            loadingText="Copying…"
             type="button"
             onClick={handleCopyText}
             className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
@@ -155,7 +156,7 @@ export const VendorReceiptPrintable = ({
           >
             {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
             <span className="hidden sm:inline">{copied ? 'Copied' : 'Copy'}</span>
-          </button>
+          </Button>
 
           <button
             type="button"
@@ -318,7 +319,7 @@ export const VendorReceiptPrintable = ({
                   <th className="py-2 px-3 border-r border-slate-300">Reported Problem</th>
                   <th className="py-2 px-3 border-r border-slate-300">Condition / Acc.</th>
                   <th className="py-2 px-3 text-center border-r border-slate-300">Status</th>
-                  <th className="py-2 px-3 text-right">Amount ({currencySymbol})</th>
+                  <th className="py-2 px-3 text-right">Amount (₹)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 text-[11px]">

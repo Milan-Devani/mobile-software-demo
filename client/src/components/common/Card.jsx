@@ -1,3 +1,4 @@
+import { Button } from './Button';
 import React from 'react';
 import { Loader2 } from 'lucide-react';
 
@@ -74,12 +75,14 @@ export const EmptyState = ({
       <h3 className="text-[15px] font-semibold text-[var(--spatial-text-title)] tracking-tight">{title}</h3>
       {description && <p className="text-xs text-[var(--spatial-text-muted)] max-w-sm mx-auto mt-1 mb-4 leading-relaxed">{description}</p>}
       {actionLabel && onAction && (
-        <button
+        <Button
+          variant="unstyled"
+          loadingText="Loading…"
           onClick={onAction}
           className="spatial-btn-primary inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-xl shadow-xs active:scale-[0.98]"
         >
           {actionLabel}
-        </button>
+        </Button>
       )}
     </div>
   );

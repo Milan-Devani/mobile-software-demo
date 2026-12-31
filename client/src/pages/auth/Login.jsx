@@ -7,7 +7,7 @@ import * as z from 'zod';
 import { Smartphone, Lock, Mail, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { loginUser, clearError } from '../../store/authSlice';
-import { Button } from '../../components/common/Button';
+import { Button, SubmitForm } from '../../components/common/Button';
 import { settingsService } from '../../services/settingsService';
 import { setShopProfile } from '../../store/settingsSlice';
 import { ShopLogo } from '../../components/common/ShopLogo';
@@ -46,7 +46,6 @@ export const Login = () => {
   const {
     register,
     handleSubmit,
-    setValue,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(loginSchema),
@@ -84,11 +83,6 @@ export const Login = () => {
     }
   };
 
-  const handleFillDemo = (email, password) => {
-    setValue('email', email, { shouldValidate: true });
-    setValue('password', password, { shouldValidate: true });
-  };
-
   return (
     <div className="min-h-screen bg-[var(--spatial-bg-app)] flex flex-col justify-center py-12 sm:px-6 lg:px-8 transition-colors">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
@@ -106,7 +100,7 @@ export const Login = () => {
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4">
         <div className="spatial-card py-8 px-6 sm:px-10 rounded-3xl shadow-xl">
-          <form className="space-y-5" onSubmit={handleSubmit(onSubmit)}>
+          <SubmitForm className="space-y-5" onSubmit={handleSubmit(onSubmit)}>
             {/* Email Field */}
             <div>
               <label className="block text-xs font-semibold text-[var(--spatial-text-title)] uppercase tracking-wider mb-1.5">
@@ -185,46 +179,14 @@ export const Login = () => {
 
             {/* Submit Button */}
             <Button
+              loadingText="Signing in…"
               type="submit"
               loading={loading}
               className="w-full py-2.5 text-sm font-semibold rounded-xl active:scale-98 cursor-pointer shadow-xs"
             >
               Sign In to Workshop
             </Button>
-          </form>
-
-          {/* Quick Demo Credential Pills */}
-          {/* <div className="mt-6 pt-5 border-t border-[var(--spatial-border)]">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--spatial-text-muted)] text-center mb-2.5">
-              Quick Test Accounts
-            </p>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={() => handleFillDemo('admin@demo.com', 'Admin@123456')}
-                className="p-2 text-center rounded-xl bg-[var(--spatial-bg-card-subtle)] hover:bg-[var(--spatial-border)]/50 border border-[var(--spatial-border)] text-[11px] font-medium text-[var(--spatial-text-body)] transition-all active:scale-95 cursor-pointer"
-              >
-                <span className="block font-bold text-apple-blue">Admin</span>
-                Owner
-              </button>
-              <button
-                type="button"
-                onClick={() => handleFillDemo('tech@demo.com', 'Tech@123456')}
-                className="p-2 text-center rounded-xl bg-[var(--spatial-bg-card-subtle)] hover:bg-[var(--spatial-border)]/50 border border-[var(--spatial-border)] text-[11px] font-medium text-[var(--spatial-text-body)] transition-all active:scale-95 cursor-pointer"
-              >
-                <span className="block font-bold text-purple-600 dark:text-purple-400">Tech</span>
-                Workbench
-              </button>
-              <button
-                type="button"
-                onClick={() => handleFillDemo('staff@demo.com', 'Staff@123456')}
-                className="p-2 text-center rounded-xl bg-[var(--spatial-bg-card-subtle)] hover:bg-[var(--spatial-border)]/50 border border-[var(--spatial-border)] text-[11px] font-medium text-[var(--spatial-text-body)] transition-all active:scale-95 cursor-pointer"
-              >
-                <span className="block font-bold text-emerald-600 dark:text-emerald-400">Staff</span>
-                Intake / Desk
-              </button>
-            </div>
-          </div> */}
+          </SubmitForm>
         </div>
       </div>
     </div>
